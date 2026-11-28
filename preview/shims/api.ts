@@ -1,0 +1,32 @@
+// In-browser stand-ins for the API routes, on the same stub logic the server uses without keys.
+import type { Brief } from "@/lib/brief";
+import { runEngine } from "@/lib/engine/run";
+import { exactChecks, fixExact, type CheckResult } from "@/lib/check";
+import { mockRules } from "@/lib/mock";
+
+const check = (b: Brief, content: string): CheckResult => {
+  const v = exactChecks(b, content);
+  return { score: Math.max(0, 100 - v.length * 20), violations: v, fixed: v.length ? fixExact(b, content) : undefined, needsHuman: false, summary: v.length ? `${v.length} issue(s) found.` : "Sounds like us." };
+};
+const json = (x: unknown) => new Response(JSON.stringify(x), { headers: { "content-type": "application/json" } });
+
+const realFetch = window.fetch.bind(window);
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+  if (!url.startsWith("/api/")) return realFetch(input, init);
+  const body = init?.body ? JSON.parse(String(init.body)) : null;
+  if (url === "/api/engine") {
+    const enc = new TextEncoder();
+    return new Response(new ReadableStream({
+      async start(c) { for await (const ev of runEngine(body)) c.enqueue(enc.encode(JSON.stringify(ev) + "\n")); c.close(); },
+    }));
+  }
+  if (url === "/api/check") return json(check(body.brief, body.content));
+  if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
+  if (url === "/api/tools/post") {
+    const draft = `🚀 Excited to announce: ${body.topic}! Our revolutionary, game-changing platform will unleash synergies for teams everywhere. Don't miss out! #innovation #growth\n\nCard background: #FF3B30`;
+    return json({ draft, check: check(body.brief, draft) });
+  }
+  if (url.startsWith("/api/brands/")) return init?.method === "PUT" ? json({ ok: true }) : json({ error: "preview" });
+  return json({ error: "not in preview" });
+};
