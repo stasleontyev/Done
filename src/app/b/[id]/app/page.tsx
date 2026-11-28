@@ -1,7 +1,7 @@
 "use client";
 import { QualityCheck } from "@/components/brand/QualityCheck";
 import type { Check } from "@/lib/validate";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Archive, BookOpen, Blocks, ChevronDown, LayoutGrid, Plug, Settings as Gear, ShieldCheck, Users, Wrench } from "lucide-react";
 import { Button, Card, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
@@ -10,7 +10,9 @@ import { useBrief } from "@/lib/useBrief";
 import type { Brief, Narrative } from "@/lib/brief";
 import type { CheckResult } from "@/lib/check";
 import { ExportButtons, H } from "@/components/cabinet/shared";
-import { ASSET_SECTIONS, Assets, type AssetSection } from "@/components/cabinet/Assets";
+import { Assets, type AssetSection } from "@/components/cabinet/Assets";
+import { Catalog, ExtraAsset } from "@/components/cabinet/Catalog";
+import { GROUPS, catalogItem, planName, type Group } from "@/lib/tiers";
 import { Manager } from "@/components/cabinet/Manager";
 import { Integrations } from "@/components/cabinet/Integrations";
 import { Team } from "@/components/cabinet/Team";
@@ -32,11 +34,17 @@ export default function Cabinet() {
   const { id } = useParams<{ id: string }>();
   const { brief, update } = useBrief(id);
   const [tab, setTab] = useState<Tab>("overview");
-  const [section, setSection] = useState<AssetSection>("Overview");
+  const [view, setView] = useState<{ g?: Group; s?: AssetSection; item?: string }>({});
+  const router = useRouter();
   if (brief === undefined) return null;
   if (!brief) return <p className="p-10">Brand not found.</p>;
   const n = brief.narratives.find((x) => x.id === brief.selectedNarrativeId) ?? brief.narratives[0];
   const go = (t: Tab) => { setTab(t); window.scrollTo(0, 0); };
+  const plan = brief.plan ?? "basic";
+  const show = (v: typeof view) => { setView(v); window.scrollTo(0, 0); };
+  const item = view.item ? catalogItem(view.item) : undefined;
+  const subNav = [{ label: "All assets", v: {} as typeof view }, ...GROUPS.map((g) => ({ label: g, v: { g } }))];
+  const subActive = (v: typeof view) => (v.g ?? "") === (view.g ?? item?.group ?? "") && (!!v.g || (!view.s && !view.item));
 
   return (
     <div className="flex-1 flex bg-canvas min-h-screen app-ui">
@@ -57,9 +65,9 @@ export default function Cabinet() {
               </button>
               {i.key === "assets" && tab === "assets" && (
                 <div className="ml-[22px] pl-3 border-l border-line my-1 flex flex-col">
-                  {ASSET_SECTIONS.map((s) => (
-                    <button key={s} onClick={() => { setSection(s); window.scrollTo(0, 0); }}
-                      className={cx("h-8 px-2 text-left text-[14px] rounded-[8px] cursor-pointer", section === s ? "text-ink font-medium" : "text-muted hover:text-ink")}>{s}</button>
+                  {subNav.map((x) => (
+                    <button key={x.label} onClick={() => show(x.v)}
+                      className={cx("h-8 px-2 text-left text-[14px] rounded-[8px] cursor-pointer", subActive(x.v) ? "text-ink font-medium" : "text-muted hover:text-ink")}>{x.label}</button>
                   ))}
                 </div>
               )}
@@ -73,7 +81,7 @@ export default function Cabinet() {
           <div className="mt-2 px-3 flex items-center gap-3 text-[14px]">
             <span className="size-7 rounded-full bg-ink text-white grid place-items-center text-[12px]">Y</span>
             <span className="flex-1 truncate">Your account</span>
-            <span className="text-[12px] text-muted">Team</span>
+            <span className="text-[12px] text-muted">{planName(plan)}</span>
           </div>
         </div>
       </aside>
@@ -83,11 +91,18 @@ export default function Cabinet() {
         </div>
         {tab === "assets" && (
           <div className="md:hidden flex gap-2 overflow-x-auto mb-6">
-            {ASSET_SECTIONS.map((s) => <button key={s} onClick={() => setSection(s)} className={cx("h-8 px-3 rounded-pill text-[13px] shrink-0 border", section === s ? "border-ink" : "border-line")}>{s}</button>)}
+            {subNav.map((x) => <button key={x.label} onClick={() => show(x.v)} className={cx("h-8 px-3 rounded-pill text-[13px] shrink-0 border", subActive(x.v) ? "border-ink" : "border-line")}>{x.label}</button>)}
           </div>
         )}
         {tab === "overview" && <Overview b={brief} n={n} onJudged={(checks) => update((x) => ({ ...x, judged: { ...(x.judged ?? {}), [n.id]: checks } }))} />}
-        {tab === "assets" && <Assets b={brief} n={n} section={section}
+        {tab === "assets" && !view.s && !item && <Catalog b={brief} plan={plan} group={view.g}
+          onOpen={(i) => show(i.kind === "section" ? { s: i.section as AssetSection, g: i.group } : { item: i.id, g: i.group })}
+          onUpgrade={() => router.push(`/b/${brief.id}/paywall`)}
+          onNotify={(itemId) => update((x) => ({ ...x, notify: [...new Set([...(x.notify ?? []), itemId])] }))} />}
+        {tab === "assets" && item && <ExtraAsset key={item.id} b={brief} n={n} item={item} onBack={() => show({ g: item.group })}
+          onSave={(v) => update((x) => ({ ...x, extras: { ...(x.extras ?? {}), [item.id]: v } }))} />}
+        {tab === "assets" && view.s && <button onClick={() => show({ g: view.g })} className="mb-6 text-[14px] text-muted cursor-pointer hover:text-ink">← {view.g ?? "All assets"}</button>}
+        {tab === "assets" && view.s && <Assets b={brief} n={n} section={view.s}
           onPatch={(p) => update((x) => ({ ...x, ...(p.rules ? { rules: p.rules } : {}), ...(p.matrix && x.matrix ? { matrix: { ...x.matrix, ...p.matrix } } : {}), narratives: x.narratives.map((y) => (y.id === n.id && p.narrative ? { ...y, ...p.narrative } : y)) }))}
           onPrompt={(sec, text) => update((x) => { const pr = { ...(x.prompts ?? {}) }; if (text) pr[sec] = text; else delete pr[sec]; return { ...x, prompts: pr }; })} />}
         {tab === "storage" && <Storage b={brief} />}

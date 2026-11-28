@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateObject, generateText } from "ai";
 import { z } from "zod";
 import { AxesSchema, MatrixSchema, NarrativeSchema, PersonaSchema, RuleSchema, type Brief, type Narrative } from "../brief";
 
@@ -166,4 +166,22 @@ Rules: plain words, no clichés, no em dashes, tagline max 6 words, active voice
 Current: ${JSON.stringify({ tagline: n.tagline, bigIdea: n.bigIdea, story: n.story, howWeSpeak: n.howWeSpeak, howWeLook: n.howWeLook, howWeAct: n.howWeAct })}`,
   });
   return object;
+}
+
+/** A catalog text asset (mission, manifesto, templates…) written from the approved strategy and direction, as markdown. */
+export async function writeAsset(b: Brief, n: Narrative, name: string, ask: string, note?: string): Promise<{ md: string; model: string }> {
+  const m = b.matrix;
+  const { text } = await generateText({
+    model: MODEL,
+    system: `${METHOD}\nYou write one asset of the brand guidebook. Output clean markdown only: short headings, short paragraphs, lists where useful. No preamble, no closing remarks, no em dashes.`,
+    prompt: [
+      inputBlock(b),
+      m && `Commitment matrix: Identity: ${m.identity}. Aims: ${m.aims}. Mores: ${m.mores}. Purpose: ${m.purpose}. Onlyness: ${m.onlyness}. Values: ${m.values.join(", ")}.`,
+      b.personas.length && `Personas: ${b.personas.map((p) => `${p.name} (${p.who})`).join("; ")}`,
+      `Chosen direction "${n.title}": ${n.bigIdea}. Tagline: ${n.tagline}. Emotion: ${n.emotion}. How we speak: ${n.howWeSpeak}.`,
+      `Asset: ${name}.\nTask: ${ask}`,
+      note && `Notes from the founder: ${note}`,
+    ].filter(Boolean).join("\n\n"),
+  });
+  return { md: text.trim(), model: MODEL };
 }

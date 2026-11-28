@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { assetCount } from "@/lib/tiers";
 import type { ReactNode } from "react";
 import { Wordmark, GoogleFonts } from "@/components/ui";
 import { Gallery } from "@/components/landing/Gallery";
@@ -48,7 +49,7 @@ const CHECKS = [
 ];
 
 const FAQ = [
-  ["Is this a logo generator?", "No. A logo is one of 25 to 65 assets, and it comes last. Done starts with strategy: who you serve, what you believe, what only you do. The logo, colours, type and words are then designed to say that, and each one shows the reason it exists."],
+  ["Is this a logo generator?", `No. A logo is one of ${assetCount("basic")} to ${assetCount("full")} assets, and it comes last. Done starts with strategy: who you serve, what you believe, what only you do. The logo, colours, type and words are then designed to say that, and each one shows the reason it exists.`],
   ["What is free?", "Onboarding, the strategy and three directions are free and need no card. You pay when you choose a direction and want the full identity and guidebook."],
   ["Which AI models make the assets?", "Text and strategy use Gemini, Claude and GPT. You can compare them side by side. Images use Nano Banana with Flux as a fallback, sound uses ElevenLabs and the brand voice uses Gradium."],
   ["Can my team use it?", "Yes. Seats share one company's guidebook: 1 seat on Basic, 3 on Extended, 10 on Full. Everyone works from the same rules and the same files."],

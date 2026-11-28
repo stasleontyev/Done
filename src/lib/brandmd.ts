@@ -1,3 +1,4 @@
+import { catalogItem } from "./tiers";
 import type { Brief } from "./brief";
 
 /** brand.md: the full context an agent needs to write and design as this brand. */
@@ -39,6 +40,7 @@ export function toBrandMd(b: Brief): string {
     ...b.rules.map((r) => `- [${r.id}] (${r.kind}, ${r.scope}) ${r.text}${r.ok ? `\n  - ok: ${r.ok}` : ""}${r.bad ? `\n  - not ok: ${r.bad}` : ""}`),
     "",
   ];
+  for (const [id, x] of Object.entries(b.extras ?? {})) if (x.md) lines.push("", `## ${catalogItem(id)?.name ?? id}`, "", x.md.replace(/^#{1,2} .*\n+/, ""));
   return lines.filter((l) => l !== undefined).join("\n");
 }
 

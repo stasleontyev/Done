@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import { mockNarratives } from "@/lib/mock";
+import { assetCount } from "@/lib/tiers";
 
 // Product pieces drawn from the real flow, used on the landing. Data is the Northwind demo brand.
 const ns = mockNarratives("Northwind");
@@ -113,15 +114,15 @@ export function GuideDemo() {
 const PLANS = [
   {
     name: "Basic", price: 39, who: "You're launching and need a brand that works online.",
-    items: ["Strategy and Brand Commitment Matrix", "25 assets: logo, colour, type, voice, imagery", "Social and web templates, design tokens", "MCP access for your AI tools, read only", "40 generations a month", "1 seat"],
+    items: ["Brand platform: mission, vision, values, positioning", `${assetCount("basic")} assets: logo, colour, type, voice, photo style`, "Social and web templates, design tokens", "MCP access for your AI tools, read only", "40 generations a month", "1 seat"],
   },
   {
     name: "Extended", price: 99, who: "You're also printing: packaging, signage, merch.", tag: "Most founders",
-    items: ["Everything in Basic", "55 assets, including mockups and print files", "Illustration system", "Brand manager: 100 asset checks a month", "150 generations a month", "3 seats"],
+    items: ["Everything in Basic", `${assetCount("extended")} assets, including mockups and print files`, "Manifesto, archetype, writing rules, illustrations", "Brand manager: 100 asset checks a month", "150 generations a month", "3 seats"],
   },
   {
     name: "Full", price: 199, who: "Your brand needs to be heard and to move.",
-    items: ["Everything in Extended", "65 assets, including sound and motion", "Sound logo, UI sounds, brand voice", "Music and video", "300 generations, 300 checks a month", "10 seats"],
+    items: ["Everything in Extended", `${assetCount("full")} assets, including sound and motion`, "Sound logo, UI sounds, brand voice", "Music and video", "300 generations, 300 checks a month", "10 seats"],
   },
 ];
 
