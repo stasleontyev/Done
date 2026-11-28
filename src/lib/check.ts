@@ -35,5 +35,5 @@ export function fixExact(b: Brief, content: string): string {
   let s = content;
   for (const w of BANNED) s = s.replace(new RegExp(w, "gi"), "");
   s = s.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, (h) => (Math.min(...(n?.palette ?? []).map((p) => dist(h, p.hex))) > 40 ? accent : h));
-  return s.replace(/\s{2,}/g, " ").trim();
+  return s.replace(/[ \t]{2,}/g, " ").replace(/ ,/g, ",").trim();
 }

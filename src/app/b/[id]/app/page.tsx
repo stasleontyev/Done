@@ -51,7 +51,7 @@ export default function Cabinet() {
         {tab === "overview" && <Overview b={brief} n={n} />}
         {tab === "assets" && <Assets b={brief} n={n} />}
         {tab === "manager" && <Manager b={brief} />}
-        {tab === "tools" && <Tools />}
+        {tab === "tools" && <Tools b={brief} n={n} />}
         {tab === "integrations" && <Integrations b={brief} />}
         {tab === "team" && <Soon title="Team" text="Invite people, set roles. Coming after the hackathon." />}
       </main>
@@ -198,24 +198,87 @@ function Manager({ b }: { b: Brief }) {
   );
 }
 
-function Tools() {
+function Tools({ b, n }: { b: Brief; n: Narrative }) {
+  const [open, setOpen] = useState<string | null>(null);
   const items = [
-    ["Social post", "Text and a card, checked by the brand manager", true],
-    ["Brand landing", "One page on your tokens and voice", true],
+    ["Social post", "An agent writes it, the brand manager fixes it", true],
+    ["Brand landing", "One page on your tokens and voice", false],
     ["Presentation", "Soon", false], ["Illustration", "Soon", false], ["Video", "Soon", false], ["Sound", "Soon", false],
   ] as const;
+  if (open === "Social post") return <SocialPost b={b} n={n} onBack={() => setOpen(null)} />;
   return (
     <>
-      <H sub="Create new assets from your brand.">Tools</H>
+      <H sub="Create new assets from your brand. Every result passes the brand manager.">Tools</H>
       <div className="grid sm:grid-cols-3 gap-3">
         {items.map(([t, d, on]) => (
-          <div key={t} className={cx("rounded-card p-8 min-h-[200px] flex flex-col", on ? "bg-surface" : "bg-surface/50 text-muted")}>
+          <button key={t} disabled={!on} onClick={() => setOpen(t)} className={cx("text-left rounded-card p-8 min-h-[200px] flex flex-col", on ? "bg-surface hover:bg-line cursor-pointer" : "bg-surface/50 text-muted")}>
             <Blocks />
             <div className="display text-[24px] mt-auto">{t}</div>
-            <div className="text-[14px] text-muted">{d}</div>
-          </div>
+            <div className="text-[14px] text-muted">{on ? d : "Soon"}</div>
+          </button>
         ))}
       </div>
+    </>
+  );
+}
+
+function PostCard({ text, bg, fg, font, mark }: { text: string; bg: string; fg: string; font?: string; mark?: React.ReactNode }) {
+  const first = text.split(/(?<=[.!?])\s/)[0].slice(0, 90);
+  return (
+    <div className="aspect-[1.91/1] rounded-[24px] p-6 flex flex-col justify-between" style={{ background: bg, color: fg }}>
+      {mark ?? <span />}
+      <div style={{ fontFamily: font, fontWeight: 800, lineHeight: 1.05 }} className="text-[26px] tracking-tight">{first}</div>
+    </div>
+  );
+}
+
+function SocialPost({ b, n, onBack }: { b: Brief; n: Narrative; onBack: () => void }) {
+  const [topic, setTopic] = useState("We just opened our waitlist");
+  const [res, setRes] = useState<{ draft: string; check: CheckResult } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const c = paletteOf(n);
+  async function run() {
+    setBusy(true); setRes(null);
+    const r = await fetch("/api/tools/post", { method: "POST", body: JSON.stringify({ brief: b, topic }) });
+    setRes(await r.json()); setBusy(false);
+  }
+  const draftText = res?.draft.split("\n\nCard background:")[0] ?? "";
+  const draftColor = res?.draft.match(/Card background:\s*(#[0-9a-fA-F]{3,6})/)?.[1] ?? "#FF3B30";
+  const fixedText = (res?.check.fixed ?? draftText).split(/\n\s*Card background:/)[0];
+  return (
+    <>
+      <button onClick={onBack} className="text-muted text-[15px] mb-4 cursor-pointer">← Tools</button>
+      <H sub="A generic agent writes a LinkedIn post. The brand manager checks it against your rules and matrix, then fixes it.">Social post</H>
+      <div className="flex gap-2">
+        <input value={topic} onChange={(e) => setTopic(e.target.value)} className="flex-1 h-12 px-5 rounded-pill bg-surface outline-none" />
+        <Button onClick={run} disabled={busy}>{busy ? "Writing and checking…" : "Let an agent write it"}</Button>
+      </div>
+      {res && (
+        <div className="mt-8 grid md:grid-cols-2 gap-4 rise">
+          <div className="rounded-card border border-line p-6">
+            <Label>Agent draft · score {res.check.score}</Label>
+            <PostCard text={draftText} bg={draftColor} fg="#fff" />
+            <p className="mt-4 whitespace-pre-line text-[15px]">{draftText}</p>
+          </div>
+          <div className="rounded-card bg-surface p-6">
+            <Label>Fixed by the brand manager</Label>
+            <PostCard text={fixedText} bg={c.bg} fg={c.text} font={n.fonts.display} mark={<div className="flex items-center gap-2"><BrandMark n={n} name={b.name} size={28} /><span className="font-semibold">{b.name}</span></div>} />
+            <p className="mt-4 whitespace-pre-line text-[15px]">{fixedText}</p>
+          </div>
+          <div className="md:col-span-2 space-y-2">
+            {res.check.needsHuman && <div className="rounded-[24px] bg-lime p-5">Needs a human look: rules conflict or the call is close.</div>}
+            {res.check.violations.map((v, i) => (
+              <div key={i} className="rounded-[24px] border border-line p-5 flex gap-4">
+                <span className={cx("mt-1 size-2.5 rounded-full shrink-0", v.severity === "error" ? "bg-red-500" : "bg-amber-400")} />
+                <div>
+                  <div className="text-[12px] text-muted uppercase tracking-[0.08em]">rule {v.ruleId} · protects {v.matrixCell}: {b.matrix?.[v.matrixCell as keyof NonNullable<Brief["matrix"]>]?.toString()}</div>
+                  <div className="mt-1">{v.message}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   );
 }
