@@ -22,7 +22,7 @@ export async function searchArena(query: string, per = 40): Promise<{ refs: Styl
   for (const url of tries) {
     try {
       const r = await fetch(url, { headers: headers(), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) { error = `${new URL(url).pathname} ${r.status}`; continue; }
+      if (!r.ok) { error += `${new URL(url).pathname} ${r.status}${process.env.ARENA_TOKEN ? " (with token)" : " (no token)"}; `; continue; }
       const j = (await r.json()) as { blocks?: ArenaBlock[]; data?: ArenaBlock[] };
       const blocks = j.blocks ?? j.data ?? [];
       const refs = blocks
@@ -30,8 +30,8 @@ export async function searchArena(query: string, per = 40): Promise<{ refs: Styl
         .map((b) => ({ url: imageOf(b) ?? "", title: b.title ?? "", link: `https://www.are.na/block/${b.id}`, source: "are.na" }))
         .filter((x) => x.url.startsWith("https://"));
       if (refs.length) return { refs };
-      error = `${new URL(url).pathname} empty`;
-    } catch (e) { error = e instanceof Error ? e.message : String(e); }
+      error += `${new URL(url).pathname} empty; `;
+    } catch (e) { error += `${e instanceof Error ? e.message : String(e)}; `; }
   }
   return { refs: [], error };
 }
