@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Done — brand as software
 
-## Getting Started
+Done turns a company into a brand that people **and agents** can use. Not "click and get a logo", but a commitment: who our customers are, what they want, what they believe, and what we promise them. The engine runs a real brand-strategy method in the background (personas, benchmarking, Neumeier's Brand Commitment Matrix, character maps, mindmap) and returns three brand narratives. The chosen narrative unfolds into a living guidebook with machine-readable rules, served to any agent over MCP and enforced by a brand manager.
 
-First, run the development server:
+Built for the Qontext "Brand as Software" track.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Flow
+
+```
+Landing → Create brand (one screen) → Engine feed → 3 narratives → Paywall (stub) → Cabinet
+                                                                     ├─ Overview
+                                                                     ├─ Assets (guidebook)
+                                                                     ├─ Brand manager (validation)
+                                                                     ├─ Tools
+                                                                     └─ Integrations (MCP, exports)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+cp .env.example .env.local   # add keys
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Without keys the engine runs on stub data, so the whole path is clickable.
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | What for |
+|---|---|
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway: Claude for the engine and brand manager, Gemini for images and vision |
+| `TAVILY_API_KEY` | Market and company research during onboarding |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Next.js (App Router) on Vercel, Tailwind.
+- `src/lib/brief.ts`: the **Brand Brief** schema (Zod), the single source of truth for a brand.
+- `src/lib/engine/`: the engine pipeline, streamed to the UI as NDJSON events (`/api/engine`).
+- `src/lib/check.ts` + `/api/check`: brand manager. Exact checks (palette distance, banned words) + LLM judgment against narrative rules and matrix cells.
+- `src/lib/brandmd.ts`: `brand.md` export, the full brand context for agents.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+_Work in progress for the hackathon. Docs, architecture diagram and STAR case study land before submission._

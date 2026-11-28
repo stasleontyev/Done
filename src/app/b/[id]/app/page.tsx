@@ -1,0 +1,250 @@
+"use client";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { BookOpen, Blocks, Download, LayoutGrid, Plug, ShieldCheck, Users, Wrench } from "lucide-react";
+import { Button, Card, GoogleFonts, Label, PlaceholderMark, Wordmark, cx } from "@/components/ui";
+import { AxesBars, paletteOf } from "@/components/brand/NarrativeVisual";
+import { useBrief } from "@/lib/useBrief";
+import { toBrandMd } from "@/lib/brandmd";
+import type { Brief, Narrative } from "@/lib/brief";
+import type { CheckResult } from "@/lib/check";
+
+const NAV = [
+  { key: "overview", label: "Overview", icon: LayoutGrid },
+  { key: "assets", label: "Assets", icon: BookOpen },
+  { key: "manager", label: "Brand manager", icon: ShieldCheck },
+  { key: "tools", label: "Tools", icon: Wrench },
+  { key: "integrations", label: "Integrations", icon: Plug },
+  { key: "team", label: "Team", icon: Users },
+] as const;
+type Tab = (typeof NAV)[number]["key"];
+
+export default function Cabinet() {
+  const { id } = useParams<{ id: string }>();
+  const { brief } = useBrief(id);
+  const [tab, setTab] = useState<Tab>("overview");
+  if (brief === undefined) return null;
+  if (!brief) return <p className="p-10">Brand not found.</p>;
+  const n = brief.narratives.find((x) => x.id === brief.selectedNarrativeId) ?? brief.narratives[0];
+
+  return (
+    <div className="flex-1 flex">
+      <GoogleFonts families={[n.fonts.display, n.fonts.text]} />
+      <aside className="w-[240px] shrink-0 border-r border-line p-5 hidden md:flex flex-col gap-1 sticky top-0 h-screen">
+        <Wordmark className="mb-6 px-3" />
+        <div className="flex items-center gap-3 px-3 mb-6">
+          <PlaceholderMark name={brief.name} color={paletteOf(n).bg} bg={paletteOf(n).accent} size={32} />
+          <span className="font-semibold truncate">{brief.name}</span>
+        </div>
+        {NAV.map((i) => (
+          <button key={i.key} onClick={() => setTab(i.key)}
+            className={cx("h-10 px-3 rounded-pill flex items-center gap-3 text-[15px] cursor-pointer", tab === i.key ? "bg-surface font-medium" : "text-muted hover:text-ink")}>
+            <i.icon size={17} /> {i.label}
+          </button>
+        ))}
+      </aside>
+      <main className="flex-1 p-6 md:p-10 max-w-[1100px]">
+        <div className="md:hidden flex gap-2 overflow-x-auto mb-6">
+          {NAV.map((i) => <button key={i.key} onClick={() => setTab(i.key)} className={cx("h-9 px-4 rounded-pill text-[14px] shrink-0", tab === i.key ? "bg-ink text-white" : "bg-surface")}>{i.label}</button>)}
+        </div>
+        {tab === "overview" && <Overview b={brief} n={n} />}
+        {tab === "assets" && <Assets b={brief} n={n} />}
+        {tab === "manager" && <Manager b={brief} />}
+        {tab === "tools" && <Tools />}
+        {tab === "integrations" && <Integrations b={brief} />}
+        {tab === "team" && <Soon title="Team" text="Invite people, set roles. Coming after the hackathon." />}
+      </main>
+    </div>
+  );
+}
+
+function H({ children, sub }: { children: React.ReactNode; sub?: string }) {
+  return (
+    <div className="mb-8">
+      <h1 className="display text-[48px]">{children}</h1>
+      {sub && <p className="text-muted mt-2 text-[17px]">{sub}</p>}
+    </div>
+  );
+}
+
+function Overview({ b, n }: { b: Brief; n: Narrative }) {
+  const c = paletteOf(n);
+  const m = b.matrix!;
+  return (
+    <>
+      <H sub={n.bigIdea}>{b.name}</H>
+      <div className="rounded-card p-10" style={{ background: c.bg, color: c.text }}>
+        <div className="text-[13px] uppercase tracking-[0.08em] opacity-60">Narrative · {n.title}</div>
+        <div className="mt-4 text-[56px] leading-none tracking-tight" style={{ fontFamily: n.fonts.display, fontWeight: 800 }}>{n.tagline}</div>
+        <div className="mt-6 flex gap-2">{n.palette.map((p) => <span key={p.hex} className="size-10 rounded-full border border-black/10" style={{ background: p.hex }} />)}</div>
+      </div>
+      <div className="mt-4 grid md:grid-cols-2 gap-4">
+        <Card>
+          <Label>Commitment matrix</Label>
+          <div className="grid grid-cols-2 gap-3 text-[15px]">
+            {([["Identity", m.identity], ["Purpose", m.purpose], ["Aims", m.aims], ["Onlyness", m.onlyness], ["Mores", m.mores], ["Values", m.values.join(" · ")]] as const).map(([k, v]) => (
+              <div key={k} className="rounded-[20px] bg-white p-4"><div className="text-[12px] text-muted uppercase tracking-[0.08em]">{k}</div>{v}</div>
+            ))}
+          </div>
+        </Card>
+        <Card>
+          <Label>Character</Label>
+          <AxesBars axes={n.axes} />
+          <Label><span className="block mt-8">Who it&apos;s for</span></Label>
+          <div className="space-y-2">{b.personas.map((p) => <div key={p.name} className="rounded-[20px] bg-white p-4 text-[15px]"><b>{p.name}.</b> {p.pain}</div>)}</div>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+const SECTIONS = ["Overview", "Purpose", "Voice & Tone", "Logo", "Color", "Typography", "Imagery", "Icons", "Motion", "Sound & Voice", "Components", "Positioning"] as const;
+
+function Assets({ b, n }: { b: Brief; n: Narrative }) {
+  const [s, setS] = useState<(typeof SECTIONS)[number]>("Voice & Tone");
+  const c = paletteOf(n);
+  const rules = b.rules.filter((r) => r.section === s);
+  return (
+    <>
+      <H sub="Your guidebook. Every rule knows why it exists.">Assets</H>
+      <div className="flex flex-wrap gap-2 mb-8">
+        {SECTIONS.map((x) => <button key={x} onClick={() => setS(x)} className={cx("h-9 px-4 rounded-pill text-[14px] cursor-pointer", s === x ? "bg-ink text-white" : "bg-surface hover:bg-line")}>{x}</button>)}
+      </div>
+      {s === "Voice & Tone" && (
+        <Card><Label>How we speak</Label><p className="text-[20px]">{n.howWeSpeak}</p></Card>
+      )}
+      {s === "Color" && (
+        <div className="grid sm:grid-cols-4 gap-3">
+          {n.palette.map((p) => (
+            <div key={p.hex} className="rounded-[28px] overflow-hidden bg-surface">
+              <div className="h-32" style={{ background: p.hex }} />
+              <div className="p-4"><div className="font-semibold">{p.name}</div><div className="text-muted text-[14px]">{p.hex} · {p.role}</div></div>
+            </div>
+          ))}
+        </div>
+      )}
+      {s === "Typography" && (
+        <Card>
+          <div style={{ fontFamily: n.fonts.display, fontWeight: 800 }} className="text-[64px] leading-none tracking-tight">{n.fonts.display}</div>
+          <p style={{ fontFamily: n.fonts.text }} className="mt-4 text-[18px] max-w-[560px]">{n.story} — set in {n.fonts.text}.</p>
+        </Card>
+      )}
+      {s === "Logo" && (
+        <div className="grid sm:grid-cols-3 gap-3">
+          {[[c.accent, c.bg], [c.text, c.bg], [c.bg, c.accent]].map(([fg, bg], i) => (
+            <div key={i} className="rounded-[28px] h-48 grid place-items-center" style={{ background: bg }}>
+              <PlaceholderMark name={b.name} color={bg} bg={fg} size={72} />
+            </div>
+          ))}
+        </div>
+      )}
+      {s === "Purpose" && (
+        <Card><Label>Purpose</Label><p className="text-[28px] display">{b.matrix?.purpose}</p><Label><span className="block mt-6">Values</span></Label><p>{n.values.join(" · ")}</p></Card>
+      )}
+      {s === "Overview" && (
+        <Card><Label>In one sentence</Label><p className="text-[24px]">{n.bigIdea}</p><p className="mt-4 text-muted">{b.input.describe}</p></Card>
+      )}
+      {!["Voice & Tone", "Color", "Typography", "Logo", "Purpose", "Overview"].includes(s) && <Soon title={s} text="Generator in progress." />}
+      {rules.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {rules.map((r) => (
+            <div key={r.id} className="rounded-[24px] border border-line p-5 text-[15px]">
+              <div className="flex gap-2 text-[12px] text-muted uppercase tracking-[0.08em]"><span>{r.kind}</span><span>·</span><span>why: {r.matrixCell}</span></div>
+              <div className="mt-1">{r.text}</div>
+              {r.ok && <div className="mt-2 text-green-700">✓ {r.ok}</div>}
+              {r.bad && <div className="text-red-600">✕ {r.bad}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Manager({ b }: { b: Brief }) {
+  const [content, setContent] = useState("Unleash your revolutionary brand with our game-changing platform! Background: #FF0000");
+  const [res, setRes] = useState<CheckResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    setBusy(true);
+    const r = await fetch("/api/check", { method: "POST", body: JSON.stringify({ brief: b, content }) });
+    setRes(await r.json());
+    setBusy(false);
+  }
+  return (
+    <>
+      <H sub="Paste a post, a headline or a color. Get a verdict and a fixed version.">Brand manager</H>
+      <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} className="w-full p-6 rounded-[28px] bg-surface outline-none text-[17px] resize-none" />
+      <Button className="mt-3" onClick={run} disabled={busy}>{busy ? "Checking…" : "Check"}</Button>
+      {res && (
+        <div className="mt-6 space-y-3 rise">
+          <Card className="flex items-center gap-6">
+            <div className="display text-[64px]">{res.score}</div>
+            <div className="text-[17px]">{res.summary}</div>
+          </Card>
+          {res.violations.map((v, i) => (
+            <div key={i} className="rounded-[24px] border border-line p-5">
+              <div className="text-[12px] text-muted uppercase tracking-[0.08em]">rule {v.ruleId} · matrix: {v.matrixCell}</div>
+              <div className="mt-1">{v.message}</div>
+            </div>
+          ))}
+          {res.fixed && <Card><Label>Fixed version</Label><p className="text-[17px]">{res.fixed}</p></Card>}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Tools() {
+  const items = [
+    ["Social post", "Text and a card, checked by the brand manager", true],
+    ["Brand landing", "One page on your tokens and voice", true],
+    ["Presentation", "Soon", false], ["Illustration", "Soon", false], ["Video", "Soon", false], ["Sound", "Soon", false],
+  ] as const;
+  return (
+    <>
+      <H sub="Create new assets from your brand.">Tools</H>
+      <div className="grid sm:grid-cols-3 gap-3">
+        {items.map(([t, d, on]) => (
+          <div key={t} className={cx("rounded-card p-8 min-h-[200px] flex flex-col", on ? "bg-surface" : "bg-surface/50 text-muted")}>
+            <Blocks />
+            <div className="display text-[24px] mt-auto">{t}</div>
+            <div className="text-[14px] text-muted">{d}</div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Integrations({ b }: { b: Brief }) {
+  function download(name: string, text: string) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    a.download = name;
+    a.click();
+  }
+  return (
+    <>
+      <H sub="Give your brand to every agent and tool.">Integrations</H>
+      <Card>
+        <Label>MCP server</Label>
+        <code className="block rounded-[20px] bg-white p-4 text-[14px] break-all">{`https://<your-deploy>/api/mcp/${b.id}`}</code>
+        <p className="mt-3 text-muted text-[14px]">Tools: get_brand_context, get_guidelines, get_tokens, get_assets, check_asset.</p>
+      </Card>
+      <Card className="mt-4">
+        <Label>Export</Label>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="soft" onClick={() => download("brand.md", toBrandMd(b))}><Download size={16} /> brand.md</Button>
+          <Button variant="soft" disabled>SKILL.md</Button>
+          <Button variant="soft" disabled>DTCG tokens</Button>
+          <Button variant="soft" disabled>CSS theme</Button>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+function Soon({ title, text }: { title: string; text: string }) {
+  return <Card className="text-center py-16"><div className="display text-[32px]">{title}</div><p className="text-muted mt-2">{text}</p></Card>;
+}

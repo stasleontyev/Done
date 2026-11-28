@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #19171c;
+  --muted: #6e6e73;
+  --bg: #ffffff;
+  --surface: #f2f1f3;
+  --line: #e5e4e7;
+  --lime: #f5ff63;
+  --sky: #01b2fd;
+  --violet: #a981ff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-lime: var(--lime);
+  --color-sky: var(--sky);
+  --color-violet: var(--violet);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-geist);
+  --radius-card: 40px;
+  --radius-pill: 50px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { color-scheme: light; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+.display {
+  font-family: var(--font-geist), var(--font-inter), sans-serif;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pulse-dot { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
+.pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }

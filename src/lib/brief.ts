@@ -1,0 +1,129 @@
+import { z } from "zod";
+
+/**
+ * Brand Brief: the single source of truth for a brand.
+ * Every generator (narratives, palette, logo, guidebook, rules) reads from it,
+ * and the brand manager validates content against it.
+ */
+
+export const AXES = [
+  { key: "modern", left: "Modern", right: "Classic" },
+  { key: "playful", left: "Playful", right: "Serious" },
+  { key: "organic", left: "Organic", right: "Geometric" },
+  { key: "minimal", left: "Minimal", right: "Loud" },
+  { key: "emotional", left: "Emotional", right: "Functional" },
+  { key: "practical", left: "Practical", right: "Luxurious" },
+] as const;
+
+export type AxisKey = (typeof AXES)[number]["key"];
+
+/** −2 … +2, negative = left pole */
+export const AxesSchema = z.object({
+  modern: z.number().min(-2).max(2),
+  playful: z.number().min(-2).max(2),
+  organic: z.number().min(-2).max(2),
+  minimal: z.number().min(-2).max(2),
+  emotional: z.number().min(-2).max(2),
+  practical: z.number().min(-2).max(2),
+});
+
+export const InputSchema = z.object({
+  name: z.string().optional(),
+  needName: z.boolean().default(false),
+  describe: z.string().default(""),
+  website: z.string().optional(),
+  files: z.array(z.object({ name: z.string(), size: z.number() })).default([]),
+  moods: z.array(z.string()).default([]),
+  brandsYouLove: z.array(z.string()).default([]),
+  role: z.enum(["founder", "designer", "marketer"]).default("founder"),
+  keepAssets: z.boolean().default(false),
+  competitors: z.string().optional(),
+});
+
+export const PersonaSchema = z.object({
+  name: z.string(),
+  who: z.string(),
+  pain: z.string(),
+  quote: z.string(),
+  goals: z.array(z.string()),
+  brands: z.array(z.string()),
+});
+
+/** Neumeier Brand Commitment Matrix: left column = customer, right column = brand */
+export const MatrixSchema = z.object({
+  identity: z.string(), // who are they
+  aims: z.string(), // what do they want
+  mores: z.string(), // what do they believe
+  purpose: z.string(), // why we exist
+  onlyness: z.string(), // what makes us the only
+  values: z.array(z.string()), // what we stand for
+});
+
+export const NarrativeSchema = z.object({
+  id: z.string(),
+  title: z.string(), // metaphor
+  tagline: z.string(),
+  bigIdea: z.string(),
+  story: z.string(),
+  emotion: z.string(),
+  values: z.array(z.string()),
+  howWeSpeak: z.string(),
+  howWeLook: z.string(),
+  howWeAct: z.string(),
+  axes: AxesSchema,
+  palette: z.array(z.object({ name: z.string(), hex: z.string(), role: z.string() })),
+  fonts: z.object({ display: z.string(), text: z.string() }),
+  why: z.string(), // link back to the matrix
+});
+
+export const RuleSchema = z.object({
+  id: z.string(),
+  section: z.string(),
+  kind: z.enum(["exact", "judgment"]),
+  scope: z.enum(["text", "visual", "behavior"]),
+  text: z.string(),
+  ok: z.string().optional(),
+  bad: z.string().optional(),
+  matrixCell: z.enum(["identity", "aims", "mores", "purpose", "onlyness", "values"]).optional(),
+});
+
+export const BriefSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  status: z.enum(["draft", "generating", "narratives", "active"]),
+  input: InputSchema,
+  name: z.string(),
+  research: z.string().optional(),
+  personas: z.array(PersonaSchema).default([]),
+  matrix: MatrixSchema.optional(),
+  keywords: z.array(z.string()).default([]),
+  narratives: z.array(NarrativeSchema).default([]),
+  selectedNarrativeId: z.string().optional(),
+  rules: z.array(RuleSchema).default([]),
+});
+
+export type BrandInput = z.infer<typeof InputSchema>;
+export type Persona = z.infer<typeof PersonaSchema>;
+export type Matrix = z.infer<typeof MatrixSchema>;
+export type Narrative = z.infer<typeof NarrativeSchema>;
+export type Rule = z.infer<typeof RuleSchema>;
+export type Brief = z.infer<typeof BriefSchema>;
+export type Axes = z.infer<typeof AxesSchema>;
+
+/** Events streamed by the engine to the "engine at work" feed. */
+export type EngineEvent =
+  | { type: "step"; step: EngineStep; status: "start" | "done"; title: string; detail?: string; data?: unknown }
+  | { type: "brief"; brief: Brief }
+  | { type: "error"; message: string };
+
+export const ENGINE_STEPS = [
+  { key: "research", title: "Researching your market" },
+  { key: "personas", title: "Meeting your customers" },
+  { key: "matrix", title: "Writing the commitment matrix" },
+  { key: "positioning", title: "Placing you on the character maps" },
+  { key: "mindmap", title: "Mapping words to metaphors" },
+  { key: "narratives", title: "Writing three narratives" },
+  { key: "visuals", title: "Drafting palette, type and mark" },
+] as const;
+
+export type EngineStep = (typeof ENGINE_STEPS)[number]["key"];
