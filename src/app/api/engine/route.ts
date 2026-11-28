@@ -1,9 +1,11 @@
 import { BriefSchema } from "@/lib/brief";
-import { runEngine } from "@/lib/engine/run";
+import { runEngine, type Phase } from "@/lib/engine/run";
 
 export const maxDuration = 300;
 
 export async function POST(req: Request) {
+  const q = new URL(req.url).searchParams.get("phase");
+  const phase: Phase = q === "strategy" || q === "directions" ? q : "all";
   const parsed = BriefSchema.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: parsed.error.message }, { status: 400 });
 
@@ -14,7 +16,7 @@ export async function POST(req: Request) {
       // Heartbeat: mobile browsers and proxies drop streams that stay silent during long model calls.
       const beat = setInterval(() => send({ type: "ping" }), 5000);
       try {
-        for await (const ev of runEngine(parsed.data)) send(ev);
+        for await (const ev of runEngine(parsed.data, phase)) send(ev);
       } catch (e) {
         send({ type: "error", message: String(e) });
       }

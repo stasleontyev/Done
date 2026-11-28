@@ -7,6 +7,6 @@ export function parseHash(): { page: string; id?: string } {
   const h = location.hash.replace(/^#/, "");
   if (!h || h === "home") return { page: "home" };
   if (h === "create" || h === "quick") return { page: h };
-  const m = h.match(/^b-([A-Za-z0-9]+)-(onboarding|generate|narratives|paywall|app)$/);
+  const m = h.match(/^b-([A-Za-z0-9]+)-(onboarding|generate|overview|narratives|paywall|app)$/);
   return m ? { page: m[2], id: m[1] } : { page: "home" };
 }

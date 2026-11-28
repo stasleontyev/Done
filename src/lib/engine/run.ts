@@ -12,7 +12,9 @@ const done = (step: EngineStep, extra: { detail?: string; data?: unknown } = {})
  * Uses Claude via AI Gateway when a key is present; otherwise (or on error) falls back to stubs,
  * so the path never breaks during a demo.
  */
-export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
+export type Phase = "strategy" | "directions" | "all";
+
+export async function* runEngine(brief: Brief, phase: Phase = "all"): AsyncGenerator<EngineEvent> {
   const b: Brief = { ...brief, status: "generating" };
   const live = llm.hasLLM();
 
@@ -45,7 +47,8 @@ export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
 
   yield start("positioning");
   if (!live) await sleep(600);
-  yield done("positioning", { detail: s?.positioningNote ?? "Modern · Playful · Minimal, with a functional core." });
+  b.positioning = s?.positioningNote ?? "Modern · Playful · Minimal, with a functional core.";
+  yield done("positioning", { detail: b.positioning });
 
   yield start("mindmap");
   if (!live) await sleep(600);
@@ -53,6 +56,13 @@ export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
   b.axes = s?.axes ?? { modern: 0, playful: 0, organic: 0, minimal: 0, emotional: 0, practical: 0 };
   yield done("mindmap", { data: b.keywords });
   yield { type: "checkpoint", brief: { ...b } };
+  }
+
+  // Strategy is reviewed and approved by the user before any direction is drawn.
+  if (phase === "strategy") {
+    b.status = "review";
+    yield { type: "brief", brief: b };
+    return;
   }
 
   yield start("narratives");

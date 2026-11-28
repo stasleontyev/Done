@@ -1,11 +1,13 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, FileUp, Pencil, Plus, RefreshCw } from "lucide-react";
 import { Wordmark, cx } from "@/components/ui";
 import type { Brief, Draft, Persona, Reference } from "@/lib/brief";
 import { useBrief } from "@/lib/useBrief";
 import { materialsFeedback } from "@/lib/materials";
+import { PersonaCard } from "@/components/brand/PersonaCard";
+import { SiteLogo, domainOf } from "@/components/brand/Logo";
 
 /* ---------- steps ---------- */
 
@@ -29,8 +31,8 @@ const ALL_STEPS: { key: StepKey; label: string }[] = [
   { key: "materials", label: "Materials" },
 ];
 
-async function step<T>(brief: Brief, kind: string, regenerate = false): Promise<T> {
-  const r = await fetch("/api/step", { method: "POST", body: JSON.stringify({ brief, kind, regenerate }) });
+async function step<T>(brief: Brief, kind: string, regenerate = false, seed?: string): Promise<T> {
+  const r = await fetch("/api/step", { method: "POST", body: JSON.stringify({ brief, kind, regenerate, seed }) });
   if (!r.ok) throw new Error("step failed");
   return r.json();
 }
@@ -49,7 +51,12 @@ export default function Onboarding() {
   const current: StepKey = saved && ALL_STEPS.some((x) => x.key === saved) ? saved : "start";
   const idx = Math.max(0, steps.findIndex((s) => s.key === current));
 
-  const setDraft = useCallback((p: Partial<Draft>) => update((b) => ({ ...b, draft: { ...b.draft!, ...p } })), [update]);
+  const setDraft = useCallback((p: Partial<Draft> | ((d: Draft) => Partial<Draft>)) => update((b) => ({ ...b, draft: { ...b.draft!, ...(typeof p === "function" ? p(b.draft!) : p) } })), [update]);
+  // Portraits arrive one by one; apply each to the latest state so they don't overwrite each other.
+  const setPhoto = useCallback((name: string, url: string) => update((b) => {
+    const put = (xs: Persona[]) => xs.map((a) => (a.name === name ? { ...a, photo: url } : a));
+    return { ...b, draft: { ...b.draft!, audiences: put(b.draft!.audiences), chosenAudiences: put(b.draft!.chosenAudiences) } };
+  }), [update]);
   const setInput = useCallback((p: Partial<Brief["input"]>) => update((b) => ({ ...b, input: { ...b.input, ...p }, name: p.name ?? b.name })), [update]);
 
   /** Fetch options for a step (and append or replace). */
@@ -122,7 +129,7 @@ export default function Onboarding() {
           {current === "start" && <StartStep b={brief} setInput={setInput} setDraft={setDraft} />}
           {current === "mood" && <MoodStep b={brief} setInput={setInput} />}
           {current === "style" && <StyleStep b={brief} setInput={setInput} />}
-          {current === "audience" && <AudienceStep d={d} setDraft={setDraft} loading={loading} regen={() => load("audiences", true)} />}
+          {current === "audience" && <AudienceStep b={brief} d={d} setDraft={setDraft} setPhoto={setPhoto} loading={loading} regen={() => load("audiences", true)} />}
           {current === "references" && <ReferencesStep b={brief} d={d} setDraft={setDraft} setInput={setInput} loading={loading} more={() => load("references", true)} />}
           {current === "values" && <ValuesStep d={d} setDraft={setDraft} loading={loading} regen={() => load("values", true)} />}
           {current === "onlyness" && (
@@ -153,7 +160,7 @@ export default function Onboarding() {
           {["mood", "style", "references", "materials"].includes(current) && <button onClick={next} className="sm:hidden pointer-events-auto h-12 px-3 text-[15px] text-muted cursor-pointer">Skip</button>}
           <button onClick={next} disabled={!canNext || loading}
             className="pointer-events-auto flex-1 sm:flex-none h-12 px-8 rounded-pill bg-ink text-white text-[15px] font-medium disabled:opacity-25 cursor-pointer transition active:scale-[.98] shadow-lift">
-            {isLast ? "Generate directions" : "Continue"}
+            {isLast ? "Build my strategy" : "Continue"}
           </button>
         </div>
       </footer>
@@ -215,7 +222,7 @@ function SelectCard({ on, onClick, children, className }: { on: boolean; onClick
 /* ---------- steps ---------- */
 
 type SetInput = (p: Partial<Brief["input"]>) => void;
-type SetDraft = (p: Partial<Draft>) => void;
+type SetDraft = (p: Partial<Draft> | ((d: Draft) => Partial<Draft>)) => void;
 
 function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; setDraft: SetDraft }) {
   const src = b.input.source;
@@ -303,24 +310,6 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function domainOf(u?: string) {
-  if (!u) return "";
-  return u.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].trim();
-}
-
-function BrandLogo({ r }: { r: Reference }) {
-  const [failed, setFailed] = useState(false);
-  const dom = domainOf(r.website);
-  if (!dom || failed) return <span className="size-11 rounded-[14px] grid place-items-center text-[15px] font-semibold text-white shrink-0" style={{ background: r.hue }}>{r.name[0]}</span>;
-  return (
-    <span className="size-11 rounded-[14px] bg-white ring-1 ring-black/5 grid place-items-center overflow-hidden shrink-0">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`https://www.google.com/s2/favicons?domain=${dom}&sz=128`} alt={`${r.name} logo`} width={28} height={28} className="size-7 object-contain" onError={() => setFailed(true)}
-        onLoad={(e) => { if (e.currentTarget.naturalWidth <= 16) setFailed(true); }} />
-    </span>
-  );
-}
-
 function MoodStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   const sel = b.input.moods;
   const toggle = (m: string) => setInput({ moods: sel.includes(m) ? sel.filter((x) => x !== m) : sel.length >= 5 ? sel : [...sel, m] });
@@ -394,70 +383,117 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   );
 }
 
-function AudienceStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: SetDraft; loading: boolean; regen: () => void }) {
+function ChoiceBar({ label, onRegen, onAdd, loading, regenLabel = "Regenerate" }: { label: string; onRegen?: () => void; onAdd?: () => void; loading: boolean; regenLabel?: string }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3 flex-wrap">
+      <span className="text-[14px] text-muted tabular-nums">{label}</span>
+      <div className="flex gap-2">
+        {onRegen && (
+          <button type="button" onClick={onRegen} disabled={loading} className="h-9 px-4 rounded-pill bg-white shadow-soft text-[14px] inline-flex items-center gap-2 disabled:opacity-40 cursor-pointer">
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> {regenLabel}
+          </button>
+        )}
+        {onAdd && (
+          <button type="button" onClick={onAdd} className="h-9 px-4 rounded-pill bg-white shadow-soft text-[14px] inline-flex items-center gap-2 cursor-pointer">
+            <Plus size={14} /> Add your own
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AddOwn({ placeholder, busy, onAdd, inputRef }: { placeholder: string; busy: boolean; onAdd: (v: string) => void; inputRef?: React.RefObject<HTMLInputElement | null> }) {
+  const [v, setV] = useState("");
+  const go = () => { if (v.trim() && !busy) { onAdd(v.trim()); setV(""); } };
+  return (
+    <div className="rounded-[28px] bg-white/60 border border-dashed border-line p-3 pl-5 flex gap-2 items-center">
+      <input ref={inputRef} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} placeholder={placeholder}
+        className="flex-1 min-w-0 bg-transparent outline-none text-[15px] placeholder:text-soft" />
+      <button type="button" onClick={go} disabled={!v.trim() || busy} className="h-10 px-4 rounded-pill bg-ink text-white text-[14px] disabled:opacity-30 cursor-pointer shrink-0">
+        {busy ? "Writing…" : "Add"}
+      </button>
+    </div>
+  );
+}
+
+function AudienceStep({ b, d, setDraft, setPhoto, loading, regen }: { b: Brief; d: Draft; setDraft: SetDraft; setPhoto: (name: string, url: string) => void; loading: boolean; regen: () => void }) {
   const [editing, setEditing] = useState<number | null>(null);
-  const [own, setOwn] = useState("");
+  const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLInputElement>(null);
   const chosen = (a: Persona) => d.chosenAudiences.some((x) => x.name === a.name);
-  const toggle = (a: Persona) => setDraft({ chosenAudiences: chosen(a) ? d.chosenAudiences.filter((x) => x.name !== a.name) : [...d.chosenAudiences, a] });
+  const toggle = (a: Persona) => setDraft((cur) => ({ chosenAudiences: cur.chosenAudiences.some((x) => x.name === a.name) ? cur.chosenAudiences.filter((x) => x.name !== a.name) : [...cur.chosenAudiences, a] }));
   const edit = (i: number, p: Partial<Persona>) => {
     const old = d.audiences[i], upd = { ...old, ...p };
     setDraft({ audiences: d.audiences.map((a, j) => (j === i ? upd : a)), chosenAudiences: d.chosenAudiences.map((a) => (a.name === old.name ? upd : a)) });
   };
-  function addOwn() {
-    if (!own.trim()) return;
-    const a: Persona = { name: own.trim(), who: "", pain: "", quote: "", goals: [], brands: [] };
-    setDraft({ audiences: [...d.audiences, a], chosenAudiences: [...d.chosenAudiences, a] });
-    setOwn("");
+  async function addOwn(seed: string) {
+    setAdding(true);
+    try {
+      const r = await step<{ persona: Persona }>(b, "persona", false, seed);
+      setDraft({ audiences: [...d.audiences, r.persona], chosenAudiences: [...d.chosenAudiences, r.persona] });
+    } catch {
+      const a: Persona = { name: seed, who: "", pain: "", quote: "", goals: [], brands: [] };
+      setDraft({ audiences: [...d.audiences, a], chosenAudiences: [...d.chosenAudiences, a] });
+    }
+    setAdding(false);
   }
   return (
     <>
-      <Title sub="We drafted these from what you told us. Keep the ones that are true, fix what's off, add who we missed." lead="People first.">Who are your customers?</Title>
+      <Title sub="We drafted these portraits from what you told us. Keep the ones that are true, fix what's off, regenerate or add who we missed." lead="People first.">Who are your customers?</Title>
       {loading && !d.audiences.length ? <Thinking label="Researching your market and the people in it…" /> : (
-        <div className="grid gap-3">
-          {d.audiences.map((a, i) => (
-            <SelectCard key={i} on={chosen(a)} onClick={() => editing !== i && toggle(a)}>
-              {editing === i ? (
-                <div className="grid gap-2 pr-8" onClick={(e) => e.stopPropagation()}>
-                  <input value={a.name} onChange={(e) => edit(i, { name: e.target.value })} className={cx(field, "py-1 font-semibold")} />
-                  <input value={a.who} onChange={(e) => edit(i, { who: e.target.value })} placeholder="Who they are" className={cx(field, "py-1 text-[15px]")} />
-                  <input value={a.pain} onChange={(e) => edit(i, { pain: e.target.value })} placeholder="Main pain" className={cx(field, "py-1 text-[15px]")} />
-                  <button onClick={() => setEditing(null)} className="justify-self-start mt-2 text-[14px] underline cursor-pointer">Done</button>
-                </div>
-              ) : (
-                <div className="pr-10">
-                  <div className="font-semibold text-[17px]">{a.name}</div>
-                  {a.who && <div className="text-muted text-[15px] mt-0.5">{a.who}</div>}
-                  {a.pain && <div className="text-[15px] mt-3"><span className="text-muted">Pain:</span> {a.pain}</div>}
-                  {a.quote && <div className="text-[15px] mt-1 italic text-muted">“{a.quote}”</div>}
-                  <button onClick={(e) => { e.stopPropagation(); setEditing(i); }} className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink cursor-pointer"><Pencil size={13} /> Edit</button>
-                </div>
-              )}
-            </SelectCard>
-          ))}
-          <div className="flex gap-2 items-center mt-2">
-            <Plus size={16} className="text-muted" />
-            <input value={own} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addOwn()} placeholder="Add your own group" className={cx(field, "text-[15px] py-2")} />
-            {own && <button onClick={addOwn} className="text-[14px] underline cursor-pointer">Add</button>}
+        <>
+          <ChoiceBar label={`${d.chosenAudiences.length} of ${d.audiences.length} picked`} onRegen={regen} onAdd={() => addRef.current?.focus()} loading={loading} regenLabel="New portraits" />
+          <div className="grid gap-3">
+            {d.audiences.map((a, i) => (
+              <SelectCard key={i} on={chosen(a)} onClick={() => editing !== i && toggle(a)}>
+                {editing === i ? (
+                  <div className="grid gap-2 pr-8" onClick={(e) => e.stopPropagation()}>
+                    {([["name", "Group"], ["person", "Name"], ["occupation", "Occupation"], ["quote", "Quote"], ["pain", "Main pain"]] as const).map(([k, l]) => (
+                      <label key={k} className="grid gap-1"><span className="text-[12px] text-muted">{l}</span>
+                        <input value={(a[k] as string | undefined) ?? ""} onChange={(e) => edit(i, { [k]: e.target.value })} className={cx(field, "py-2.5 text-[15px]")} /></label>
+                    ))}
+                    <button onClick={() => setEditing(null)} className="justify-self-start mt-2 h-9 px-4 rounded-pill bg-ink text-white text-[14px] cursor-pointer">Done</button>
+                  </div>
+                ) : (
+                  <PersonaCard p={a} compact onPhoto={(url) => setPhoto(a.name, url)}
+                    footer={<button onClick={(e) => { e.stopPropagation(); setEditing(i); }} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink cursor-pointer"><Pencil size={13} /> Edit</button>} />
+                )}
+              </SelectCard>
+            ))}
+            <AddOwn inputRef={addRef} placeholder="Add a group in your words, e.g. wedding planners in Lisbon" busy={adding} onAdd={addOwn} />
           </div>
-        </div>
+        </>
       )}
-      {d.audiences.length > 0 && <Regen onClick={regen} loading={loading} />}
     </>
   );
 }
 
 function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief; d: Draft; setDraft: SetDraft; setInput: SetInput; loading: boolean; more: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLInputElement>(null);
+  async function addOwn(seed: string) {
+    setAdding(true);
+    try {
+      const r = await step<{ reference: Reference }>(b, "reference", false, seed);
+      setDraft({ references: [r.reference, ...d.references], chosenReferences: [...d.chosenReferences, r.reference] });
+    } catch { /* keep quiet */ }
+    setAdding(false);
+  }
   const chosen = (r: Reference) => d.chosenReferences.some((x) => x.name === r.name);
-  const toggle = (r: Reference) => setDraft({ chosenReferences: chosen(r) ? d.chosenReferences.filter((x) => x.name !== r.name) : [...d.chosenReferences, r] });
+  const toggle = (r: Reference) => setDraft((cur) => ({ chosenReferences: cur.chosenReferences.some((x) => x.name === r.name) ? cur.chosenReferences.filter((x) => x.name !== r.name) : [...cur.chosenReferences, r] }));
   return (
     <>
       <Title sub="Brands close in spirit to you and your customers, mostly outside your category. Pick the ones you'd like to stand next to. The note says what we'd take." lead="Kindred brands.">Who do you feel close to?</Title>
       {loading && !d.references.length ? <Thinking label="Benchmarking brands your customers already trust…" /> : (
+        <>
+        <ChoiceBar label={`${d.chosenReferences.length} picked`} onRegen={more} onAdd={() => addRef.current?.focus()} loading={loading} regenLabel="Show more" />
+        <div className="mb-3"><AddOwn inputRef={addRef} placeholder="Add a brand you love, e.g. Aesop" busy={adding} onAdd={addOwn} /></div>
         <div className="grid sm:grid-cols-2 gap-3">
           {d.references.map((r) => (
             <SelectCard key={r.name} on={chosen(r)} onClick={() => toggle(r)}>
               <div className="flex items-center gap-3 pr-8">
-                <BrandLogo r={r} />
+                <SiteLogo name={r.name} site={r.website} hue={r.hue} />
                 <div className="min-w-0"><div className="font-semibold truncate">{r.name}</div><div className="text-[13px] text-muted truncate">{r.category}</div></div>
               </div>
               <div className="mt-4 text-[15px] leading-snug">{r.take}</div>
@@ -470,8 +506,8 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
             </SelectCard>
           ))}
         </div>
+        </>
       )}
-      {d.references.length > 0 && <Regen onClick={more} loading={loading}>Show more</Regen>}
       <div className="mt-12">
         <div className="text-[15px] mb-2">Main competitors <span className="text-muted">· optional</span></div>
         <input value={b.input.competitors ?? ""} onChange={(e) => setInput({ competitors: e.target.value })} placeholder="Comma separated" className={cx(field, "text-[17px]")} />
@@ -485,6 +521,7 @@ function ValuesStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: SetDr
   return (
     <>
       <Title sub="Three words that answer what your customers believe. Pick a set, then change any word." lead="Values.">What do you stand for?</Title>
+      {d.valueSets.length > 0 && <ChoiceBar label="Pick a set, then edit any word" onRegen={regen} loading={loading} regenLabel="Other sets" />}
       {loading && !d.valueSets.length ? <Thinking label="Reading what your customers believe…" /> : (
         <div className="grid sm:grid-cols-2 gap-3">
           {d.valueSets.map((s, i) => (
@@ -501,7 +538,6 @@ function ValuesStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: SetDr
           ))}
         </div>
       )}
-      {d.valueSets.length > 0 && <Regen onClick={regen} loading={loading} />}
     </>
   );
 }
@@ -512,6 +548,7 @@ function PickText({ title, lead, sub, options, value, onChange, loading, regen, 
   return (
     <>
       <Title sub={sub} lead={lead}>{title}</Title>
+      {options.length > 0 && <ChoiceBar label="Pick one, then make it yours" onRegen={regen} loading={loading} regenLabel="Other options" />}
       {loading && !options.length ? <Thinking label="Drafting options…" /> : (
         <div className="grid gap-3">
           {options.map((o) => (
@@ -530,7 +567,6 @@ function PickText({ title, lead, sub, options, value, onChange, loading, regen, 
           {words.map((w) => <span key={w} className="px-3 h-8 leading-8 rounded-pill bg-white shadow-soft text-[14px] text-muted">{w}</span>)}
         </div>
       )}
-      {options.length > 0 && <Regen onClick={regen} loading={loading} />}
     </>
   );
 }
@@ -540,6 +576,7 @@ function NamingStep({ b, d, setInput, loading, regen }: { b: Brief; d: Draft; se
   return (
     <>
       <Title sub="Now that we know what you stand for, here are names that carry it. Pick one or type your own." lead="Time for a name.">Let&apos;s name it</Title>
+      {d.nameOptions.length > 0 && <ChoiceBar label="Pick one or type your own" onRegen={regen} loading={loading} regenLabel="More names" />}
       {loading && !d.nameOptions.length ? <Thinking label="Turning your purpose into names…" /> : (
         <div className="grid sm:grid-cols-2 gap-3">
           {d.nameOptions.map((n) => (
@@ -551,7 +588,6 @@ function NamingStep({ b, d, setInput, loading, regen }: { b: Brief; d: Draft; se
         </div>
       )}
       <input value={name} onChange={(e) => setInput({ name: e.target.value })} placeholder="Or your own" className={cx(field, "mt-8 text-[20px]")} />
-      {d.nameOptions.length > 0 && <Regen onClick={regen} loading={loading} />}
     </>
   );
 }

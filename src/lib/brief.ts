@@ -43,12 +43,23 @@ export const InputSchema = z.object({
 });
 
 export const PersonaSchema = z.object({
-  name: z.string(),
-  who: z.string(),
-  pain: z.string(),
-  quote: z.string(),
+  name: z.string().describe("Group name, e.g. 'The solo founder'"),
+  who: z.string().describe("Role and company type in one line"),
+  pain: z.string().describe("The main pain in one line"),
+  quote: z.string().describe("First-person sentence that sounds like a real interview"),
   goals: z.array(z.string()),
-  brands: z.array(z.string()),
+  brands: z.array(z.string()).describe("Brands this person uses or loves"),
+  // Portrait card (persona) fields
+  person: z.string().optional().describe("A realistic first and last name"),
+  occupation: z.string().optional(),
+  age: z.string().optional(),
+  location: z.string().optional(),
+  tag: z.string().optional().describe("Short label like 'High payability' or 'Early adopter'"),
+  bio: z.string().optional().describe("2-3 sentences: role, scale, the problem they hit"),
+  frustrations: z.array(z.string()).optional(),
+  motivations: z.array(z.string()).optional(),
+  brandSites: z.array(z.string()).optional().describe("Official website domain for each brand, same order as brands"),
+  photo: z.string().optional(),
 });
 
 /** Neumeier Brand Commitment Matrix: left column = customer, right column = brand */
@@ -124,7 +135,9 @@ export const RuleSchema = z.object({
 export const BriefSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
-  status: z.enum(["draft", "generating", "narratives", "active"]),
+  status: z.enum(["draft", "generating", "review", "narratives", "active"]),
+  approved: z.boolean().optional(), // the user approved the strategy overview; directions may be generated
+  positioning: z.string().optional(),
   input: InputSchema,
   name: z.string(),
   research: z.string().optional(),

@@ -14,6 +14,8 @@ const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
 const SYSTEM = `You are the strategy engine of Done, working by a senior brand strategist's method (personas, benchmarking, Neumeier's Brand Commitment Matrix).
 Be specific to this company. Plain English, no clichés (revolutionary, game-changing, unleash, synergy, cutting-edge, seamless, empower).`;
 
+const PERSONA_SPEC = "For each: group name, who (role, company type), main pain, a first-person quote, a realistic person (first and last name), occupation, age, location, a short tag, a 2-3 sentence bio, 4 frustrations, 4 goals, 4 motivations (each 2-6 words), 4 real brands this person uses or loves (mix of work tools and life brands) with their official website domains in brandSites.";
+
 function context(b: Brief) {
   const i = b.input, d = b.draft;
   return [
@@ -40,16 +42,22 @@ async function ask<T extends z.ZodTypeAny>(schema: T, prompt: string, b: Brief, 
   return object as z.infer<T>;
 }
 
-export const STEP_KINDS = ["audiences", "references", "values", "onlyness", "purpose", "names"] as const;
+export const STEP_KINDS = ["audiences", "references", "values", "onlyness", "purpose", "names", "persona", "reference"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
-export async function runStep(kind: StepKind, b: Brief, regenerate = false) {
+export async function runStep(kind: StepKind, b: Brief, regenerate = false, seed = "") {
   const d = b.draft;
-  if (!hasLLM()) return mockStep(kind, b);
+  if (!hasLLM()) return mockStep(kind, b, seed);
   switch (kind) {
     case "audiences":
       return { audiences: (await ask(z.object({ audiences: z.array(PersonaSchema).length(4) }),
-        "Propose 4 distinct customer groups for this company. For each: a short group name, who they are (role, company type), the main pain, a first-person quote, 3 goals, 3 brands they already use or love.", b, regenerate && d?.audiences.map((a) => a.name))).audiences };
+        `Propose 4 distinct customer groups for this company, each as a persona card a strategist would pin on the wall. ${PERSONA_SPEC}`, b, regenerate && d?.audiences.map((a) => a.name))).audiences };
+    case "persona":
+      return { persona: (await ask(z.object({ persona: PersonaSchema }),
+        `The user added their own customer group: "${seed}". Turn it into one persona card. ${PERSONA_SPEC}`, b)).persona };
+    case "reference":
+      return { reference: (await ask(z.object({ reference: ReferenceSchema }),
+        `The user added a brand they feel close to: "${seed}". Describe it as a kindred-brand card: real name, category, what exactly we take from it (one sticky-note line), signature color, official website domain.`, b)).reference };
     case "references":
       return { references: (await ask(z.object({ references: z.array(ReferenceSchema).length(10) }),
         "Suggest 10 real brands that are kindred in spirit to this company and its audience: mostly outside its category (like a designer pulling references), 2-3 from inside. Prefer brands with public design systems or strong identities. For each: what exactly we take (a sticky note, e.g. 'one key number per screen', 'warm, unhurried copy'), and their real official website domain.", b, regenerate && d?.references.map((r) => r.name))).references };
@@ -71,9 +79,13 @@ export async function runStep(kind: StepKind, b: Brief, regenerate = false) {
 }
 
 /** Stub options so the flow works without a key. */
-function mockStep(kind: StepKind, b: Brief) {
+function mockStep(kind: StepKind, b: Brief, seed = "") {
   const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
   switch (kind) {
+    case "persona":
+      return { persona: { ...mockPersonas()[0], name: seed || "Your group", who: seed, person: "Alex Morgan", photo: undefined } };
+    case "reference":
+      return { reference: { name: seed || "Brand", category: "brand", take: "What we take: to be decided with you", hue: "#888888", website: `${(seed || "brand").toLowerCase().replace(/[^a-z0-9]/g, "")}.com` } };
     case "audiences":
       return { audiences: [...mockPersonas(), { name: "The agency partner", who: "Runs a 10-person studio, many clients", pain: "Every client brand lives in a different folder", quote: "I need one place my team and our tools can trust.", goals: ["Onboard clients faster", "Reuse what works", "Fewer revisions"], brands: ["Pentagram", "Figma", "Are.na"] }] };
     case "references":

@@ -16,13 +16,14 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
   if (!url.startsWith("/api/")) return realFetch(input, init);
   const body = init?.body ? JSON.parse(String(init.body)) : null;
-  if (url === "/api/engine") {
+  if (url.startsWith("/api/engine")) {
+    const phase = (new URL(url, "http://x").searchParams.get("phase") ?? "all") as "strategy" | "directions" | "all";
     const enc = new TextEncoder();
     return new Response(new ReadableStream({
-      async start(c) { for await (const ev of runEngine(body)) c.enqueue(enc.encode(JSON.stringify(ev) + "\n")); c.close(); },
+      async start(c) { for await (const ev of runEngine(body, phase)) c.enqueue(enc.encode(JSON.stringify(ev) + "\n")); c.close(); },
     }));
   }
-  if (url === "/api/step") { await new Promise((r) => setTimeout(r, 900)); return json(await runStep(body.kind, body.brief, body.regenerate)); }
+  if (url === "/api/step") { await new Promise((r) => setTimeout(r, 900)); return json(await runStep(body.kind, body.brief, body.regenerate, body.seed)); }
   if (url === "/api/check-repo") return json({ ...check(body.brief, "Unleash the power of our revolutionary bakery. color: #FF3B30"), files: ["README.md", "app/globals.css", "app/page.tsx"] });
   if (url === "/api/check") return json(check(body.brief, body.content));
   if (url === "/api/style-refs") {
@@ -37,6 +38,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     });
     return json({ refs });
   }
+  if (url === "/api/portrait") return json({ url: null });
   if (url === "/api/visual") { await new Promise((r) => setTimeout(r, 1200)); return json({ url: null }); }
   if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
   if (url === "/api/tools/post") {
