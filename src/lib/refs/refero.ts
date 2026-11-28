@@ -31,10 +31,12 @@ export async function searchRefero(query: string, tool: "refero_search_screens" 
   try {
     const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "done", version: "1.0" } } });
     await rpc({ jsonrpc: "2.0", method: "notifications/initialized" }, init.session ?? undefined).catch(() => undefined);
-    const args = { query, response_format: "json", ...(tool === "refero_search_screens" ? { platform: "web" } : {}) };
+    const args = { query, ...(tool === "refero_search_screens" ? { platform: "web" } : {}) };
     const res = parse((await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: tool, arguments: args } }, init.session ?? undefined)).text);
     if (res.error) return { refs: [], error: `refero ${res.error.message}` };
-    const raw = res.result?.structuredContent ?? JSON.parse(res.result?.content?.find((c) => c.type === "text")?.text ?? "{}");
+    const text = res.result?.content?.find((c) => c.type === "text")?.text ?? "{}";
+    let raw: unknown = res.result?.structuredContent;
+    if (!raw) { try { raw = JSON.parse(text); } catch { raw = { records: [...text.matchAll(/https:\/\/[^\s)"']+\.(?:png|jpe?g|webp)(?:\?[^\s)"']*)?/gi)].map((m) => ({ thumbnail_url: m[0] })) }; } }
     const records = ((raw as { records?: Screen[] }).records ?? []);
     const nameOf = (x: Screen) => (typeof x.site === "string" ? x.site : x.site?.name) ?? (typeof x.app === "string" ? x.app : x.app?.name) ?? x.name ?? "";
     const refs = records

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Wordmark, GoogleFonts } from "@/components/ui";
 import { Gallery } from "@/components/landing/Gallery";
 import { FONTS } from "@/components/landing/samples";
-import { QuestionDemo, MatrixDemo, DirectionsRow, GuideDemo, Pricing } from "@/components/landing/Product";
+import { Pricing } from "@/components/landing/Product";
 
 // Sales landing. Type and spacing measured from savee.com at 1512px:
 // H1 100/1.0, H2 68/1.03, body 20/1.45 #404040, page #f3f3f3, 54px pill buttons, 16px gallery gutters.
@@ -18,6 +18,16 @@ function Btn({ href, children, soft }: { href: string; children: ReactNode; soft
   return href.startsWith("#") ? <a href={href} className={cls}>{children}</a> : <Link href={href} className={cls}>{children}</Link>;
 }
 
+/** A real product screen, captured from the app (public/landing). */
+function Screen({ src, alt }: { src: string; alt: string }) {
+  return (
+    <figure className="rounded-[18px] sm:rounded-[22px] overflow-hidden bg-white ring-1 ring-black/[.06] shadow-[0_1px_2px_rgba(0,0,0,.04),0_24px_64px_rgba(0,0,0,.08)]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`landing/${src}`} alt={alt} width={2560} height={1600} decoding="async" className="block w-full h-auto" />
+    </figure>
+  );
+}
+
 function H2({ children, soft, center = true }: { children: ReactNode; soft?: ReactNode; center?: boolean }) {
   return (
     <h2 className={`headline text-[40px] sm:text-[68px] leading-[1.03] tracking-[-0.04em] ${INK} [text-wrap:balance] ${center ? "text-center max-w-[1000px] mx-auto" : ""}`}>
@@ -27,10 +37,10 @@ function H2({ children, soft, center = true }: { children: ReactNode; soft?: Rea
 }
 
 const STEPS = [
-  { n: "1", t: "Answer ten questions", d: "About your customers, what you believe and what only you do. Around 15 minutes. Every question has suggestions if you get stuck.", v: <QuestionDemo /> },
-  { n: "2", t: "Approve the strategy", d: "Done turns your answers into a Brand Commitment Matrix: six statements that every later decision is checked against. Nothing is drawn until you approve it.", v: <MatrixDemo /> },
-  { n: "3", t: "Pick one of three directions", d: "Same strategy, three different ideas, each with its own logo, palette, type and tone of voice. Choose one, or mix parts of them.", v: <DirectionsRow /> },
-  { n: "4", t: "Get the guidebook", d: "Every asset in one place, with the reason it exists and the prompt that made it. Change a word, regenerate, and keep every version.", v: <GuideDemo /> },
+  { n: "1", t: "Answer ten questions", d: "About your customers, what you believe and what only you do. Around 15 minutes. Every question has suggestions if you get stuck.", v: <Screen src="onboarding.jpg" alt="Onboarding: company name and what you do" /> },
+  { n: "2", t: "Approve the strategy", d: "Done turns your answers into a Brand Commitment Matrix: six statements that every later decision is checked against. Nothing is drawn until you approve it.", v: <Screen src="strategy.jpg" alt="Strategy review before anything is drawn" /> },
+  { n: "3", t: "Pick one of three directions", d: "Same strategy, three different ideas, each with its own logo, palette, type and tone of voice. Choose one, or mix parts of them.", v: <Screen src="directions.jpg" alt="Three directions, First Light shown" /> },
+  { n: "4", t: "Get the guidebook", d: "Every asset in one place, with the reason it exists and the prompt that made it. Change a word, regenerate, and keep every version.", v: <Screen src="guidebook.jpg" alt="Guidebook: brand platform assets" /> },
 ];
 
 const COMPARE = [
@@ -106,9 +116,9 @@ export default function Home() {
       <section className="pt-28 sm:pt-[180px] px-5">
         <H2 soft="Done is the third.">Founders have had two options.</H2>
         <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>An agency builds a real brand but costs months and a funding round. A logo maker is cheap and fast but gives you a picture, not a brand.</p>
-        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid md:grid-cols-3 gap-4">
+        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid md:grid-cols-3 rounded-[32px] bg-white overflow-hidden">
           {COMPARE.map((c) => (
-            <div key={c.who} className={`rounded-[32px] p-8 sm:p-10 flex flex-col ${c.us ? "bg-[#0a0a0a] text-white" : "bg-white"}`}>
+            <div key={c.who} className={`p-8 sm:p-10 flex flex-col ${c.us ? "bg-[#0a0a0a] text-white" : "border-b md:border-b-0 md:border-r border-black/[.07]"}`}>
               <div className="text-[20px] font-medium">{c.who}</div>
               <div className="mt-10 headline text-[32px] sm:text-[38px] leading-[1.1]">{c.price}</div>
               <div className={`mt-1 text-[17px] ${c.us ? "text-white/60" : "text-[#737373]"}`}>{c.time}</div>
@@ -122,14 +132,14 @@ export default function Home() {
       <section id="how" className="pt-28 sm:pt-[180px] px-5 scroll-mt-6">
         <H2 soft="About 40 minutes.">How it works.</H2>
         <div className="mt-14 sm:mt-24 max-w-[1200px] mx-auto space-y-20 sm:space-y-32">
-          {STEPS.map((s, i) => (
-            <div key={s.n} className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
-              <div className={i % 2 ? "lg:order-2" : ""}>
+          {STEPS.map((s) => (
+            <div key={s.n} className="grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-14 items-center">
+              <div>
                 <div className="size-11 rounded-full bg-white grid place-items-center text-[16px] font-medium">{s.n}</div>
                 <h3 className="mt-6 headline text-[32px] sm:text-[44px] leading-[1.08] tracking-[-0.035em]">{s.t}</h3>
-                <p className={`mt-5 max-w-[460px] ${SUB}`}>{s.d}</p>
+                <p className={`mt-5 max-w-[420px] ${SUB}`}>{s.d}</p>
               </div>
-              <div className={i % 2 ? "lg:order-1" : ""}>{s.v}</div>
+              <div>{s.v}</div>
             </div>
           ))}
         </div>
@@ -140,14 +150,14 @@ export default function Home() {
         <H2 soft="Before you see it.">Every asset is checked.</H2>
         <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>Generated work fails in predictable ways: low contrast, muddy colours, logos that break when small, copy that sounds like every other AI. Done tests for each one and fixes what it can.</p>
         <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid lg:grid-cols-[1.1fr_1fr] gap-4">
-          <div className="grid sm:grid-cols-2 gap-4">
+          <dl className="lg:pr-10 divide-y divide-black/[.08] border-y border-black/[.08] self-center">
             {CHECKS.map(([t, d]) => (
-              <div key={t} className="rounded-[28px] bg-white p-7">
-                <div className="text-[18px] font-medium">{t}</div>
-                <p className="mt-2 text-[16px] leading-[1.45] text-[#404040]">{d}</p>
+              <div key={t} className="py-5 grid grid-cols-[120px_1fr] sm:grid-cols-[150px_1fr] gap-4">
+                <dt className="text-[17px] font-medium">{t}</dt>
+                <dd className="text-[16px] leading-[1.45] text-[#404040]">{d}</dd>
               </div>
             ))}
-          </div>
+          </dl>
           <div className="rounded-[32px] bg-[#0a0a0a] text-white p-8 sm:p-10 flex flex-col">
             <div className="text-white/50 text-[15px]">Brand manager · LinkedIn post</div>
             <div className="mt-8 flex items-baseline gap-3"><span className="headline text-[96px] leading-none">72</span><span className="text-white/50 text-[20px]">/ 100</span></div>

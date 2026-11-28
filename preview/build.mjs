@@ -1,7 +1,7 @@
 // Builds a single-file static preview (dist/index.html) of the real app components on stub data.
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, cpSync } from "node:fs";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const here = import.meta.dirname;
@@ -25,6 +25,7 @@ const out = await build({
   nodePaths: [path.join(root, "node_modules")], logLevel: "warning",
 });
 mkdirSync(path.join(here, "dist"), { recursive: true });
+cpSync(path.join(root, "public", "landing"), path.join(here, "dist", "landing"), { recursive: true });
 const cssOut = path.join(here, "dist", "app.css");
 execFileSync(path.join(tools, ".bin", "tailwindcss"), ["-i", path.join(root, "src/app/globals.css"), "-o", cssOut, "--minify"], { cwd: root, stdio: "inherit" });
 const css = readFileSync(cssOut, "utf8");
