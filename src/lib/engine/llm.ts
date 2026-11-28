@@ -34,6 +34,11 @@ function inputBlock(b: Brief) {
     i.competitors && `Competitors: ${i.competitors}`,
     i.files.length && `Files provided: ${i.files.map((f) => f.name).join(", ")}`,
     `User role: ${i.role}`,
+    b.draft?.chosenAudiences.length && `Confirmed audience: ${b.draft.chosenAudiences.map((a) => `${a.name}: ${a.who}; pain: ${a.pain}; goals: ${a.goals.join(", ")}`).join(" | ")}`,
+    b.draft?.chosenReferences.length && `Confirmed kindred brands: ${b.draft.chosenReferences.map((r) => `${r.name} (${r.take})`).join("; ")}`,
+    b.draft?.values.length && `Confirmed Values: ${b.draft.values.join(", ")}`,
+    b.draft?.onlyness && `Confirmed Onlyness: ${b.draft.onlyness}`,
+    b.draft?.purpose && `Confirmed Purpose: ${b.draft.purpose}`,
     b.research && `Research notes:\n${b.research}`,
   ].filter(Boolean).join("\n");
 }
@@ -77,7 +82,7 @@ export async function strategy(b: Brief): Promise<Strategy> {
     model: MODEL,
     schema: StrategySchema,
     system: METHOD,
-    prompt: `${inputBlock(b)}\n\nBuild the strategy: 3 personas (with a real-sounding quote each), the full commitment matrix, the brand's position on the 6 axes, and mindmap keywords.`,
+    prompt: `${inputBlock(b)}\n\nThe user confirmed some cells: keep them word for word, and derive the rest (Identity, Aims, Mores, axes, keywords) so each customer cell pairs with its brand cell.\nBuild the strategy: 3 personas (with a real-sounding quote each), the full commitment matrix, the brand's position on the 6 axes, and mindmap keywords.`,
   });
   return object;
 }

@@ -50,6 +50,32 @@ export const PersonaSchema = z.object({
 });
 
 /** Neumeier Brand Commitment Matrix: left column = customer, right column = brand */
+export const ReferenceSchema = z.object({
+  name: z.string(),
+  category: z.string().describe("e.g. fintech app, fashion label, design tool"),
+  take: z.string().describe("What we take from them, one short line like a sticky note"),
+  hue: z.string().describe("Their signature color as hex"),
+});
+
+/** Choices the user confirmed step by step during onboarding. */
+export const DraftSchema = z.object({
+  step: z.string().default("name"),
+  audiences: z.array(PersonaSchema).default([]), // options shown
+  references: z.array(ReferenceSchema).default([]), // options shown
+  valueSets: z.array(z.array(z.string())).default([]),
+  onlynessOptions: z.array(z.string()).default([]),
+  purposeOptions: z.array(z.string()).default([]),
+  purposeWords: z.array(z.string()).default([]),
+  nameOptions: z.array(z.object({ name: z.string(), why: z.string() })).default([]),
+  materialsFeedback: z.array(z.object({ file: z.string(), take: z.string() })).default([]),
+  // confirmed
+  chosenAudiences: z.array(PersonaSchema).default([]),
+  chosenReferences: z.array(ReferenceSchema).default([]),
+  values: z.array(z.string()).default([]),
+  onlyness: z.string().default(""),
+  purpose: z.string().default(""),
+});
+
 export const MatrixSchema = z.object({
   identity: z.string(), // who are they
   aims: z.string(), // what do they want
@@ -100,6 +126,7 @@ export const BriefSchema = z.object({
   matrix: MatrixSchema.optional(),
   keywords: z.array(z.string()).default([]),
   narratives: z.array(NarrativeSchema).default([]),
+  draft: DraftSchema.optional(),
   selectedNarrativeId: z.string().optional(),
   rules: z.array(RuleSchema).default([]),
 });
@@ -111,6 +138,8 @@ export type Narrative = z.infer<typeof NarrativeSchema>;
 export type Rule = z.infer<typeof RuleSchema>;
 export type Brief = z.infer<typeof BriefSchema>;
 export type Axes = z.infer<typeof AxesSchema>;
+export type Reference = z.infer<typeof ReferenceSchema>;
+export type Draft = z.infer<typeof DraftSchema>;
 
 /** Events streamed by the engine to the "engine at work" feed. */
 export type EngineEvent =

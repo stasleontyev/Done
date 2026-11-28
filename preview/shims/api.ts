@@ -3,6 +3,7 @@ import type { Brief } from "@/lib/brief";
 import { runEngine } from "@/lib/engine/run";
 import { exactChecks, fixExact, type CheckResult } from "@/lib/check";
 import { mockRules } from "@/lib/mock";
+import { runStep } from "@/lib/engine/steps";
 
 const check = (b: Brief, content: string): CheckResult => {
   const v = exactChecks(b, content);
@@ -21,6 +22,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       async start(c) { for await (const ev of runEngine(body)) c.enqueue(enc.encode(JSON.stringify(ev) + "\n")); c.close(); },
     }));
   }
+  if (url === "/api/step") { await new Promise((r) => setTimeout(r, 900)); return json(await runStep(body.kind, body.brief, body.regenerate)); }
   if (url === "/api/check") return json(check(body.brief, body.content));
   if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
   if (url === "/api/tools/post") {

@@ -141,5 +141,9 @@ export function emptyBrief(id: string, input: BrandInput): Brief {
     keywords: [],
     narratives: [],
     rules: [],
+    draft: {
+      step: "name", audiences: [], references: [], valueSets: [], onlynessOptions: [], purposeOptions: [], purposeWords: [],
+      nameOptions: [], materialsFeedback: [], chosenAudiences: [], chosenReferences: [], values: [], onlyness: "", purpose: "",
+    },
   };
 }

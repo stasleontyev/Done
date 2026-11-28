@@ -12,6 +12,7 @@ const alias = {
   setup(b) {
     b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: shim("next-navigation.ts") }));
     b.onResolve({ filter: /^next\/link$/ }, () => ({ path: shim("next-link.tsx") }));
+    b.onResolve({ filter: /^ai$/ }, () => ({ path: shim("ai.ts") }));
     b.onResolve({ filter: /^nanoid$/ }, () => ({ path: shim("nanoid.ts") }));
     b.onResolve({ filter: /^\.\/llm$/ }, () => ({ path: shim("llm.ts") }));
     b.onResolve({ filter: /^@\/lib\/engine\/llm$/ }, () => ({ path: shim("llm.ts") }));

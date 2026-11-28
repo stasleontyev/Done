@@ -22,13 +22,17 @@ export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
 
   yield start("personas");
   const s = live ? await llm.strategy(b).catch((e) => (console.error("strategy", e), null)) : (await sleep(900), null);
-  b.personas = s?.personas ?? mockPersonas();
+  const d = b.draft;
+  b.personas = d?.chosenAudiences.length ? d.chosenAudiences : s?.personas ?? mockPersonas();
   yield done("personas", { data: b.personas });
 
   yield start("matrix");
   if (!live) await sleep(700);
   b.matrix = s?.matrix ?? mockMatrix();
-  if (b.input.needName && s?.nameIdeas.length) b.name = s.nameIdeas[0];
+  if (d?.values.length) b.matrix = { ...b.matrix, values: d.values };
+  if (d?.onlyness) b.matrix = { ...b.matrix, onlyness: d.onlyness };
+  if (d?.purpose) b.matrix = { ...b.matrix, purpose: d.purpose };
+  if (b.input.needName && !b.name.trim() && s?.nameIdeas.length) b.name = s.nameIdeas[0];
   yield done("matrix", { data: b.matrix });
 
   yield start("positioning");

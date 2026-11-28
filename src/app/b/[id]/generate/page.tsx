@@ -67,7 +67,7 @@ export default function Generate() {
                 {it.done ? (
                   <span className="size-6 rounded-full bg-ink text-white grid place-items-center"><Check size={14} /></span>
                 ) : (
-                  <span className="size-6 rounded-full bg-lime pulse-dot" />
+                  <span className="size-6 rounded-full bg-ink pulse-dot" />
                 )}
                 <span className="text-[17px] font-medium">{it.title}</span>
               </div>

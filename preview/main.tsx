@@ -4,13 +4,15 @@ import { createRoot } from "react-dom/client";
 import { parseHash } from "./shims/route";
 import Home from "@/app/page";
 import Create from "@/app/create/page";
+import Quick from "@/app/quick/page";
+import Onboarding from "@/app/b/[id]/onboarding/page";
 import Generate from "@/app/b/[id]/generate/page";
 import Narratives from "@/app/b/[id]/narratives/page";
 import Paywall from "@/app/b/[id]/paywall/page";
 import Cabinet from "@/app/b/[id]/app/page";
 
 const PAGES: Record<string, () => React.ReactNode> = {
-  home: () => <Home />, create: () => <Create />, generate: () => <Generate />,
+  home: () => <Home />, create: () => <Create />, quick: () => <Quick />, onboarding: () => <Onboarding />, generate: () => <Generate />,
   narratives: () => <Narratives />, paywall: () => <Paywall />, app: () => <Cabinet />,
 };
 
