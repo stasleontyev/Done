@@ -56,25 +56,25 @@ export default function Narratives() {
   return (
     <main className="flex-1 pb-20 bg-canvas min-h-screen app-ui">
       <GoogleFonts families={brief.narratives.flatMap((x) => [x.fonts.display, x.fonts.text])} />
-      <header className="h-16 px-6 grid grid-cols-[1fr_auto_1fr] items-center">
+      <header className="h-16 px-5 sm:px-6 flex sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3">
         <Wordmark />
         <nav className="flex gap-1 p-1 rounded-pill bg-white shadow-soft">
           {brief.narratives.map((x, i) => (
             <button key={x.id} onClick={() => setTab(i)}
-              className={cx("h-9 px-4 rounded-pill text-[14px] cursor-pointer transition", i === tab ? "bg-ink text-white" : "text-muted hover:text-ink")}>
-              Direction {i + 1}
+              className={cx("h-9 px-3.5 sm:px-4 rounded-pill text-[14px] cursor-pointer transition whitespace-nowrap", i === tab ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+              <span className="hidden sm:inline">Direction </span>{i + 1}
             </button>
           ))}
         </nav>
-        <div />
+        <div className="hidden sm:block" />
       </header>
 
-      <div key={n.id} className="rise mx-auto max-w-[1320px] px-6 pt-8">
+      <div key={n.id} className="rise mx-auto max-w-[1320px] px-5 sm:px-6 pt-6 sm:pt-8">
         {/* Snapshot: the direction at a glance */}
         <div className="grid lg:grid-cols-[400px_minmax(0,1fr)] gap-10 items-start">
           <section>
             <div className="text-[13px] text-muted">Direction {tab + 1} of {brief.narratives.length} for {brief.name}</div>
-            <h1 className="headline text-[48px] mt-3">{n.title}. <span className="soft">{n.tagline}</span></h1>
+            <h1 className="headline text-[38px] sm:text-[48px] mt-3">{n.title}. <span className="soft">{n.tagline}</span></h1>
             <p className="mt-5 text-[17px] leading-relaxed">{n.bigIdea}</p>
 
             <dl className="mt-7 space-y-5 text-[15px] leading-snug">
@@ -95,12 +95,12 @@ export default function Narratives() {
             </div>
           </section>
 
-          <Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} />
+          <div className="order-first lg:order-none"><Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} /></div>
         </div>
 
         {/* Detail: what the direction means */}
-        <section className="mt-16 rounded-card bg-white shadow-soft p-8 md:p-10">
-          <h2 className="headline text-[32px]">What {n.title} means. <span className="soft">The direction in detail.</span></h2>
+        <section className="mt-12 sm:mt-16 rounded-[28px] sm:rounded-card bg-white shadow-soft p-6 sm:p-8 md:p-10">
+          <h2 className="headline text-[28px] sm:text-[32px]">What {n.title} means. <span className="soft">The direction in detail.</span></h2>
           <div className="mt-8 grid md:grid-cols-2 gap-x-12 gap-y-8">
             <div>
               <Label>The story</Label>

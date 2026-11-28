@@ -21,10 +21,10 @@ export function Snapshots({ n, name, photo, photoLoading }: { n: Narrative; name
   const c = paletteOf(n);
   const hasPhoto = photoOk(photo);
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
       {/* 1. Site in a laptop, on a studio backdrop */}
-      <Tile label="Website" className="col-span-3 aspect-[16/9]" style={{ background: `radial-gradient(120% 90% at 50% 110%, ${c.surface}, #e9e7e3 55%, #dcd9d4)` }}>
-        <div className="absolute inset-x-[11%] top-[9%]">
+      <Tile label="Website" className="col-span-2 sm:col-span-3 aspect-[4/3] sm:aspect-[16/9]" style={{ background: `radial-gradient(120% 90% at 50% 110%, ${c.surface}, #e9e7e3 55%, #dcd9d4)` }}>
+        <div className="absolute inset-x-[6%] sm:inset-x-[11%] top-[12%] sm:top-[9%]">
           <div className="rounded-t-[14px] bg-[#111] p-[1.2%] shadow-[0_30px_60px_rgba(0,0,0,.25)]">
             <div className="aspect-[16/10] rounded-[6px] overflow-hidden flex flex-col" style={{ background: c.bg, color: c.text, ...T(n) }}>
               <div className="flex items-center gap-2 px-[4%] py-[2.5%] text-[clamp(7px,1vw,11px)]">
@@ -49,7 +49,7 @@ export function Snapshots({ n, name, photo, photoLoading }: { n: Narrative; name
       {/* 2. Logo on colour */}
       <Tile label="Logo" className="aspect-square grid place-items-center" style={{ background: c.accent }}>
         <div className="flex flex-col items-center gap-3 text-white">
-          <BrandMark n={n} name={name} size={64} tone="white" />
+          <BrandMark n={n} name={name} size={52} tone="white" />
           <span style={D(n, 800)} className="text-[clamp(16px,2vw,26px)] tracking-tight">{name}</span>
         </div>
       </Tile>
@@ -66,7 +66,7 @@ export function Snapshots({ n, name, photo, photoLoading }: { n: Narrative; name
       </Tile>
 
       {/* 4. Atmosphere */}
-      <Tile label="Atmosphere" className="aspect-square" style={{ background: `linear-gradient(200deg, ${c.surface}, ${c.accent} 70%, ${c.text})` }}>
+      <Tile label="Atmosphere" className="col-span-2 sm:col-span-1 aspect-[2/1] sm:aspect-square" style={{ background: `linear-gradient(200deg, ${c.surface}, ${c.accent} 70%, ${c.text})` }}>
         {hasPhoto
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={photo} alt={`${n.title} atmosphere`} className="absolute inset-0 size-full object-cover" />

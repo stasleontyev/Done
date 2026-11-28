@@ -105,21 +105,21 @@ export default function Onboarding() {
 
   return (
     <main className="flex-1 bg-canvas min-h-screen app-ui">
-      <header className="h-16 px-6 grid grid-cols-[1fr_auto_1fr] items-center">
+      <header className="h-16 px-5 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <Wordmark />
-        <div className="flex items-center gap-1.5" aria-label={`Step ${idx + 1} of ${steps.length}`}>
+        <div className="flex items-center gap-1 sm:gap-1.5" aria-label={`Step ${idx + 1} of ${steps.length}`}>
           {steps.map((s, i) => (
             <button key={s.key} onClick={() => i < idx && go(i)} title={s.label}
-              className={cx("h-[3px] w-7 rounded-full transition-colors", i <= idx ? "bg-ink" : "bg-ink/10", i < idx && "cursor-pointer")} />
+              className={cx("h-[3px] w-2.5 sm:w-7 rounded-full transition-colors", i <= idx ? "bg-ink" : "bg-ink/10", i < idx && "cursor-pointer")} />
           ))}
         </div>
         <div className="flex items-center justify-end gap-4 text-[13px] text-muted">
-          {["mood", "style", "references", "materials"].includes(current) && <button onClick={next} className="hover:text-ink cursor-pointer">Skip question</button>}
+          {["mood", "style", "references", "materials"].includes(current) && <button onClick={next} className="hidden sm:inline hover:text-ink cursor-pointer">Skip question</button>}
           <span className="tabular-nums">{idx + 1} / {steps.length}</span>
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1160px] px-6 grid lg:grid-cols-[minmax(0,1fr)_300px] gap-12 pt-12 pb-40">
+      <div className="mx-auto max-w-[1160px] px-5 sm:px-6 grid lg:grid-cols-[minmax(0,1fr)_300px] gap-12 pt-8 sm:pt-12 pb-40">
         <section key={current} className="rise max-w-[680px]">
           {current === "start" && <StartStep b={brief} setInput={setInput} setDraft={setDraft} />}
           {current === "name" && <NameStep b={brief} setInput={setInput} />}
@@ -149,13 +149,14 @@ export default function Onboarding() {
       </div>
 
       <footer className="fixed bottom-0 inset-x-0 pointer-events-none">
-        <div className="mx-auto max-w-[1160px] px-6 pb-8 pt-10 flex items-center gap-3 bg-gradient-to-t from-canvas via-canvas/90 to-transparent">
-          <button onClick={() => go(idx - 1)} disabled={idx === 0} className="pointer-events-auto h-12 px-5 rounded-pill bg-white shadow-soft flex items-center gap-2 text-[15px] text-ink disabled:opacity-0 cursor-pointer">
+        <div className="mx-auto max-w-[1160px] px-5 sm:px-6 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-8 pt-3 sm:pt-10 flex items-center gap-3 bg-canvas border-t border-line sm:border-0 sm:bg-transparent sm:bg-gradient-to-t sm:from-canvas sm:via-canvas/90 sm:to-transparent pointer-events-auto sm:pointer-events-none">
+          <button onClick={() => go(idx - 1)} disabled={idx === 0} className="pointer-events-auto h-12 px-5 rounded-pill bg-white shadow-soft flex items-center gap-2 text-[15px] text-ink disabled:hidden sm:disabled:flex sm:disabled:opacity-0 cursor-pointer">
             <ArrowLeft size={16} /> Back
           </button>
-          <div className="flex-1" />
+          <div className="hidden sm:block flex-1" />
+          {["mood", "style", "references", "materials"].includes(current) && <button onClick={next} className="sm:hidden pointer-events-auto h-12 px-3 text-[15px] text-muted cursor-pointer">Skip</button>}
           <button onClick={next} disabled={!canNext || loading}
-            className="pointer-events-auto h-12 px-8 rounded-pill bg-ink text-white text-[15px] font-medium disabled:opacity-25 cursor-pointer transition active:scale-[.98] shadow-lift">
+            className="pointer-events-auto flex-1 sm:flex-none h-12 px-8 rounded-pill bg-ink text-white text-[15px] font-medium disabled:opacity-25 cursor-pointer transition active:scale-[.98] shadow-lift">
             {isLast ? "Generate directions" : "Continue"}
           </button>
         </div>
@@ -170,7 +171,7 @@ function Title({ children, lead, sub, eyebrow }: { children: ReactNode; lead?: s
   return (
     <div className="mb-10">
       {eyebrow && <div className="mb-4 text-[13px] text-muted">{eyebrow}</div>}
-      <h1 className="headline text-[40px] sm:text-[48px]">{lead && <>{lead} </>}<span className={lead ? "soft" : ""}>{children}</span></h1>
+      <h1 className="headline text-[34px] sm:text-[48px]">{lead && <>{lead} </>}<span className={lead ? "soft" : ""}>{children}</span></h1>
       {sub && <p className="mt-5 text-[16px] leading-relaxed text-muted max-w-[540px]">{sub}</p>}
     </div>
   );
