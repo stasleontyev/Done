@@ -8,14 +8,8 @@ export const hasLLM = () => !!process.env.AI_GATEWAY_API_KEY || !!process.env.VE
 const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
 const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.5";
 
-/** Curated OFL fonts available on Google Fonts, tagged loosely by character. */
-export const FONT_CATALOG = [
-  "Inter", "Geist", "Manrope", "DM Sans", "Plus Jakarta Sans", "Space Grotesk", "Sora", "Outfit", "Urbanist", "Figtree",
-  "IBM Plex Sans", "IBM Plex Mono", "JetBrains Mono", "Space Mono", "Unbounded", "Syne", "Bricolage Grotesque", "Archivo",
-  "Archivo Black", "Anton", "Bebas Neue", "Oswald", "Fraunces", "Playfair Display", "DM Serif Display", "Instrument Serif",
-  "Libre Caslon Text", "Cormorant Garamond", "EB Garamond", "Newsreader", "Lora", "Young Serif", "Rubik", "Nunito",
-  "Quicksand", "Baloo 2", "Lexend", "Familjen Grotesk", "Schibsted Grotesk", "Hanken Grotesk",
-];
+import { FONT_CATALOG } from "../fonts";
+export { FONT_CATALOG };
 
 const METHOD = `You are the strategy engine of Done, a brand platform. You work by the method of a senior brand strategist:
 personas → benchmarking → Marty Neumeier's Brand Commitment Matrix → character maps → mindmap of keywords and metaphors → brand narratives.
