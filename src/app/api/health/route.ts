@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { connection } from "next/server";
 import { hasLLM } from "@/lib/engine/llm";
+import { blobCheck } from "@/lib/db";
 
 /** Which integrations are live. Makes one tiny model call to prove the AI Gateway works. */
 export async function GET() {
@@ -16,7 +17,7 @@ export async function GET() {
   return Response.json({
     llm,
     auth: process.env.AI_GATEWAY_API_KEY ? "api key" : process.env.VERCEL === "1" ? "vercel oidc" : "none",
-    blob: !!process.env.BLOB_READ_WRITE_TOKEN,
+    blob: !!process.env.BLOB_READ_WRITE_TOKEN ? await blobCheck() : false,
     tavily: !!process.env.TAVILY_API_KEY,
   });
 }
