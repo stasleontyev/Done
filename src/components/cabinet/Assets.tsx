@@ -13,7 +13,7 @@ export const ASSET_SECTIONS = [
 ] as const;
 export type AssetSection = (typeof ASSET_SECTIONS)[number];
 
-const SOON: AssetSection[] = ["Icons", "Motion", "Sound & Voice"];
+const SOON: AssetSection[] = ["Icons", "Motion"];
 
 type Item = { key: string; render: () => ReactNode };
 type Spec = { sub: string; exports?: ExportKind[]; items: Item[] };
@@ -178,6 +178,27 @@ function spec(section: AssetSection, b: Brief, n: Narrative): Spec {
         ) },
         { key: "Direction", render: () => <Block title="Direction"><p className="text-[19px] leading-snug">{n.howWeLook}</p><p className="mt-3 text-muted">Feeling: {n.emotion}</p></Block> },
       ] };
+    case "Sound & Voice": {
+      const sounds = n.sounds ?? [];
+      const logos = sounds.filter((x) => x.kind === "logo");
+      const ui = sounds.filter((x) => x.kind === "ui");
+      const empty = (what: string) => (
+        <div className="rounded-[20px] p-10 text-center text-white/90 text-[14px]" style={{ background: `linear-gradient(200deg, ${c.surface}, ${c.accent} 70%, ${c.text})` }}>{what} not generated yet. Press Regenerate.</div>
+      );
+      return { sub: "How the brand sounds without words: a sound logo and the sounds of the interface.", items: [
+        { key: "Sound logo", render: () => (
+          <Block title="Sound logo · about 4 seconds">
+            {logos.length ? <div className="grid sm:grid-cols-3 gap-3">{logos.map((x) => <SoundCard key={x.id} name={x.name} url={x.url} accent={c.accent} />)}</div> : empty("Sound logo")}
+          </Block>
+        ) },
+        { key: "UI sounds", render: () => (
+          <Block title="UI sounds">
+            {ui.length ? <div className="grid sm:grid-cols-3 gap-3">{ui.map((x) => <SoundCard key={x.id} name={x.name} url={x.url} accent={c.accent} />)}</div> : empty("UI sounds")}
+          </Block>
+        ) },
+        { key: "Use", render: () => <Block title="How to use"><p className="text-[17px] leading-relaxed max-w-[680px]">Play the sound logo at the start or end of videos, podcasts and launches, never under speech. Keep UI sounds quiet and rare: one per meaningful action, never on scroll or hover. Feeling to protect: {n.emotion}.</p></Block> },
+      ] };
+    }
     default:
       return { sub: "", items: [] };
   }
@@ -260,6 +281,16 @@ export function Assets({ b, n, section, onPatch, onPrompt }: { b: Brief; n: Narr
           ) : <p className="text-[16px] text-muted">This asset has no prompt of its own. It is built from {section === "Components" ? "Color and Typography" : "your approved strategy"}; regenerate those instead.</p>}
         </section>
       )}
+    </div>
+  );
+}
+
+function SoundCard({ name, url, accent }: { name: string; url: string; accent: string }) {
+  return (
+    <div className="rounded-[20px] bg-canvas p-4 flex flex-col gap-3">
+      <div className="flex items-center gap-2 text-[15px]"><span className="size-2.5 rounded-full" style={{ background: accent }} />{name}</div>
+      <audio controls preload="none" src={url} className="w-full h-9" />
+      {url.startsWith("https://") && <a href={url} download target="_blank" rel="noopener" className="text-[13px] text-muted underline underline-offset-4">Download MP3</a>}
     </div>
   );
 }

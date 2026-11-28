@@ -3,7 +3,7 @@ import type { Brief, Narrative } from "./brief";
 const t = (x?: string) => (x ?? "").replace(/[.\s]+$/, "");
 
 // Client-safe texts for brand assets: what each one is, and the prompt that regenerates it.
-export const REGENERABLE = ["Overview", "Purpose", "Voice & Tone", "Logo", "Color", "Typography", "Imagery"] as const;
+export const REGENERABLE = ["Overview", "Purpose", "Voice & Tone", "Logo", "Color", "Typography", "Imagery", "Sound & Voice"] as const;
 export type Regenerable = (typeof REGENERABLE)[number];
 
 /** What the asset is and why it looks like this, in plain words, from the brand's own data. */
@@ -19,6 +19,7 @@ export function describeAsset(section: string, b: Brief, n: Narrative): string {
     case "Typography": return `${n.fonts.display} speaks, ${n.fonts.text} reads. The pair is picked from open-licence fonts to match the direction's character (${n.emotion}). The scale gives every tool the same five sizes.`;
     case "Components": return `UI building blocks rendered from your colour and type tokens, in light and dark. They change automatically when you regenerate Color or Typography.`;
     case "Positioning": return `Where ${b.name} sits on six character axes, which brands it stands next to and the words it builds from. It comes from your approved strategy; edit it there.`;
+    case "Sound & Voice": return `How ${b.name} sounds when it has no words: a sound logo of about four seconds and a small set of UI sounds (tap, success, notify). Both come from the direction's emotion (${n.emotion}) and its values, so the brand feels the same on a screen, in a video and in a notification.`;
     case "Imagery": return `The photographic mood of ${b.name}: ${t(n.howWeLook)}. Feeling: ${n.emotion}. Use it as the reference for every photo and generated image.`;
     default: return "";
   }
@@ -33,6 +34,7 @@ export function defaultPrompt(section: string, b: Brief, n: Narrative): string {
     case "Logo": return `Draw a logo mark for ${b.name}, direction "${n.title}": ${t(n.bigIdea)}. Look: ${t(n.howWeLook)}. Simple, bold, 1-4 shapes, readable at 24 px, no text, no gradients. Use the accent ${n.palette.find((p) => p.role === "accent")?.hex}.`;
     case "Color": return `Design a 4-colour palette for ${b.name} with roles accent, background, surface, text. Mood: ${n.emotion}. Look: ${t(n.howWeLook)}. Text on background must pass WCAG AA. Give each colour a short evocative name.`;
     case "Typography": return `Pick a display and a text font for ${b.name} that express "${n.title}" (${n.emotion}). Display for voice, text for long reading. Choose only from the open-licence catalogue.`;
+    case "Sound & Voice": return `Compose a 4-second instrumental sound logo for ${b.name}, direction "${n.title}". Feeling: ${n.emotion}. Values: ${n.values.slice(0, 3).join(", ")}. A short memorable melodic motif of 3-5 notes that resolves cleanly, ${/calm|quiet|soft|warm|gentle/i.test(n.emotion) ? "soft and warm, felt piano or marimba" : "crisp and confident, synth pluck and light percussion"}, modern production, no vocals.`;
     case "Imagery": return `Editorial brand photograph for ${b.name}: ${b.input.describe}. Mood: ${n.emotion}. Visual direction: ${t(n.howWeLook)}. Natural light, real place or object, quiet composition with negative space. No text, no logos.`;
     default: return "";
   }

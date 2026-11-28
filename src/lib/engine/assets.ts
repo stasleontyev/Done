@@ -1,11 +1,10 @@
-import { generateImage, generateObject, gateway } from "ai";
-import { put } from "@vercel/blob";
+import { generateObject } from "ai";
+import { makeImage, makeSound } from "./media";
 import { z } from "zod";
 import type { Brief, Narrative } from "../brief";
 import { FONT_CATALOG, hasLLM, sanitizeSvg } from "./llm";
 
 const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
-const IMAGE_MODEL = process.env.IMAGE_MODEL || "bfl/flux-2-pro";
 
 import { REGENERABLE, type Regenerable } from "../assetText";
 export { REGENERABLE };
@@ -51,13 +50,40 @@ export async function regenerateAsset(section: Regenerable, b: Brief, n: Narrati
       return { narrative: { fonts: r } };
     }
     case "Imagery": {
-      const { image } = await generateImage({ model: gateway.imageModel(IMAGE_MODEL), prompt, aspectRatio: "1:1" });
-      const type = image.mediaType || "image/png";
-      let url = `data:${type};base64,${image.base64}`;
-      if (process.env.BLOB_READ_WRITE_TOKEN) {
-        try { url = (await put(`visuals/${b.id}-${n.id}-${Date.now()}.${type.split("/")[1] ?? "png"}`, Buffer.from(image.uint8Array), { access: "public", contentType: type, addRandomSuffix: false })).url; } catch { /* keep data url */ }
-      }
-      return { narrative: { photo: url } };
+      const m = await makeImage(prompt, `visuals/${b.id}-${n.id}-${Date.now()}`);
+      return { narrative: { photo: m.url } };
+    }
+    case "Sound & Voice": {
+      const sounds = await makeBrandSounds(b, n, prompt);
+      if (!sounds.length) throw new Error("No sound came back from the model");
+      return { narrative: { sounds } };
     }
   }
+}
+
+/** Sound logo (three music variants) plus three UI sounds in the same character. Failures are skipped, not fatal. */
+export async function makeBrandSounds(b: Brief, n: Narrative, prompt: string): Promise<NonNullable<Narrative["sounds"]>> {
+  const stamp = Date.now();
+  const takes = ["the most minimal take", "a warmer take", "a bolder take"];
+  const ui = [
+    ["Tap", "a soft single tap for a button press, 0.3 seconds", 0.5],
+    ["Success", "a short rising two-note confirmation chime", 1],
+    ["Notify", "a gentle notification ping, friendly, not urgent", 1],
+  ] as const;
+  const jobs = [
+    ...takes.map((v, i) => makeSound(`${prompt} This is ${v}.`, `sounds/${b.id}-${n.id}-logo${i + 1}-${stamp}`, "music", 4)
+      .then((m) => ({ id: `logo-${i + 1}`, kind: "logo" as const, name: `Sound logo ${i + 1}`, url: m.url, prompt: `${prompt} This is ${v}.`, model: m.model }))),
+    ...ui.map(([name, what, sec]) => {
+      const p = `UI sound for ${b.name}: ${what}. Character: ${n.emotion}, ${n.values.slice(0, 3).join(", ")}. Clean, modern, no reverb tail, no voice.`;
+      return makeSound(p, `sounds/${b.id}-${n.id}-${name.toLowerCase()}-${stamp}`, "sfx", sec)
+        .then((m) => ({ id: `ui-${name.toLowerCase()}`, kind: "ui" as const, name, url: m.url, prompt: p, model: m.model }));
+    }),
+  ];
+  const res = await Promise.allSettled(jobs);
+  const ok = res.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  if (!ok.length) {
+    const why = res.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+    throw new Error(why?.reason instanceof Error ? why.reason.message.slice(0, 300) : "sound generation failed");
+  }
+  return ok;
 }

@@ -96,9 +96,9 @@ export async function strategy(b: Brief): Promise<Strategy> {
 
 const NarrativesSchema = z.object({ narratives: z.array(NarrativeSchema.omit({ id: true, markSvg: true, markIdea: true })).length(3) });
 
-export async function narratives(b: Brief, axes: Strategy["axes"]): Promise<Narrative[]> {
+export async function narratives(b: Brief, axes: Strategy["axes"], model: string = NARRATIVE_MODEL): Promise<Narrative[]> {
   const { object } = await generateObject({
-    model: NARRATIVE_MODEL,
+    model,
     schema: NarrativesSchema,
     system: METHOD,
     messages: [{ role: "user", content: [...refImages(b), { type: "text", text: `${inputBlock(b)}

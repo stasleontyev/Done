@@ -20,6 +20,7 @@ function fromDirection(b: Brief, n: Narrative): Draft[] {
     { key: "typography", type: "typography", name: `${n.title}: ${n.fonts.display} / ${n.fonts.text}`, data: `${n.fonts.display}\n${n.fonts.text}`, tags: uniq([...base, "type", "font", n.fonts.display, n.fonts.text]), prompt: prompt("Typography") },
   ];
   if (n.markSvg) out.push({ key: "logo", type: "logo", name: `${b.name} mark · ${n.title}`, data: n.markSvg, tags: uniq([...base, "logo", "mark", "svg"]), prompt: prompt("Logo") });
+  for (const sd of n.sounds ?? []) if (hosted(sd.url)) out.push({ key: `sound:${sd.id}`, type: "sound", name: `${n.title}: ${sd.name}`, url: sd.url, data: sd.model, tags: uniq([...base, "sound", "audio", sd.kind === "logo" ? "sound logo" : "ui sound", sd.name]), prompt: sd.prompt });
   if (hosted(n.photo)) out.push({ key: "image", type: "image", name: `${n.title}: atmosphere`, url: n.photo, tags: uniq([...base, "photo", "imagery", "mood"]), prompt: prompt("Imagery") });
   if (n.keywords?.length) out.push({ key: "keywords", type: "copy", name: `${n.title}: keywords`, data: n.keywords.join(", "), tags: uniq([...base, "keywords", ...n.keywords]) });
   return out;
@@ -60,7 +61,7 @@ export function syncLibrary(b: Brief): Brief {
 }
 
 export const TYPE_LABEL: Record<AssetRecord["type"], string> = {
-  logo: "Logo", palette: "Palette", typography: "Typography", voice: "Voice", image: "Image", portrait: "Persona", strategy: "Strategy", copy: "Copy", tokens: "Tokens",
+  logo: "Logo", palette: "Palette", typography: "Typography", voice: "Voice", image: "Image", portrait: "Persona", strategy: "Strategy", copy: "Copy", tokens: "Tokens", sound: "Sound",
 };
 
 /** Plain search over name, type, tags, direction and prompt. All words must match. */

@@ -10,6 +10,14 @@ const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "num
 
 function Preview({ r, big }: { r: AssetRecord; big?: boolean }) {
   const h = big ? "h-64" : "h-36";
+  if (r.type === "sound" && r.url) {
+    return (
+      <div className={cx("rounded-[16px] bg-canvas flex flex-col justify-center gap-3 px-4", h)} onClick={(e) => e.stopPropagation()}>
+        <div className="text-[13px] text-muted">{r.tags.includes("sound logo") ? "Sound logo" : "UI sound"}</div>
+        <audio controls preload="none" src={r.url} className="w-full h-9" />
+      </div>
+    );
+  }
   if (r.url) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={r.url} alt={r.name} className={cx("w-full object-cover rounded-[16px] bg-surface", h)} />;

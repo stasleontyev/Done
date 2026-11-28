@@ -119,6 +119,7 @@ export const NarrativeSchema = z.object({
   markIdea: z.string().optional(),
   keywords: z.array(z.string()).optional(), // 5-8 words and images this direction owns
   photo: z.string().optional(),
+  sounds: z.array(z.object({ id: z.string(), kind: z.enum(["logo", "ui"]), name: z.string(), url: z.string(), prompt: z.string().optional(), model: z.string().optional() })).optional(),
 });
 
 export const RuleSchema = z.object({
@@ -136,7 +137,7 @@ export const AssetRecordSchema = z.object({
   id: z.string(),
   slot: z.string(), // type + direction; versions share a slot
   name: z.string(),
-  type: z.enum(["logo", "palette", "typography", "voice", "image", "portrait", "strategy", "copy", "tokens"]),
+  type: z.enum(["logo", "palette", "typography", "voice", "image", "portrait", "strategy", "copy", "tokens", "sound"]),
   tags: z.array(z.string()),
   direction: z.string().optional(), // direction title
   directionId: z.string().optional(),
