@@ -1,5 +1,5 @@
 import { generateObject } from "ai";
-import { makeImage, makeSound } from "./media";
+import { makeBrandVoice, makeImage, makeSound } from "./media";
 import { z } from "zod";
 import type { Brief, Narrative } from "../brief";
 import { FONT_CATALOG, hasLLM, sanitizeSvg } from "./llm";
@@ -70,7 +70,11 @@ export async function makeBrandSounds(b: Brief, n: Narrative, prompt: string): P
     ["Success", "a short rising two-note confirmation chime", 1],
     ["Notify", "a gentle notification ping, friendly, not urgent", 1],
   ] as const;
+  const voiceText = `${n.tagline} ${n.bigIdea}`;
+  const voiceDesc = `Brand voice for ${b.name}. ${n.howWeSpeak} Feeling: ${n.emotion}. Warm, natural, unhurried narrator, not an advert.`;
   const jobs = [
+    makeBrandVoice(voiceDesc, voiceText, `sounds/${b.id}-${n.id}-voice-${stamp}`)
+      .then((m) => ({ id: "voice", kind: "voice" as const, name: "Brand voice", url: m.url, prompt: `${voiceDesc}\nReads: ${voiceText}`, model: m.model })),
     ...takes.map((v, i) => makeSound(`${prompt} This is ${v}.`, `sounds/${b.id}-${n.id}-logo${i + 1}-${stamp}`, "music", 4)
       .then((m) => ({ id: `logo-${i + 1}`, kind: "logo" as const, name: `Sound logo ${i + 1}`, url: m.url, prompt: `${prompt} This is ${v}.`, model: m.model }))),
     ...ui.map(([name, what, sec]) => {

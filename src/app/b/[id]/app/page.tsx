@@ -1,4 +1,6 @@
 "use client";
+import { QualityCheck } from "@/components/brand/QualityCheck";
+import type { Check } from "@/lib/validate";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Archive, BookOpen, Blocks, ChevronDown, LayoutGrid, Plug, Settings as Gear, ShieldCheck, Users, Wrench } from "lucide-react";
@@ -84,7 +86,7 @@ export default function Cabinet() {
             {ASSET_SECTIONS.map((s) => <button key={s} onClick={() => setSection(s)} className={cx("h-8 px-3 rounded-pill text-[13px] shrink-0 border", section === s ? "border-ink" : "border-line")}>{s}</button>)}
           </div>
         )}
-        {tab === "overview" && <Overview b={brief} n={n} />}
+        {tab === "overview" && <Overview b={brief} n={n} onJudged={(checks) => update((x) => ({ ...x, judged: { ...(x.judged ?? {}), [n.id]: checks } }))} />}
         {tab === "assets" && <Assets b={brief} n={n} section={section}
           onPatch={(p) => update((x) => ({ ...x, ...(p.rules ? { rules: p.rules } : {}), ...(p.matrix && x.matrix ? { matrix: { ...x.matrix, ...p.matrix } } : {}), narratives: x.narratives.map((y) => (y.id === n.id && p.narrative ? { ...y, ...p.narrative } : y)) }))}
           onPrompt={(sec, text) => update((x) => { const pr = { ...(x.prompts ?? {}) }; if (text) pr[sec] = text; else delete pr[sec]; return { ...x, prompts: pr }; })} />}
@@ -99,7 +101,7 @@ export default function Cabinet() {
   );
 }
 
-function Overview({ b, n }: { b: Brief; n: Narrative }) {
+function Overview({ b, n, onJudged }: { b: Brief; n: Narrative; onJudged: (c: Check[]) => void }) {
   const c = paletteOf(n);
   const m = b.matrix!;
   return (
@@ -126,6 +128,7 @@ function Overview({ b, n }: { b: Brief; n: Narrative }) {
           <div className="space-y-2">{b.personas.map((p) => <div key={p.name} className="rounded-[20px] bg-white p-4 text-[15px]"><b>{p.name}.</b> {p.pain}</div>)}</div>
         </Card>
       </div>
+      <QualityCheck b={b} n={n} onJudged={onJudged} className="mt-4" />
       <section className="mt-4 rounded-card bg-white shadow-soft p-8">
         <div className="flex items-end justify-between gap-6 flex-wrap">
           <div>

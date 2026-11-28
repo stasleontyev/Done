@@ -13,7 +13,7 @@ function Preview({ r, big }: { r: AssetRecord; big?: boolean }) {
   if (r.type === "sound" && r.url) {
     return (
       <div className={cx("rounded-[16px] bg-canvas flex flex-col justify-center gap-3 px-4", h)} onClick={(e) => e.stopPropagation()}>
-        <div className="text-[13px] text-muted">{r.tags.includes("sound logo") ? "Sound logo" : "UI sound"}</div>
+        <div className="text-[13px] text-muted">{r.tags.includes("sound logo") ? "Sound logo" : r.tags.includes("brand voice") ? "Brand voice" : "UI sound"}</div>
         <audio controls preload="none" src={r.url} className="w-full h-9" />
       </div>
     );

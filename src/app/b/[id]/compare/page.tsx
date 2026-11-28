@@ -7,7 +7,7 @@ import type { Narrative } from "@/lib/brief";
 
 type Run = { model: string; ms: number; narratives: Narrative[]; error?: string };
 
-const label = (m: string) => (m.startsWith("anthropic/") ? "Claude" : m.startsWith("openai/") ? "GPT" : m.split("/")[0]) + " · " + m.split("/")[1];
+const label = (m: string) => (m.startsWith("anthropic/") ? "Claude" : m.startsWith("openai/") ? "GPT" : m.startsWith("google/") ? "Gemini" : m.split("/")[0]) + " · " + m.split("/")[1];
 
 /** Same approved strategy, directions copy from two models side by side. Internal page for choosing the copy model. */
 export default function Compare() {
@@ -38,9 +38,9 @@ export default function Compare() {
         <span className="text-[13px] text-muted">Model comparison · {brief.name}</span>
       </header>
       <div className="mx-auto max-w-[1300px] px-5 sm:px-6 pt-6 pb-24">
-        <h1 className="headline text-[36px] sm:text-[48px]">Same strategy, two writers. <span className="soft">Which copy is ours?</span></h1>
+        <h1 className="headline text-[36px] sm:text-[48px]">Same strategy, three writers. <span className="soft">Which copy is ours?</span></h1>
         <p className="mt-3 text-muted max-w-[680px]">Both models get the same matrix, personas, keywords, axes and style references, and the same instruction. Strategy stays on Claude; only the directions copy is compared.</p>
-        <button onClick={run} disabled={busy || !brief.matrix} className="mt-6 h-11 px-6 rounded-pill bg-ink text-white disabled:opacity-50 cursor-pointer">{busy ? "Writing with both models… about a minute" : runs ? "Run again" : "Run comparison"}</button>
+        <button onClick={run} disabled={busy || !brief.matrix} className="mt-6 h-11 px-6 rounded-pill bg-ink text-white disabled:opacity-50 cursor-pointer">{busy ? "Writing with three models… about a minute" : runs ? "Run again" : "Run comparison"}</button>
         {!brief.matrix && <p className="mt-3 text-muted">Approve the strategy for this brand first.</p>}
         {err && <p className="mt-3 text-[14px] text-muted">Failed: {err}</p>}
         {runs && (
@@ -48,7 +48,7 @@ export default function Compare() {
             <div className="mt-8 inline-flex p-1 rounded-pill bg-white shadow-soft">
               {[0, 1, 2].map((i) => <button key={i} onClick={() => setK(i)} className={cx("h-9 px-4 rounded-pill text-[14px] cursor-pointer", k === i ? "bg-ink text-white" : "text-muted")}>Direction {i + 1}</button>)}
             </div>
-            <div className={cx("mt-5 grid gap-4", runs.length > 1 && "md:grid-cols-2")}>
+            <div className={cx("mt-5 grid gap-4", runs.length === 2 && "md:grid-cols-2", runs.length > 2 && "lg:grid-cols-3")}>
               {runs.map((r) => {
                 const n = r.narratives[k];
                 return (

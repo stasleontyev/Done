@@ -19,7 +19,7 @@ export function describeAsset(section: string, b: Brief, n: Narrative): string {
     case "Typography": return `${n.fonts.display} speaks, ${n.fonts.text} reads. The pair is picked from open-licence fonts to match the direction's character (${n.emotion}). The scale gives every tool the same five sizes.`;
     case "Components": return `UI building blocks rendered from your colour and type tokens, in light and dark. They change automatically when you regenerate Color or Typography.`;
     case "Positioning": return `Where ${b.name} sits on six character axes, which brands it stands next to and the words it builds from. It comes from your approved strategy; edit it there.`;
-    case "Sound & Voice": return `How ${b.name} sounds when it has no words: a sound logo of about four seconds and a small set of UI sounds (tap, success, notify). Both come from the direction's emotion (${n.emotion}) and its values, so the brand feels the same on a screen, in a video and in a notification.`;
+    case "Sound & Voice": return `How ${b.name} sounds when it has no words: a sound logo of about four seconds, a brand voice that reads your tagline (designed from how you speak), and a small set of UI sounds (tap, success, notify). Both come from the direction's emotion (${n.emotion}) and its values, so the brand feels the same on a screen, in a video and in a notification.`;
     case "Imagery": return `The photographic mood of ${b.name}: ${t(n.howWeLook)}. Feeling: ${n.emotion}. Use it as the reference for every photo and generated image.`;
     default: return "";
   }

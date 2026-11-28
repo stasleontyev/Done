@@ -21,6 +21,7 @@ export async function GET() {
     auth: process.env.AI_GATEWAY_API_KEY ? "api key" : process.env.VERCEL === "1" ? "vercel oidc" : "none",
     blob: !!process.env.BLOB_READ_WRITE_TOKEN ? await blobCheck() : false,
     tavily: !!process.env.TAVILY_API_KEY,
+    gradium: process.env.GRADIUM_API_KEY ? "key set" : "no GRADIUM_API_KEY (brand voice off)",
     savee: process.env.SAVEE_TOKEN ? "token set (not called, 200 searches/week)" : "no SAVEE_TOKEN",
     refero: await searchRefero("fintech landing").then((r) => (r.refs.length ? `ok (${r.refs.length})` : `error: ${r.error}`)),
     arena: await searchArena("minimal brand identity", 5).then((r) => (r.refs.length ? `ok (${r.refs.length})` : `error: ${r.error}`)),

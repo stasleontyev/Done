@@ -66,3 +66,29 @@ export async function makeSound(prompt: string, path: string, kind: "music" | "s
   const type = a.mediaType || "audio/mpeg";
   return { url: await storeFile(path, a.uint8Array, type), model };
 }
+
+/* ---------- Brand voice: Gradium (hackathon voice partner) ---------- */
+const GRADIUM = "https://api.gradium.ai/api";
+const gh = () => ({ "x-api-key": process.env.GRADIUM_API_KEY ?? "", "Content-Type": "application/json" });
+
+/** Designs a voice from a description, waits until it is ready, then reads the text. Falls back to a library voice. */
+export async function makeBrandVoice(description: string, text: string, path: string): Promise<Media & { voiceId: string }> {
+  if (!process.env.GRADIUM_API_KEY) throw new Error("no GRADIUM_API_KEY");
+  let voiceId = process.env.GRADIUM_VOICE_ID || "YTpq7expH9539ERJ";
+  try {
+    const r = await fetch(`${GRADIUM}/voice-generator/generate`, { method: "POST", headers: gh(), body: JSON.stringify({ prompt: description.slice(0, 480), language: "en", n_samples: 1 }), signal: AbortSignal.timeout(15000) });
+    if (r.ok) {
+      const id = ((await r.json()) as { embeddings?: { embedding_id: string }[] }).embeddings?.[0]?.embedding_id;
+      for (let i = 0; id && i < 15; i++) {
+        await new Promise((res) => setTimeout(res, 2000));
+        const q = await fetch(`${GRADIUM}/voice-generator/embeddings?embedding_id=${encodeURIComponent(id)}`, { headers: gh() });
+        const e = ((await q.json()) as { embeddings?: { ready: boolean }[] }).embeddings?.[0];
+        if (e?.ready) { voiceId = id; break; }
+      }
+    }
+  } catch { /* keep the library voice */ }
+  const t = await fetch(`${GRADIUM}/post/speech/tts`, { method: "POST", headers: gh(), body: JSON.stringify({ text, voice_id: voiceId, output_format: "wav", only_audio: true }), signal: AbortSignal.timeout(60000) });
+  if (!t.ok) throw new Error(`gradium tts ${t.status}: ${(await t.text()).slice(0, 160)}`);
+  const bytes = new Uint8Array(await t.arrayBuffer());
+  return { url: await storeFile(path, bytes, t.headers.get("content-type") || "audio/wav"), model: "gradium", voiceId };
+}

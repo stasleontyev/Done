@@ -5,6 +5,7 @@ import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisu
 import { Snapshots, photoOk } from "@/components/brand/Snapshots";
 import { GoogleFonts, Wordmark, cx } from "@/components/ui";
 import { useBrief } from "@/lib/useBrief";
+import { QualityCheck } from "@/components/brand/QualityCheck";
 import { mockRules } from "@/lib/mock";
 import type { Brief } from "@/lib/brief";
 
@@ -131,6 +132,7 @@ export default function Narratives() {
             <Block title="Character" className="md:col-span-3">
               <div className="max-w-[720px]"><AxesBars axes={n.axes} /></div>
             </Block>
+            <QualityCheck b={brief} n={n} className="md:col-span-3" onJudged={(checks) => update((x) => ({ ...x, judged: { ...(x.judged ?? {}), [n.id]: checks } }))} />
           </div>
         </div>
       </div>

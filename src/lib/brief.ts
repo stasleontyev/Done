@@ -119,7 +119,7 @@ export const NarrativeSchema = z.object({
   markIdea: z.string().optional(),
   keywords: z.array(z.string()).optional(), // 5-8 words and images this direction owns
   photo: z.string().optional(),
-  sounds: z.array(z.object({ id: z.string(), kind: z.enum(["logo", "ui"]), name: z.string(), url: z.string(), prompt: z.string().optional(), model: z.string().optional() })).optional(),
+  sounds: z.array(z.object({ id: z.string(), kind: z.enum(["logo", "ui", "voice"]), name: z.string(), url: z.string(), prompt: z.string().optional(), model: z.string().optional() })).optional(),
 });
 
 export const RuleSchema = z.object({
@@ -156,6 +156,7 @@ export const BriefSchema = z.object({
   createdAt: z.string(),
   status: z.enum(["draft", "generating", "review", "narratives", "active"]),
   approved: z.boolean().optional(),
+  judged: z.record(z.string(), z.array(z.object({ id: z.string(), area: z.string(), level: z.string(), msg: z.string(), fix: z.string().optional() }))).optional(), // judge findings per direction
   prompts: z.record(z.string(), z.string()).optional(),
   library: z.array(AssetRecordSchema).optional(), // searchable storage of every generated asset, all versions // per-asset prompts the user can read and edit // the user approved the strategy overview; directions may be generated
   positioning: z.string().optional(),

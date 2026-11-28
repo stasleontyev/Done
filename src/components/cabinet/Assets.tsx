@@ -182,6 +182,7 @@ function spec(section: AssetSection, b: Brief, n: Narrative): Spec {
       const sounds = n.sounds ?? [];
       const logos = sounds.filter((x) => x.kind === "logo");
       const ui = sounds.filter((x) => x.kind === "ui");
+      const voice = sounds.filter((x) => x.kind === "voice");
       const empty = (what: string) => (
         <div className="rounded-[20px] p-10 text-center text-white/90 text-[14px]" style={{ background: `linear-gradient(200deg, ${c.surface}, ${c.accent} 70%, ${c.text})` }}>{what} not generated yet. Press Regenerate.</div>
       );
@@ -189,6 +190,11 @@ function spec(section: AssetSection, b: Brief, n: Narrative): Spec {
         { key: "Sound logo", render: () => (
           <Block title="Sound logo · about 4 seconds">
             {logos.length ? <div className="grid sm:grid-cols-3 gap-3">{logos.map((x) => <SoundCard key={x.id} name={x.name} url={x.url} accent={c.accent} />)}</div> : empty("Sound logo")}
+          </Block>
+        ) },
+        { key: "Brand voice", render: () => (
+          <Block title="Brand voice · reads your tagline and big idea">
+            {voice.length ? <div className="grid sm:grid-cols-3 gap-3">{voice.map((x) => <SoundCard key={x.id} name={x.name} url={x.url} accent={c.accent} />)}</div> : empty("Brand voice")}
           </Block>
         ) },
         { key: "UI sounds", render: () => (
