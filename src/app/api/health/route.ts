@@ -1,0 +1,22 @@
+import { generateText } from "ai";
+import { hasLLM } from "@/lib/engine/llm";
+
+export const dynamic = "force-dynamic";
+
+/** Which integrations are live. Makes one tiny model call to prove the AI Gateway works. */
+export async function GET() {
+  let llm: string = "off";
+  if (hasLLM()) {
+    try {
+      const t0 = Date.now();
+      const r = await generateText({ model: "anthropic/claude-haiku-5.5", prompt: "Reply with the single word: ok", maxOutputTokens: 5 });
+      llm = `ok (${r.text.trim()}, ${Date.now() - t0} ms)`;
+    } catch (e) { llm = `error: ${e instanceof Error ? e.message.slice(0, 300) : String(e)}`; }
+  }
+  return Response.json({
+    llm,
+    auth: process.env.AI_GATEWAY_API_KEY ? "api key" : process.env.VERCEL === "1" ? "vercel oidc" : "none",
+    blob: !!process.env.BLOB_READ_WRITE_TOKEN,
+    tavily: !!process.env.TAVILY_API_KEY,
+  });
+}

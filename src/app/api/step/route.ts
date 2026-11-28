@@ -11,6 +11,6 @@ export async function POST(req: Request) {
     return Response.json(await runStep(p.data.kind, p.data.brief, p.data.regenerate));
   } catch (e) {
     console.error("step", p.data.kind, e);
-    return Response.json({ error: "generation failed" }, { status: 500 });
+    return Response.json({ error: `generation failed: ${e instanceof Error ? e.message.slice(0, 200) : ""}` }, { status: 500 });
   }
 }

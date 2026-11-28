@@ -2,7 +2,8 @@ import { generateObject } from "ai";
 import { z } from "zod";
 import { AxesSchema, MatrixSchema, NarrativeSchema, PersonaSchema, RuleSchema, type Brief, type Narrative } from "../brief";
 
-export const hasLLM = () => !!process.env.AI_GATEWAY_API_KEY || !!process.env.VERCEL_OIDC_TOKEN;
+// On Vercel, AI Gateway authenticates through the deployment's OIDC token, so no key is needed there.
+export const hasLLM = () => !!process.env.AI_GATEWAY_API_KEY || !!process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL === "1";
 
 const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
 const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.5";
