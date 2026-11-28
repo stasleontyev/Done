@@ -23,12 +23,12 @@ const ALL_STEPS: { key: StepKey; label: string }[] = [
   { key: "mood", label: "Mood" },
   { key: "audience", label: "Audience" },
   { key: "references", label: "Kindred brands" },
-  { key: "style", label: "Style references" },
   { key: "values", label: "Values" },
   { key: "onlyness", label: "Onlyness" },
   { key: "purpose", label: "Purpose" },
   { key: "naming", label: "Name ideas" },
   { key: "materials", label: "Materials" },
+  { key: "style", label: "Style references" },
 ];
 
 async function step<T>(brief: Brief, kind: string, regenerate = false, seed?: string): Promise<T> {
@@ -352,7 +352,7 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   const shown = [...liked.filter((l) => !refs.some((x) => x.url === l.url)), ...refs];
   return (
     <>
-      <Title lead="Your eye." sub={`Real work from designers' boards, picked for ${b.input.moods.slice(0, 3).join(", ").toLowerCase() || "your mood"}. Tap the ones that feel like you. We'll design from your picks, not from an average.`}>
+      <Title lead="Your eye." sub={`Picked from Are.na, Savee and Refero for what you just told us: ${[...(b.draft?.values ?? []).slice(0, 3), ...b.input.moods.slice(0, 2)].join(", ").toLowerCase() || "your mood"}. Tap the ones that feel like you. We'll design from your picks, not from an average.`}>
         Which of these feel right?
       </Title>
       <form className="flex gap-2 mb-6" onSubmit={(e) => { e.preventDefault(); if (q.trim()) load(q.trim()); }}>
@@ -367,6 +367,7 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
               <button key={x.url} type="button" onClick={() => toggle(x)} className={cx("relative block w-full overflow-hidden rounded-[20px] bg-white shadow-soft cursor-pointer break-inside-avoid transition", on && "shadow-[0_0_0_2px_var(--ink)]")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={x.url} alt={x.title || "Reference"} loading="lazy" className="w-full h-auto block" onError={(e) => ((e.currentTarget.parentElement as HTMLElement).style.display = "none")} />
+                {x.source && <span className="absolute left-3 bottom-3 px-2 h-6 leading-6 rounded-full bg-white/80 backdrop-blur text-[11px] text-ink/70">{x.source === "are.na" ? "Are.na" : x.source === "savee" ? "Savee" : x.source === "refero" ? "Refero" : x.source}</span>}
                 <span className={cx("absolute right-3 bottom-3 size-6 rounded-full grid place-items-center transition", on ? "bg-ink text-white" : "bg-white/80 backdrop-blur")}>{on && <Check size={13} />}</span>
               </button>
             );
@@ -377,7 +378,7 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
       <div className="mt-6 flex items-center gap-4 text-[14px] text-muted">
         <span className="tabular-nums">{liked.length} picked</span>
         {refs.length > 0 && <Regen onClick={() => load(q.trim() || undefined, true)} loading={busy}>Show more</Regen>}
-        <span className="ml-auto">Sources: Are.na</span>
+        <span className="ml-auto">{[...new Set(shown.map((x) => x.source))].map((x) => (x === "are.na" ? "Are.na" : x === "savee" ? "Savee" : x === "refero" ? "Refero" : x)).join(" · ") || "Are.na · Savee · Refero"}</span>
       </div>
     </>
   );
