@@ -47,6 +47,7 @@ export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
   yield done("narratives", { data: b.narratives.map((n) => n.title) });
 
   yield start("visuals");
+  if (live) b.narratives = await llm.marks(b, b.narratives).catch((e) => (console.error("marks", e), b.narratives));
   b.rules = mockRules(b.narratives[0]);
   if (!live) await sleep(600);
   yield done("visuals");

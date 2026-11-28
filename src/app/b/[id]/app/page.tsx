@@ -2,8 +2,8 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { BookOpen, Blocks, Download, LayoutGrid, Plug, ShieldCheck, Users, Wrench } from "lucide-react";
-import { Button, Card, GoogleFonts, Label, PlaceholderMark, Wordmark, cx } from "@/components/ui";
-import { AxesBars, paletteOf } from "@/components/brand/NarrativeVisual";
+import { Button, Card, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
+import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
 import { toBrandMd } from "@/lib/brandmd";
 import { toCSS, toDTCG } from "@/lib/tokens";
@@ -34,7 +34,7 @@ export default function Cabinet() {
       <aside className="w-[240px] shrink-0 border-r border-line p-5 hidden md:flex flex-col gap-1 sticky top-0 h-screen">
         <Wordmark className="mb-6 px-3" />
         <div className="flex items-center gap-3 px-3 mb-6">
-          <PlaceholderMark name={brief.name} color={paletteOf(n).bg} bg={paletteOf(n).accent} size={32} />
+          <BrandMark n={n} name={brief.name} size={32} />
           <span className="font-semibold truncate">{brief.name}</span>
         </div>
         {NAV.map((i) => (
@@ -132,11 +132,13 @@ function Assets({ b, n }: { b: Brief; n: Narrative }) {
       )}
       {s === "Logo" && (
         <div className="grid sm:grid-cols-3 gap-3">
-          {[[c.accent, c.bg], [c.text, c.bg], [c.bg, c.accent]].map(([fg, bg], i) => (
-            <div key={i} className="rounded-[28px] h-48 grid place-items-center" style={{ background: bg }}>
-              <PlaceholderMark name={b.name} color={bg} bg={fg} size={72} />
+          {([["color", c.bg], ["white", c.accent], ["black", "#ffffff"]] as const).map(([tone, bg]) => (
+            <div key={tone} className="rounded-[28px] h-56 flex items-center justify-center gap-4" style={{ background: bg }}>
+              <BrandMark n={n} name={b.name} size={72} tone={tone} />
+              <span style={{ fontFamily: n.fonts.display, fontWeight: 800, color: tone === "white" ? "#fff" : tone === "black" ? "#000" : c.text }} className="text-[36px] tracking-tight">{b.name}</span>
             </div>
           ))}
+          {n.markIdea && <p className="sm:col-span-3 text-muted px-2">{n.markIdea}</p>}
         </div>
       )}
       {s === "Purpose" && (

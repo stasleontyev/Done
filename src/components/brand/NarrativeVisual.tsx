@@ -14,7 +14,7 @@ export function NarrativeVisual({ n, name }: { n: Narrative; name: string }) {
     <div className="rounded-[28px] overflow-hidden" style={{ background: c.bg, color: c.text }}>
       <GoogleFonts families={[n.fonts.display, n.fonts.text]} />
       <div className="p-6 flex items-center gap-3">
-        <PlaceholderMark name={name} color={c.bg} bg={c.accent} size={44} />
+        <BrandMark n={n} name={name} size={44} />
         <span style={{ fontFamily: n.fonts.display, fontWeight: 800 }} className="text-[24px] tracking-tight">{name}</span>
       </div>
       <div className="px-6 pb-6">
@@ -46,4 +46,16 @@ export function AxesBars({ axes }: { axes: Narrative["axes"] }) {
       })}
     </div>
   );
+}
+
+/** The narrative's mark: generated SVG (rendered as <img>, so it can't run code) or a placeholder. */
+export function BrandMark({ n, name, size = 44, tone = "color" }: { n: Narrative; name: string; size?: number; tone?: "color" | "white" | "black" }) {
+  const c = paletteOf(n);
+  if (!n.markSvg) {
+    const fg = tone === "white" ? "#fff" : tone === "black" ? "#000" : c.accent;
+    return <PlaceholderMark name={name} color={tone === "color" ? c.bg : "transparent"} bg={fg} size={size} />;
+  }
+  const filter = tone === "white" ? "brightness(0) invert(1)" : tone === "black" ? "brightness(0)" : undefined;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`data:image/svg+xml;utf8,${encodeURIComponent(n.markSvg)}`} width={size} height={size} alt={`${name} mark`} style={{ filter }} />;
 }

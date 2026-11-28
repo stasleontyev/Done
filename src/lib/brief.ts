@@ -74,6 +74,8 @@ export const NarrativeSchema = z.object({
   palette: z.array(z.object({ name: z.string(), hex: z.string(), role: z.string() })),
   fonts: z.object({ display: z.string(), text: z.string() }),
   why: z.string(), // link back to the matrix
+  markSvg: z.string().optional(), // generated brand mark, sanitized SVG
+  markIdea: z.string().optional(),
 });
 
 export const RuleSchema = z.object({

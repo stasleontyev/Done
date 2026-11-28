@@ -82,7 +82,7 @@ export async function strategy(b: Brief): Promise<Strategy> {
   return object;
 }
 
-const NarrativesSchema = z.object({ narratives: z.array(NarrativeSchema.omit({ id: true })).length(3) });
+const NarrativesSchema = z.object({ narratives: z.array(NarrativeSchema.omit({ id: true, markSvg: true, markIdea: true })).length(3) });
 
 export async function narratives(b: Brief, axes: Strategy["axes"]): Promise<Narrative[]> {
   const { object } = await generateObject({
@@ -118,4 +118,32 @@ Use kind "exact" for things code can check (palette, banned words, fonts) and "j
 For text rules give a short ok and not-ok example. Include one rule with id "voice-banned" listing banned words, and one with id "color-palette".`,
   });
   return object.rules;
+}
+
+/** Strip anything executable from model-made SVG. */
+export function sanitizeSvg(svg: string) {
+  const m = svg.match(/<svg[\s\S]*<\/svg>/i);
+  if (!m) return undefined;
+  return m[0]
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, "")
+    .replace(/(href|xlink:href)\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*')/gi, "");
+}
+
+const MarksSchema = z.object({
+  marks: z.array(z.object({ idea: z.string().describe("One sentence: what the mark means and which matrix cell it expresses"), svg: z.string() })).length(3),
+});
+
+/** Brand marks drafted as SVG by Claude (Arrow 2 / Recraft plug in here later). One mark per narrative. */
+export async function marks(b: Brief, ns: Narrative[]) {
+  const { object } = await generateObject({
+    model: NARRATIVE_MODEL,
+    schema: MarksSchema,
+    system: "You are a senior identity designer who draws logo marks directly in SVG. Marks are simple, bold, geometric or organic as the narrative asks, readable at 24px, built from 1-4 shapes. No text, no letters unless a monogram is the idea, no gradients, no filters.",
+    prompt: `Company: ${b.name}. ${b.input.describe}
+For each narrative draw one mark. SVG rules: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">, shapes only (path, circle, rect, polygon, ellipse), fill with the narrative accent or text color only, transparent background, centered with 10 units padding.
+${ns.map((n, i) => `${i + 1}. "${n.title}": ${n.bigIdea} Look: ${n.howWeLook}. Accent ${n.palette.find((p) => p.role === "accent")?.hex}, text ${n.palette.find((p) => p.role === "text")?.hex}. Axes ${JSON.stringify(n.axes)}`).join("\n")}`,
+  });
+  return ns.map((n, i) => ({ ...n, markSvg: sanitizeSvg(object.marks[i]?.svg ?? ""), markIdea: object.marks[i]?.idea }));
 }
