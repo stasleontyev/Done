@@ -5,7 +5,11 @@ import { searchArena, type StyleRef } from "@/lib/arena";
 export async function POST(req: Request) {
   const { brief, query, exclude = [] } = (await req.json()) as { brief: Brief; query?: string; exclude?: string[] };
   const moods = brief.input.moods.length ? brief.input.moods : ["minimal", "calm"];
-  const queries = query ? [query] : [
+  const kin = brief.draft?.chosenReferences ?? [];
+  const queries = query ? [query] : kin.length ? [
+    ...kin.slice(0, 3).map((r) => `${r.name} branding`),
+    `${moods.slice(0, 2).join(" ")} ${kin[0].category} identity`,
+  ] : [
     `${moods.slice(0, 2).join(" ")} brand identity`,
     `${moods[0]} graphic design`,
     `${moods.slice(1, 3).join(" ") || moods[0]} typography`,

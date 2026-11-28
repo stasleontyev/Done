@@ -57,6 +57,8 @@ export const ReferenceSchema = z.object({
   category: z.string().describe("e.g. fintech app, fashion label, design tool"),
   take: z.string().describe("What we take from them, one short line like a sticky note"),
   hue: z.string().describe("Their signature color as hex"),
+  website: z.string().optional().describe("Their official website domain, e.g. aesop.com"),
+  instagram: z.string().optional().describe("Instagram handle without @, only if you are sure"),
 });
 
 /** Choices the user confirmed step by step during onboarding. */
@@ -126,6 +128,7 @@ export const BriefSchema = z.object({
   input: InputSchema,
   name: z.string(),
   research: z.string().optional(),
+  axes: AxesSchema.optional(), // baseline character from strategy, kept so a run can resume
   personas: z.array(PersonaSchema).default([]),
   matrix: MatrixSchema.optional(),
   keywords: z.array(z.string()).default([]),
@@ -149,6 +152,8 @@ export type Draft = z.infer<typeof DraftSchema>;
 export type EngineEvent =
   | { type: "step"; step: EngineStep; status: "start" | "done"; title: string; detail?: string; data?: unknown }
   | { type: "brief"; brief: Brief }
+  | { type: "checkpoint"; brief: Brief }
+  | { type: "ping" }
   | { type: "error"; message: string };
 
 export const ENGINE_STEPS = [

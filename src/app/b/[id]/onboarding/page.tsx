@@ -18,12 +18,10 @@ const MOODS = [
 type StepKey = "start" | "name" | "describe" | "mood" | "style" | "audience" | "references" | "values" | "onlyness" | "purpose" | "naming" | "materials";
 const ALL_STEPS: { key: StepKey; label: string }[] = [
   { key: "start", label: "Start" },
-  { key: "name", label: "Name" },
-  { key: "describe", label: "What you do" },
   { key: "mood", label: "Mood" },
-  { key: "style", label: "Style references" },
   { key: "audience", label: "Audience" },
   { key: "references", label: "Kindred brands" },
+  { key: "style", label: "Style references" },
   { key: "values", label: "Values" },
   { key: "onlyness", label: "Onlyness" },
   { key: "purpose", label: "Purpose" },
@@ -47,7 +45,8 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
 
   const steps = ALL_STEPS.filter((s) => s.key !== "naming" || brief?.input.needName);
-  const current = (brief?.draft?.step as StepKey) ?? "start";
+  const saved = brief?.draft?.step as StepKey | undefined;
+  const current: StepKey = saved && ALL_STEPS.some((x) => x.key === saved) ? saved : "start";
   const idx = Math.max(0, steps.findIndex((s) => s.key === current));
 
   const setDraft = useCallback((p: Partial<Draft>) => update((b) => ({ ...b, draft: { ...b.draft!, ...p } })), [update]);
@@ -86,9 +85,8 @@ export default function Onboarding() {
   const isLast = idx === steps.length - 1;
   const canNext = (() => {
     switch (current) {
-      case "start": return brief.input.source === "scratch" || (brief.input.source === "website" ? /\./.test(brief.input.website ?? "") : brief.input.files.length > 0);
-      case "name": return brief.input.needName || !!brief.input.name?.trim();
-      case "describe": return brief.input.describe.trim().length > 10;
+      case "start": return (brief.input.needName || !!brief.input.name?.trim()) && brief.input.describe.trim().length > 10
+        && (brief.input.source === "scratch" || (brief.input.source === "website" ? /\./.test(brief.input.website ?? "") : brief.input.files.length > 0));
       case "audience": return d.chosenAudiences.length > 0;
       case "values": return d.values.length === 3 && d.values.every((v) => v.trim());
       case "onlyness": return d.onlyness.trim().length > 10;
@@ -122,8 +120,6 @@ export default function Onboarding() {
       <div className="mx-auto max-w-[1160px] px-5 sm:px-6 grid lg:grid-cols-[minmax(0,1fr)_300px] gap-12 pt-8 sm:pt-12 pb-40">
         <section key={current} className="rise max-w-[680px]">
           {current === "start" && <StartStep b={brief} setInput={setInput} setDraft={setDraft} />}
-          {current === "name" && <NameStep b={brief} setInput={setInput} />}
-          {current === "describe" && <DescribeStep b={brief} setInput={setInput} />}
           {current === "mood" && <MoodStep b={brief} setInput={setInput} />}
           {current === "style" && <StyleStep b={brief} setInput={setInput} />}
           {current === "audience" && <AudienceStep d={d} setDraft={setDraft} loading={loading} regen={() => load("audiences", true)} />}
@@ -224,10 +220,11 @@ type SetDraft = (p: Partial<Draft>) => void;
 function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; setDraft: SetDraft }) {
   const src = b.input.source;
   const opts = [
-    { k: "scratch", t: "From scratch", d: "An idea, maybe not even a name. We'll build it with you." },
-    { k: "website", t: "From your website", d: "We read your logo, colors, fonts and copy from the site." },
-    { k: "materials", t: "From your materials", d: "Decks, guidelines, logos. We'll tell you what we keep." },
+    { k: "scratch", t: "From scratch", d: "You have an idea, maybe not even a name. Tell us what you do and we'll build the brand with you, step by step." },
+    { k: "website", t: "From website", d: "You already have a site. We read your logo, colors, fonts and copy, then decide with you what stays and what changes." },
+    { k: "materials", t: "From materials", d: "You have decks, guidelines or logos. Drop them in and we'll say what we keep and what we leave." },
   ] as const;
+  const cur = opts.find((o) => o.k === src)!;
   function add(files: File[]) {
     const all = [...b.input.files, ...files.map((f) => ({ name: f.name, size: f.size }))];
     setInput({ files: all });
@@ -235,84 +232,92 @@ function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; se
   }
   return (
     <>
-      <Title sub="Start wherever you are. You can add the rest along the way." lead="Let’s build your brand.">Where do we start?</Title>
-      <div className="grid gap-3">
+      <Title lead="Let’s build your brand.">Where do we start?</Title>
+      <div className="inline-flex w-full sm:w-auto p-1 rounded-pill bg-white shadow-soft">
         {opts.map((o) => (
-          <SelectCard key={o.k} on={src === o.k} onClick={() => setInput({ source: o.k })}>
-            <div className="pr-8">
-              <div className="font-semibold text-[18px]">{o.t}</div>
-              <div className="text-muted text-[15px] mt-1">{o.d}</div>
-            </div>
-            {src === o.k && o.k === "website" && (
-              <div className="mt-5" onClick={(e) => e.stopPropagation()}>
-                <input autoFocus value={b.input.website ?? ""} onChange={(e) => setInput({ website: e.target.value })} placeholder="yourcompany.com" className={cx(field, "text-[18px]")} />
-                <div className="mt-4 flex gap-2 flex-wrap">
-                  <Toggle on={!b.input.keepAssets} onClick={() => setInput({ keepAssets: false })}>Open to a rebrand</Toggle>
-                  <Toggle on={b.input.keepAssets} onClick={() => setInput({ keepAssets: true })}>Keep my logo and colors</Toggle>
-                </div>
-              </div>
-            )}
-            {src === o.k && o.k === "materials" && (
-              <div className="mt-5" onClick={(e) => e.stopPropagation()}>
-                <label className="block rounded-[18px] border border-dashed border-line p-6 text-center cursor-pointer hover:border-ink/30 transition">
-                  <FileUp className="mx-auto text-muted" size={20} />
-                  <div className="mt-2 text-[15px]">Drop files or click to add</div>
-                  <input type="file" multiple className="hidden" onChange={(e) => add(Array.from(e.target.files ?? []))} />
-                </label>
-                {b.draft!.materialsFeedback.length > 0 && (
-                  <div className="mt-3 divide-y divide-line">
-                    {b.draft!.materialsFeedback.map((m) => <div key={m.file} className="py-2.5 flex justify-between gap-4 text-[14px]"><span className="truncate">{m.file}</span><span className="text-muted text-right">{m.take}</span></div>)}
-                  </div>
-                )}
-              </div>
-            )}
-          </SelectCard>
+          <button key={o.k} type="button" onClick={() => setInput({ source: o.k })}
+            className={cx("flex-1 sm:flex-none h-10 px-3 sm:px-5 rounded-pill text-[14px] sm:text-[15px] whitespace-nowrap cursor-pointer transition", src === o.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+            {o.t}
+          </button>
         ))}
       </div>
-    </>
-  );
-}
+      <p key={src} className="rise mt-4 text-[15px] leading-relaxed text-muted max-w-[540px]">{cur.d}</p>
 
-function NameStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
-  return (
-    <>
-      <Title sub="If you don't have one yet, we'll suggest names once we know what you stand for." lead="First things first.">What&apos;s your company called?</Title>
-      <input autoFocus value={b.input.needName ? "" : b.input.name ?? ""} disabled={b.input.needName}
-        onChange={(e) => setInput({ name: e.target.value })} placeholder="Company name" className={cx(field, "text-[28px] disabled:opacity-40")} />
-      <div className="mt-6">
-        <Toggle on={b.input.needName} onClick={() => setInput({ needName: !b.input.needName, name: "" })}>I don&apos;t have a name yet</Toggle>
-      </div>
-    </>
-  );
-}
-
-function DescribeStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
-  return (
-    <>
-      <Title sub="A sentence or two is enough. What you make, for whom, and what changes for them." lead="Tell us plainly.">What do you do?</Title>
-      <textarea autoFocus value={b.input.describe} onChange={(e) => setInput({ describe: e.target.value })} rows={4}
-        placeholder="We bake sourdough for offices in Berlin and deliver it before 9am…" className={cx(field, "text-[20px] resize-none leading-relaxed")} />
-      <div className="mt-12 grid gap-8">
-        {b.input.source !== "website" && <div>
-          <div className="text-[15px] mb-2">Website <span className="text-muted">· optional</span></div>
-          <input value={b.input.website ?? ""} onChange={(e) => setInput({ website: e.target.value })} placeholder="https://" className={cx(field, "text-[17px]")} />
-          {!!b.input.website?.trim() && (
-            <div className="mt-4 flex gap-2 flex-wrap">
+      <div className="mt-10 grid gap-7">
+        {src === "website" && (
+          <Field label="Website">
+            <input autoFocus value={b.input.website ?? ""} onChange={(e) => setInput({ website: e.target.value })} placeholder="yourcompany.com" className={cx(field, "text-[17px]")} />
+            <div className="mt-3 flex gap-2 flex-wrap">
               <Toggle on={!b.input.keepAssets} onClick={() => setInput({ keepAssets: false })}>Open to a rebrand</Toggle>
               <Toggle on={b.input.keepAssets} onClick={() => setInput({ keepAssets: true })}>Keep my logo and colors</Toggle>
             </div>
-          )}
-        </div>}
-        <div>
-          <div className="text-[15px] mb-3">You are</div>
+          </Field>
+        )}
+        {src === "materials" && (
+          <Field label="Your materials">
+            <label className="block rounded-[20px] bg-white shadow-soft border border-dashed border-line p-6 text-center cursor-pointer hover:border-ink/30 transition">
+              <FileUp className="mx-auto text-muted" size={20} />
+              <div className="mt-2 text-[15px]">Drop files or click to add</div>
+              <div className="text-[13px] text-muted">Decks, PDFs, logos, images</div>
+              <input type="file" multiple className="hidden" onChange={(e) => add(Array.from(e.target.files ?? []))} />
+            </label>
+            {b.draft!.materialsFeedback.length > 0 && (
+              <div className="mt-3 divide-y divide-line">
+                {b.draft!.materialsFeedback.map((m) => <div key={m.file} className="py-2.5 flex justify-between gap-4 text-[14px]"><span className="truncate">{m.file}</span><span className="text-muted text-right">{m.take}</span></div>)}
+              </div>
+            )}
+          </Field>
+        )}
+        <Field label="Company name">
+          <input value={b.input.needName ? "" : b.input.name ?? ""} disabled={b.input.needName}
+            onChange={(e) => setInput({ name: e.target.value })} placeholder={b.input.needName ? "We'll suggest names later" : "Company name"} className={cx(field, "text-[17px] disabled:opacity-50")} />
+          <div className="mt-3"><Toggle on={b.input.needName} onClick={() => setInput({ needName: !b.input.needName, name: "" })}>I don&apos;t have a name yet</Toggle></div>
+        </Field>
+        <Field label="What do you do?" hint="A sentence or two: what you make, for whom, what changes for them.">
+          <textarea value={b.input.describe} onChange={(e) => setInput({ describe: e.target.value })} rows={3}
+            placeholder="We bake sourdough for offices in Berlin and deliver it before 9am…" className={cx(field, "text-[17px] resize-none leading-relaxed")} />
+        </Field>
+        {src !== "website" && (
+          <Field label="Website" hint="Optional">
+            <input value={b.input.website ?? ""} onChange={(e) => setInput({ website: e.target.value })} placeholder="yourcompany.com" className={cx(field, "text-[17px]")} />
+          </Field>
+        )}
+        <Field label="You are">
           <div className="flex gap-2 flex-wrap">
             {([["founder", "Founder"], ["designer", "Designer"], ["marketer", "Product or marketing"]] as const).map(([k, l]) => (
               <Toggle key={k} on={b.input.role === k} onClick={() => setInput({ role: k })}>{l}</Toggle>
             ))}
           </div>
-        </div>
+        </Field>
       </div>
     </>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div>
+      <div className="mb-2 text-[15px]">{label}{hint && <span className="text-muted"> · {hint}</span>}</div>
+      {children}
+    </div>
+  );
+}
+
+function domainOf(u?: string) {
+  if (!u) return "";
+  return u.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].trim();
+}
+
+function BrandLogo({ r }: { r: Reference }) {
+  const [failed, setFailed] = useState(false);
+  const dom = domainOf(r.website);
+  if (!dom || failed) return <span className="size-11 rounded-[14px] grid place-items-center text-[15px] font-semibold text-white shrink-0" style={{ background: r.hue }}>{r.name[0]}</span>;
+  return (
+    <span className="size-11 rounded-[14px] bg-white ring-1 ring-black/5 grid place-items-center overflow-hidden shrink-0">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`https://www.google.com/s2/favicons?domain=${dom}&sz=128`} alt={`${r.name} logo`} width={28} height={28} className="size-7 object-contain" onError={() => setFailed(true)}
+        onLoad={(e) => { if (e.currentTarget.naturalWidth <= 16) setFailed(true); }} />
+    </span>
   );
 }
 
@@ -452,10 +457,16 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
           {d.references.map((r) => (
             <SelectCard key={r.name} on={chosen(r)} onClick={() => toggle(r)}>
               <div className="flex items-center gap-3 pr-8">
-                <span className="size-9 rounded-full grid place-items-center text-[14px] font-semibold text-white shrink-0" style={{ background: r.hue }}>{r.name[0]}</span>
+                <BrandLogo r={r} />
                 <div className="min-w-0"><div className="font-semibold truncate">{r.name}</div><div className="text-[13px] text-muted truncate">{r.category}</div></div>
               </div>
               <div className="mt-4 text-[15px] leading-snug">{r.take}</div>
+              {(r.website || r.instagram) && (
+                <div className="mt-4 flex gap-3 text-[13px]" onClick={(e) => e.stopPropagation()}>
+                  {r.website && <a href={`https://${domainOf(r.website)}`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink underline underline-offset-4 decoration-line">{domainOf(r.website)} ↗</a>}
+                  {r.instagram && <a href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink underline underline-offset-4 decoration-line">Instagram ↗</a>}
+                </div>
+              )}
             </SelectCard>
           ))}
         </div>

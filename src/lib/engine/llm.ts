@@ -150,7 +150,7 @@ const MarksSchema = z.object({
 /** Brand marks drafted as SVG by Claude (Arrow 2 / Recraft plug in here later). One mark per narrative. */
 export async function marks(b: Brief, ns: Narrative[]) {
   const { object } = await generateObject({
-    model: NARRATIVE_MODEL,
+    model: MODEL,
     schema: MarksSchema,
     system: "You are a senior identity designer who draws logo marks directly in SVG. Marks are simple, bold, geometric or organic as the narrative asks, readable at 24px, built from 1-4 shapes. No text, no letters unless a monogram is the idea, no gradients, no filters.",
     prompt: `Company: ${b.name}. ${b.input.describe}

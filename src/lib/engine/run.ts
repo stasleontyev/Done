@@ -16,6 +16,14 @@ export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
   const b: Brief = { ...brief, status: "generating" };
   const live = llm.hasLLM();
 
+  // Resume: a previous run that broke off (e.g. mobile Safari dropped the stream) left a checkpoint.
+  const resumed = !!(b.matrix && b.keywords.length && b.personas.length && b.axes);
+  if (resumed) {
+    yield done("research", { detail: b.research });
+    yield done("personas", { data: b.personas });
+    yield done("matrix", { data: b.matrix });
+    yield done("mindmap", { data: b.keywords });
+  } else {
   yield start("research");
   b.research = live ? await llm.research(b).catch(() => mockResearch(b.input)) : (await sleep(900), mockResearch(b.input));
   yield done("research", { detail: b.research });
@@ -42,17 +50,21 @@ export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
   yield start("mindmap");
   if (!live) await sleep(600);
   b.keywords = s?.keywords ?? MOCK_KEYWORDS;
+  b.axes = s?.axes ?? { modern: 0, playful: 0, organic: 0, minimal: 0, emotional: 0, practical: 0 };
   yield done("mindmap", { data: b.keywords });
+  yield { type: "checkpoint", brief: { ...b } };
+  }
 
   yield start("narratives");
-  b.narratives = live && s
-    ? await llm.narratives(b, s.axes).catch((e) => (console.error("narratives", e), mockNarratives(b.name)))
+  b.narratives = live
+    ? await llm.narratives(b, b.axes!).catch((e) => (console.error("narratives", e), mockNarratives(b.name)))
     : (await sleep(1200), mockNarratives(b.name));
   yield done("narratives", { data: b.narratives.map((n) => n.title) });
+  b.rules = mockRules(b.narratives[0]);
+  yield { type: "checkpoint", brief: { ...b, status: "narratives" } };
 
   yield start("visuals");
   if (live) b.narratives = await llm.marks(b, b.narratives).catch((e) => (console.error("marks", e), b.narratives));
-  b.rules = mockRules(b.narratives[0]);
   if (!live) await sleep(600);
   yield done("visuals");
 
