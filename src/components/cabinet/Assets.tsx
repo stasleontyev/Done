@@ -1,5 +1,8 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { RefreshCw } from "lucide-react";
+import { REGENERABLE, defaultPrompt, describeAsset, type Regenerable } from "@/lib/assetText";
+import type { AssetPatch } from "@/lib/engine/assets";
 import { cx } from "@/components/ui";
 import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import type { Brief, Narrative } from "@/lib/brief";
@@ -10,7 +13,7 @@ export const ASSET_SECTIONS = [
 ] as const;
 export type AssetSection = (typeof ASSET_SECTIONS)[number];
 
-const SOON: AssetSection[] = ["Imagery", "Icons", "Motion", "Sound & Voice"];
+const SOON: AssetSection[] = ["Icons", "Motion", "Sound & Voice"];
 
 type Item = { key: string; render: () => ReactNode };
 type Spec = { sub: string; exports?: ExportKind[]; items: Item[] };
@@ -163,14 +166,44 @@ function spec(section: AssetSection, b: Brief, n: Narrative): Spec {
         { key: "Mindmap", render: () => <Block title="Mindmap"><div className="flex flex-wrap gap-2">{b.keywords.map((k) => <span key={k} className="px-4 h-9 leading-9 rounded-pill bg-surface text-[15px]">{k}</span>)}</div><p className="mt-5 text-muted">→ {n.title}: {n.why}</p></Block> },
         { key: "Personas", render: () => <Block title="Personas"><div className="grid sm:grid-cols-2 gap-3">{b.personas.map((p) => <div key={p.name} className="rounded-[18px] bg-surface p-4 text-[15px]"><b>{p.name}</b><div className="text-muted">{p.who}</div>{p.quote && <div className="italic mt-2">“{p.quote}”</div>}</div>)}</div></Block> },
       ] };
+    case "Imagery":
+      return { sub: "The photographic mood. The reference for every photo and generated image.", items: [
+        { key: "Mood photo", render: () => (
+          <Block title="Mood photo">
+            {n.photo && (n.photo.startsWith("https://") || n.photo.startsWith("data:image/"))
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={n.photo} alt="Brand mood" className="w-full max-w-[560px] aspect-square object-cover rounded-[20px]" />
+              : <div className="max-w-[560px] aspect-square rounded-[20px] grid place-items-center text-white/90 text-[14px]" style={{ background: `linear-gradient(200deg, ${c.surface}, ${c.accent} 70%, ${c.text})` }}>Not generated yet. Press Regenerate.</div>}
+          </Block>
+        ) },
+        { key: "Direction", render: () => <Block title="Direction"><p className="text-[19px] leading-snug">{n.howWeLook}</p><p className="mt-3 text-muted">Feeling: {n.emotion}</p></Block> },
+      ] };
     default:
       return { sub: "", items: [] };
   }
 }
 
-export function Assets({ b, n, section }: { b: Brief; n: Narrative; section: AssetSection }) {
+type Mode = "asset" | "about" | "prompt";
+
+export function Assets({ b, n, section, onPatch, onPrompt }: { b: Brief; n: Narrative; section: AssetSection; onPatch?: (p: AssetPatch) => void; onPrompt?: (section: string, text: string) => void }) {
   const s = spec(section, b, n);
   const [focus, setFocus] = useState("All");
+  const [mode, setMode] = useState<Mode>("asset");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const canRegen = (REGENERABLE as readonly string[]).includes(section);
+  const prompt = b.prompts?.[section] ?? defaultPrompt(section, b, n);
+  async function regen() {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/asset", { method: "POST", body: JSON.stringify({ brief: b, narrativeId: n.id, section: section as Regenerable, prompt }) });
+      const j = (await r.json()) as AssetPatch & { error?: string };
+      if (!r.ok || j.error) throw new Error(j.error ?? "failed");
+      if (!j.narrative && !j.matrix && !j.rules) setErr("Regeneration needs the live engine. It works on the deployed app.");
+      else { onPatch?.(j); setMode("asset"); }
+    } catch (e) { setErr(`Couldn't regenerate: ${e instanceof Error ? e.message : e}`); }
+    setBusy(false);
+  }
   const keys = ["All", ...s.items.map((i) => i.key)];
   const shown = focus === "All" ? s.items : s.items.filter((i) => i.key === focus);
   if (SOON.includes(section)) {
@@ -184,8 +217,49 @@ export function Assets({ b, n, section }: { b: Brief; n: Narrative; section: Ass
   return (
     <div key={section}>
       <H sub={s.sub} right={s.exports && <ExportButtons b={b} kinds={s.exports} />}>{section}</H>
-      <div className="mb-6"><Chips items={keys} value={keys.includes(focus) ? focus : "All"} onChange={setFocus} /></div>
-      <div className="space-y-4">{shown.map((i) => <div key={i.key} className="rise">{i.render()}</div>)}</div>
+      <div className="mb-6 flex flex-wrap items-center gap-3 justify-between">
+        <div className="inline-flex p-1 rounded-pill bg-white shadow-soft">
+          {([["asset", "Asset"], ["about", "Description"], ["prompt", "Prompt"]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setMode(k)} className={cx("h-9 px-4 rounded-pill text-[14px] cursor-pointer transition", mode === k ? "bg-ink text-white" : "text-muted hover:text-ink")}>{l}</button>
+          ))}
+        </div>
+        {canRegen && (
+          <button onClick={regen} disabled={busy} className="h-10 px-4 rounded-pill bg-white shadow-soft text-[14px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {busy ? "Regenerating…" : "Regenerate"}
+          </button>
+        )}
+      </div>
+      {err && <p className="mb-4 text-[14px] text-muted">{err}</p>}
+      {mode === "asset" && (
+        <>
+          <div className="mb-6"><Chips items={keys} value={keys.includes(focus) ? focus : "All"} onChange={setFocus} /></div>
+          <div className="space-y-4">{shown.map((i) => <div key={i.key} className="rise">{i.render()}</div>)}</div>
+        </>
+      )}
+      {mode === "about" && (
+        <section className="rise rounded-[28px] bg-white shadow-soft p-7">
+          <div className="text-[13px] text-muted mb-3">What this is and why it looks like this</div>
+          <p className="text-[19px] leading-relaxed max-w-[720px]">{describeAsset(section, b, n)}</p>
+        </section>
+      )}
+      {mode === "prompt" && (
+        <section className="rise rounded-[28px] bg-white shadow-soft p-7">
+          {canRegen ? (
+            <>
+              <div className="flex items-baseline justify-between gap-3 mb-3">
+                <span className="text-[13px] text-muted">The instruction we send to the model. Edit it, then regenerate.</span>
+                {b.prompts?.[section] && <button onClick={() => onPrompt?.(section, "")} className="text-[13px] text-muted underline underline-offset-4 cursor-pointer">Reset</button>}
+              </div>
+              <textarea value={prompt} onChange={(e) => onPrompt?.(section, e.target.value)} rows={7}
+                className="w-full rounded-[18px] bg-canvas ring-1 ring-black/5 p-4 text-[15px] leading-relaxed outline-none focus:ring-ink/30 resize-y font-mono" />
+              <p className="mt-3 text-[13px] text-muted">We also pass your strategy (matrix, direction, values), so the prompt can stay short.</p>
+              <button onClick={regen} disabled={busy} className="mt-5 h-11 px-6 rounded-pill bg-ink text-white text-[15px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+                <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> {busy ? "Regenerating…" : "Regenerate with this prompt"}
+              </button>
+            </>
+          ) : <p className="text-[16px] text-muted">This asset has no prompt of its own. It is built from {section === "Components" ? "Color and Typography" : "your approved strategy"}; regenerate those instead.</p>}
+        </section>
+      )}
     </div>
   );
 }

@@ -64,6 +64,9 @@ export default function Narratives() {
 
       <div className="mx-auto max-w-[1240px] px-5 sm:px-6 pt-6 sm:pt-10 pb-36">
         <div className="text-[13px] text-muted">Three directions for {brief.name}, from your approved strategy</div>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted max-w-[640px]">
+          These are directions, not the finished brand: a first look at the idea, voice and visual world. Choose the one that feels right and you get the full set of assets in your guidebook: logo files, colour and type tokens, voice rules, components and imagery, each one editable and regenerable.
+        </p>
         {/* Same switcher as the first onboarding screen */}
         <div className="mt-4 inline-flex max-w-full p-1 rounded-pill bg-white shadow-soft overflow-x-auto">
           {brief.narratives.map((x, i) => (

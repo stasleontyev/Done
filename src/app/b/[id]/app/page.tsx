@@ -26,7 +26,7 @@ type Tab = (typeof NAV)[number]["key"] | "settings";
 
 export default function Cabinet() {
   const { id } = useParams<{ id: string }>();
-  const { brief } = useBrief(id);
+  const { brief, update } = useBrief(id);
   const [tab, setTab] = useState<Tab>("overview");
   const [section, setSection] = useState<AssetSection>("Overview");
   if (brief === undefined) return null;
@@ -83,7 +83,9 @@ export default function Cabinet() {
           </div>
         )}
         {tab === "overview" && <Overview b={brief} n={n} />}
-        {tab === "assets" && <Assets b={brief} n={n} section={section} />}
+        {tab === "assets" && <Assets b={brief} n={n} section={section}
+          onPatch={(p) => update((x) => ({ ...x, ...(p.rules ? { rules: p.rules } : {}), ...(p.matrix && x.matrix ? { matrix: { ...x.matrix, ...p.matrix } } : {}), narratives: x.narratives.map((y) => (y.id === n.id && p.narrative ? { ...y, ...p.narrative } : y)) }))}
+          onPrompt={(sec, text) => update((x) => { const pr = { ...(x.prompts ?? {}) }; if (text) pr[sec] = text; else delete pr[sec]; return { ...x, prompts: pr }; })} />}
         {tab === "manager" && <Manager b={brief} />}
         {tab === "tools" && <Tools b={brief} n={n} />}
         {tab === "integrations" && <Integrations b={brief} />}

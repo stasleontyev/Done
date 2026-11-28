@@ -136,7 +136,8 @@ export const BriefSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
   status: z.enum(["draft", "generating", "review", "narratives", "active"]),
-  approved: z.boolean().optional(), // the user approved the strategy overview; directions may be generated
+  approved: z.boolean().optional(),
+  prompts: z.record(z.string(), z.string()).optional(), // per-asset prompts the user can read and edit // the user approved the strategy overview; directions may be generated
   positioning: z.string().optional(),
   input: InputSchema,
   name: z.string(),

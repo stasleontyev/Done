@@ -38,6 +38,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     });
     return json({ refs });
   }
+  if (url === "/api/asset") { await new Promise((r) => setTimeout(r, 800)); return json({}); }
   if (url === "/api/portrait") return json({ url: null });
   if (url === "/api/visual") { await new Promise((r) => setTimeout(r, 1200)); return json({ url: null }); }
   if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
