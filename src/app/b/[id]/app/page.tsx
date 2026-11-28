@@ -6,6 +6,7 @@ import { Button, Card, GoogleFonts, Label, PlaceholderMark, Wordmark, cx } from 
 import { AxesBars, paletteOf } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
 import { toBrandMd } from "@/lib/brandmd";
+import { toCSS, toDTCG } from "@/lib/tokens";
 import type { Brief, Narrative } from "@/lib/brief";
 import type { CheckResult } from "@/lib/check";
 
@@ -229,7 +230,8 @@ function Integrations({ b }: { b: Brief }) {
       <H sub="Give your brand to every agent and tool.">Integrations</H>
       <Card>
         <Label>MCP server</Label>
-        <code className="block rounded-[20px] bg-white p-4 text-[14px] break-all">{`https://<your-deploy>/api/mcp/${b.id}`}</code>
+        <code className="block rounded-[20px] bg-white p-4 text-[14px] break-all">{`${typeof window !== "undefined" ? window.location.origin : ""}/api/mcp/${b.id}`}</code>
+        <pre className="mt-3 rounded-[20px] bg-white p-4 text-[13px] overflow-x-auto">{`claude mcp add --transport http ${b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")} ${typeof window !== "undefined" ? window.location.origin : ""}/api/mcp/${b.id}`}</pre>
         <p className="mt-3 text-muted text-[14px]">Tools: get_brand_context, get_guidelines, get_tokens, get_assets, check_asset.</p>
       </Card>
       <Card className="mt-4">
@@ -237,8 +239,8 @@ function Integrations({ b }: { b: Brief }) {
         <div className="flex flex-wrap gap-2">
           <Button variant="soft" onClick={() => download("brand.md", toBrandMd(b))}><Download size={16} /> brand.md</Button>
           <Button variant="soft" disabled>SKILL.md</Button>
-          <Button variant="soft" disabled>DTCG tokens</Button>
-          <Button variant="soft" disabled>CSS theme</Button>
+          <Button variant="soft" onClick={() => download("tokens.json", JSON.stringify(toDTCG(b), null, 2))}><Download size={16} /> DTCG tokens</Button>
+          <Button variant="soft" onClick={() => download("brand.css", toCSS(b))}><Download size={16} /> CSS theme</Button>
         </div>
       </Card>
     </>

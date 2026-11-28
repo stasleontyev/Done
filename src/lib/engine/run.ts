@@ -1,50 +1,63 @@
 import { ENGINE_STEPS, type Brief, type EngineEvent, type EngineStep } from "../brief";
 import { MOCK_KEYWORDS, mockMatrix, mockNarratives, mockPersonas, mockResearch, mockRules } from "../mock";
+import * as llm from "./llm";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const title = (k: EngineStep) => ENGINE_STEPS.find((s) => s.key === k)!.title;
+const start = (step: EngineStep): EngineEvent => ({ type: "step", step, status: "start", title: title(step) });
+const done = (step: EngineStep, extra: { detail?: string; data?: unknown } = {}): EngineEvent => ({ type: "step", step, status: "done", title: title(step), ...extra });
 
 /**
  * Engine pipeline. Each step writes into the brief and emits events for the feed.
- * Stubs now; each step is swapped for a real generator one by one.
+ * Uses Claude via AI Gateway when a key is present; otherwise (or on error) falls back to stubs,
+ * so the path never breaks during a demo.
  */
 export async function* runEngine(brief: Brief): AsyncGenerator<EngineEvent> {
   const b: Brief = { ...brief, status: "generating" };
+  const live = llm.hasLLM();
 
-  yield { type: "step", step: "research", status: "start", title: title("research") };
-  await sleep(900);
-  b.research = mockResearch(b.input);
-  yield { type: "step", step: "research", status: "done", title: title("research"), detail: b.research };
+  yield start("research");
+  b.research = live ? await llm.research(b).catch(() => mockResearch(b.input)) : (await sleep(900), mockResearch(b.input));
+  yield done("research", { detail: b.research });
 
-  yield { type: "step", step: "personas", status: "start", title: title("personas") };
-  await sleep(900);
-  b.personas = mockPersonas();
-  yield { type: "step", step: "personas", status: "done", title: title("personas"), data: b.personas };
+  yield start("personas");
+  const s = live ? await llm.strategy(b).catch((e) => (console.error("strategy", e), null)) : (await sleep(900), null);
+  b.personas = s?.personas ?? mockPersonas();
+  yield done("personas", { data: b.personas });
 
-  yield { type: "step", step: "matrix", status: "start", title: title("matrix") };
-  await sleep(900);
-  b.matrix = mockMatrix();
-  yield { type: "step", step: "matrix", status: "done", title: title("matrix"), data: b.matrix };
+  yield start("matrix");
+  if (!live) await sleep(700);
+  b.matrix = s?.matrix ?? mockMatrix();
+  if (b.input.needName && s?.nameIdeas.length) b.name = s.nameIdeas[0];
+  yield done("matrix", { data: b.matrix });
 
-  yield { type: "step", step: "positioning", status: "start", title: title("positioning") };
-  await sleep(700);
-  yield { type: "step", step: "positioning", status: "done", title: title("positioning"), detail: "Modern · Playful · Minimal, with a functional core." };
+  yield start("positioning");
+  if (!live) await sleep(600);
+  yield done("positioning", { detail: s?.positioningNote ?? "Modern · Playful · Minimal, with a functional core." });
 
-  yield { type: "step", step: "mindmap", status: "start", title: title("mindmap") };
-  await sleep(700);
-  b.keywords = MOCK_KEYWORDS;
-  yield { type: "step", step: "mindmap", status: "done", title: title("mindmap"), data: b.keywords };
+  yield start("mindmap");
+  if (!live) await sleep(600);
+  b.keywords = s?.keywords ?? MOCK_KEYWORDS;
+  yield done("mindmap", { data: b.keywords });
 
-  yield { type: "step", step: "narratives", status: "start", title: title("narratives") };
-  await sleep(1200);
-  b.narratives = mockNarratives(b.name);
-  yield { type: "step", step: "narratives", status: "done", title: title("narratives"), data: b.narratives.map((n) => n.title) };
+  yield start("narratives");
+  b.narratives = live && s
+    ? await llm.narratives(b, s.axes).catch((e) => (console.error("narratives", e), mockNarratives(b.name)))
+    : (await sleep(1200), mockNarratives(b.name));
+  yield done("narratives", { data: b.narratives.map((n) => n.title) });
 
-  yield { type: "step", step: "visuals", status: "start", title: title("visuals") };
-  await sleep(800);
+  yield start("visuals");
   b.rules = mockRules(b.narratives[0]);
-  yield { type: "step", step: "visuals", status: "done", title: title("visuals") };
+  if (!live) await sleep(600);
+  yield done("visuals");
 
   b.status = "narratives";
   yield { type: "brief", brief: b };
+}
+
+/** Rules for the chosen narrative (called when the user picks one). */
+export async function rulesFor(b: Brief, nid: string) {
+  const n = b.narratives.find((x) => x.id === nid) ?? b.narratives[0];
+  if (!llm.hasLLM()) return mockRules(n);
+  return llm.rules(b, n).catch(() => mockRules(n));
 }

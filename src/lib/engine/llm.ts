@@ -1,0 +1,121 @@
+import { generateObject } from "ai";
+import { z } from "zod";
+import { AxesSchema, MatrixSchema, NarrativeSchema, PersonaSchema, RuleSchema, type Brief, type Narrative } from "../brief";
+
+export const hasLLM = () => !!process.env.AI_GATEWAY_API_KEY || !!process.env.VERCEL_OIDC_TOKEN;
+
+const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
+const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.5";
+
+/** Curated OFL fonts available on Google Fonts, tagged loosely by character. */
+export const FONT_CATALOG = [
+  "Inter", "Geist", "Manrope", "DM Sans", "Plus Jakarta Sans", "Space Grotesk", "Sora", "Outfit", "Urbanist", "Figtree",
+  "IBM Plex Sans", "IBM Plex Mono", "JetBrains Mono", "Space Mono", "Unbounded", "Syne", "Bricolage Grotesque", "Archivo",
+  "Archivo Black", "Anton", "Bebas Neue", "Oswald", "Fraunces", "Playfair Display", "DM Serif Display", "Instrument Serif",
+  "Libre Caslon Text", "Cormorant Garamond", "EB Garamond", "Newsreader", "Lora", "Young Serif", "Rubik", "Nunito",
+  "Quicksand", "Baloo 2", "Lexend", "Familjen Grotesk", "Schibsted Grotesk", "Hanken Grotesk",
+];
+
+const METHOD = `You are the strategy engine of Done, a brand platform. You work by the method of a senior brand strategist:
+personas → benchmarking → Marty Neumeier's Brand Commitment Matrix → character maps → mindmap of keywords and metaphors → brand narratives.
+The matrix has two columns. Customer (left): Identity (who they are), Aims (what they want), Mores (what they believe).
+Brand (right): Purpose (why we exist, pairs with Identity), Onlyness (what makes us the only, pairs with Aims), Values (what we stand for, pairs with Mores).
+Character axes run from -2 (left pole) to +2 (right pole): modern(Modern↔Classic), playful(Playful↔Serious), organic(Organic↔Geometric), minimal(Minimal↔Loud), emotional(Emotional↔Functional), practical(Practical↔Luxurious).
+Write in plain, specific English. No marketing clichés (revolutionary, game-changing, unleash, synergy, cutting-edge). Be concrete about this company, never generic.`;
+
+function inputBlock(b: Brief) {
+  const i = b.input;
+  return [
+    `Company name: ${i.needName ? "(no name yet)" : b.name}`,
+    `What they do: ${i.describe || "(not given)"}`,
+    i.website && `Website: ${i.website}`,
+    i.moods.length && `Mood they want: ${i.moods.join(", ")}`,
+    i.brandsYouLove.length && `Brands they love: ${i.brandsYouLove.join(", ")}`,
+    i.competitors && `Competitors: ${i.competitors}`,
+    i.files.length && `Files provided: ${i.files.map((f) => f.name).join(", ")}`,
+    `User role: ${i.role}`,
+    b.research && `Research notes:\n${b.research}`,
+  ].filter(Boolean).join("\n");
+}
+
+export async function research(b: Brief): Promise<string> {
+  const q = [b.input.describe, b.input.website].filter(Boolean).join(" ");
+  let sources = "";
+  if (process.env.TAVILY_API_KEY && q) {
+    try {
+      const r = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
+        body: JSON.stringify({ query: `${q} market competitors customers`, max_results: 6, search_depth: "basic" }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const j = (await r.json()) as { results?: { title: string; url: string; content: string }[] };
+      sources = (j.results ?? []).map((x) => `- ${x.title} (${x.url}): ${x.content.slice(0, 400)}`).join("\n");
+    } catch { /* research is best-effort */ }
+  }
+  const { object } = await generateObject({
+    model: MODEL,
+    schema: z.object({ summary: z.string().describe("4-6 sentences: market, who buys, how competitors talk, the gap") }),
+    system: METHOD,
+    prompt: `${inputBlock(b)}\n\n${sources ? `Web sources:\n${sources}` : "No web sources, reason from what is given."}\n\nWrite the market scan.`,
+  });
+  return object.summary;
+}
+
+const StrategySchema = z.object({
+  personas: z.array(PersonaSchema).min(3).max(4),
+  matrix: MatrixSchema.extend({ values: z.array(z.string()).length(3) }),
+  axes: AxesSchema,
+  positioningNote: z.string().describe("One sentence: where the brand sits on the character maps vs the category"),
+  keywords: z.array(z.string()).min(6).max(10).describe("Mindmap seeds from Values, Onlyness and Purpose: concrete words and images, not abstractions"),
+  nameIdeas: z.array(z.string()).max(5).describe("Only if the company has no name; otherwise empty"),
+});
+export type Strategy = z.infer<typeof StrategySchema>;
+
+export async function strategy(b: Brief): Promise<Strategy> {
+  const { object } = await generateObject({
+    model: MODEL,
+    schema: StrategySchema,
+    system: METHOD,
+    prompt: `${inputBlock(b)}\n\nBuild the strategy: 3 personas (with a real-sounding quote each), the full commitment matrix, the brand's position on the 6 axes, and mindmap keywords.`,
+  });
+  return object;
+}
+
+const NarrativesSchema = z.object({ narratives: z.array(NarrativeSchema.omit({ id: true })).length(3) });
+
+export async function narratives(b: Brief, axes: Strategy["axes"]): Promise<Narrative[]> {
+  const { object } = await generateObject({
+    model: NARRATIVE_MODEL,
+    schema: NarrativesSchema,
+    system: METHOD,
+    prompt: `${inputBlock(b)}
+
+Matrix: ${JSON.stringify(b.matrix)}
+Personas: ${b.personas.map((p) => `${p.name}: ${p.pain}`).join("; ")}
+Keywords: ${b.keywords.join(", ")}
+Baseline axes: ${JSON.stringify(axes)}
+
+Write 3 brand narratives that grow from the same matrix but are clearly different from each other (move at least two axes by 1.5+ between them).
+Each: a metaphor title (1-2 words), tagline (max 6 words), Big Idea (one sentence naming the company), a short story (3 sentences), emotion, 5 values,
+how we speak / look / act (one sentence each, specific enough to check content against), axes, a 4-color palette with roles exactly: accent, background, surface, text
+(hex, readable text on background), and fonts picked ONLY from: ${FONT_CATALOG.join(", ")}.
+"why" = one sentence linking the narrative to a named matrix cell.`,
+  });
+  return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}` }));
+}
+
+const RulesSchema = z.object({ rules: z.array(RuleSchema).min(6).max(12) });
+
+export async function rules(b: Brief, n: Narrative) {
+  const { object } = await generateObject({
+    model: MODEL,
+    schema: RulesSchema,
+    system: METHOD,
+    prompt: `Brand ${b.name}. Matrix: ${JSON.stringify(b.matrix)}. Narrative: ${JSON.stringify(n)}.
+Write machine-checkable brand rules for the guidebook. Sections: "Voice & Tone", "Color", "Typography", "Logo", "Imagery".
+Use kind "exact" for things code can check (palette, banned words, fonts) and "judgment" for tone and style. Each rule links to the matrix cell it protects.
+For text rules give a short ok and not-ok example. Include one rule with id "voice-banned" listing banned words, and one with id "color-palette".`,
+  });
+  return object.rules;
+}

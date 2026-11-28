@@ -6,18 +6,25 @@ import { Button, Wordmark } from "@/components/ui";
 import { AxesBars, NarrativeVisual } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
 import { mockRules } from "@/lib/mock";
+import type { Brief } from "@/lib/brief";
 
 export default function Narratives() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { brief, update } = useBrief(id);
   const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
   if (brief === undefined) return null;
   if (!brief) return <p className="p-10">Brand not found.</p>;
 
-  function choose(nid: string) {
-    update((b) => ({ ...b, selectedNarrativeId: nid, rules: mockRules(b.narratives.find((n) => n.id === nid)!) }));
+  async function choose(nid: string) {
+    if (!brief) return;
+    setBusy(nid);
+    const r = await fetch("/api/rules", { method: "POST", body: JSON.stringify({ brief, narrativeId: nid }) })
+      .then((x) => x.json() as Promise<{ rules: Brief["rules"] }>)
+      .catch(() => ({ rules: mockRules(brief.narratives.find((n) => n.id === nid)!) }));
+    update((b) => ({ ...b, selectedNarrativeId: nid, status: "active", rules: r.rules }));
     router.push(`/b/${id}/paywall`);
   }
 
@@ -50,7 +57,7 @@ export default function Narratives() {
                   </div>
                 )}
                 <div className="mt-auto pt-8 flex gap-2">
-                  <Button className="flex-1" onClick={() => choose(n.id)}>Choose</Button>
+                  <Button className="flex-1" disabled={!!busy} onClick={() => choose(n.id)}>{busy === n.id ? "Writing your rules…" : "Choose"}</Button>
                   <Button variant="ghost" onClick={() => setOpen(open === n.id ? null : n.id)}>{open === n.id ? "Less" : "More"}</Button>
                   <Button variant="ghost" title="Regenerate this one" aria-label="Regenerate"><RefreshCw size={16} /></Button>
                 </div>

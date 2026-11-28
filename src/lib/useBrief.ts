@@ -1,12 +1,15 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { Brief } from "./brief";
-import { loadBrief, saveBrief } from "./store";
+import { fetchBrief, loadBrief, saveBrief } from "./store";
 
 export function useBrief(id: string) {
   const [brief, setBrief] = useState<Brief | null | undefined>(undefined);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setBrief(loadBrief(id)), [id]);
+  useEffect(() => {
+    const local = loadBrief(id);
+    if (local) queueMicrotask(() => setBrief(local));
+    else fetchBrief(id).then(setBrief).catch(() => setBrief(null)); // open by link on another device
+  }, [id]);
   const update = useCallback((fn: (b: Brief) => Brief) => {
     setBrief((b) => {
       if (!b) return b;
