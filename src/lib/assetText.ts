@@ -11,15 +11,15 @@ export function describeAsset(section: string, b: Brief, n: Narrative): string {
   const m = b.matrix;
   const pal = n.palette.map((p) => `${p.name} (${p.role})`).join(", ");
   switch (section) {
-    case "Overview": return `The one-page summary of ${b.name}. It comes from the direction "${n.title}" you chose: ${t(n.bigIdea)} Everything else in this guidebook unfolds from here.`;
+    case "Overview": return `The one-page summary of ${b.name}. It comes from the direction "${n.title}" you chose: ${t(n.bigIdea)}. Everything else in this guidebook unfolds from here.`;
     case "Purpose": return `The right column of your commitment matrix. Purpose answers who your customers are (${m?.identity ?? "your audience"}), Onlyness answers what they want, Values answer what they believe. Every rule in the guidebook points back to one of these cells.`;
-    case "Voice & Tone": return `How ${b.name} sounds: ${t(n.howWeSpeak)} The do and don't pairs and the banned words are checked by the brand manager on every text an agent or a person writes.`;
+    case "Voice & Tone": return `How ${b.name} sounds: ${t(n.howWeSpeak)}. The do and don't pairs and the banned words are checked by the brand manager on every text an agent or a person writes.`;
     case "Logo": return `${n.markIdea ?? "The mark of the direction."} Drawn as a simple vector that reads at 24 px, in the accent or text colour of the palette. Variants and misuse rules keep it consistent across tools.`;
     case "Color": return `Four colours with fixed roles: ${pal}. Roles matter more than hex values: accent is for one action per screen, background and surface carry the calm, text keeps contrast at AA or better.`;
     case "Typography": return `${n.fonts.display} speaks, ${n.fonts.text} reads. The pair is picked from open-licence fonts to match the direction's character (${n.emotion}). The scale gives every tool the same five sizes.`;
     case "Components": return `UI building blocks rendered from your colour and type tokens, in light and dark. They change automatically when you regenerate Color or Typography.`;
     case "Positioning": return `Where ${b.name} sits on six character axes, which brands it stands next to and the words it builds from. It comes from your approved strategy; edit it there.`;
-    case "Imagery": return `The photographic mood of ${b.name}: ${t(n.howWeLook)} Feeling: ${n.emotion}. Use it as the reference for every photo and generated image.`;
+    case "Imagery": return `The photographic mood of ${b.name}: ${t(n.howWeLook)}. Feeling: ${n.emotion}. Use it as the reference for every photo and generated image.`;
     default: return "";
   }
 }
