@@ -36,7 +36,7 @@ export function Team({ b }: { b: Brief }) {
     <>
       <H sub={`People who build ${b.name} with you. Everyone works from the same guidebook and the same rules.`}>Team</H>
 
-      <section className="rounded-[28px] border border-line p-7">
+      <section className="rounded-[28px] bg-white shadow-soft p-7">
         <div className="font-semibold">Invite people</div>
         <div className="mt-4 flex gap-2 flex-wrap">
           <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && invite()} placeholder="name@company.com, another@company.com"
@@ -52,7 +52,7 @@ export function Team({ b }: { b: Brief }) {
         </div>
       </section>
 
-      <section className="mt-6 rounded-[28px] border border-line divide-y divide-line">
+      <section className="mt-6 rounded-[28px] bg-white shadow-soft divide-y divide-line">
         {members.map((m, i) => (
           <div key={m.email} className="p-5 flex items-center gap-4">
             <span className="size-10 rounded-full bg-surface grid place-items-center font-semibold text-[14px]">{(m.name ?? m.email)[0].toUpperCase()}</span>

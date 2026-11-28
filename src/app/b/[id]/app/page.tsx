@@ -35,11 +35,11 @@ export default function Cabinet() {
   const go = (t: Tab) => { setTab(t); window.scrollTo(0, 0); };
 
   return (
-    <div className="flex-1 flex">
+    <div className="flex-1 flex bg-canvas min-h-screen app-ui">
       <GoogleFonts families={[n.fonts.display, n.fonts.text]} />
-      <aside className="w-[248px] shrink-0 border-r border-line p-4 hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto">
+      <aside className="w-[248px] shrink-0 p-4 hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto">
         <Wordmark className="mb-6 px-3 pt-1" />
-        <div className="flex items-center gap-3 px-3 py-2 mb-4 rounded-[14px] bg-surface">
+        <div className="flex items-center gap-3 px-3 py-2 mb-4 rounded-[16px] bg-white shadow-soft">
           <BrandMark n={n} name={brief.name} size={28} />
           <span className="font-semibold truncate text-[15px]">{brief.name}</span>
         </div>
@@ -47,7 +47,7 @@ export default function Cabinet() {
           {NAV.map((i) => (
             <div key={i.key}>
               <button onClick={() => go(i.key)}
-                className={cx("w-full h-10 px-3 rounded-[12px] flex items-center gap-3 text-[15px] cursor-pointer", tab === i.key ? "bg-surface font-medium" : "text-muted hover:text-ink")}>
+                className={cx("w-full h-10 px-3 rounded-[12px] flex items-center gap-3 text-[15px] cursor-pointer", tab === i.key ? "bg-white shadow-soft font-medium" : "text-muted hover:text-ink")}>
                 <i.icon size={17} /> <span className="flex-1 text-left">{i.label}</span>
                 {i.key === "assets" && <ChevronDown size={15} className={cx("transition", tab === "assets" ? "" : "-rotate-90")} />}
               </button>
@@ -63,7 +63,7 @@ export default function Cabinet() {
           ))}
         </nav>
         <div className="mt-auto pt-4 border-t border-line">
-          <button onClick={() => go("settings")} className={cx("w-full h-10 px-3 rounded-[12px] flex items-center gap-3 text-[15px] cursor-pointer", tab === "settings" ? "bg-surface font-medium" : "text-muted hover:text-ink")}>
+          <button onClick={() => go("settings")} className={cx("w-full h-10 px-3 rounded-[12px] flex items-center gap-3 text-[15px] cursor-pointer", tab === "settings" ? "bg-white shadow-soft font-medium" : "text-muted hover:text-ink")}>
             <Gear size={17} /> Settings
           </button>
           <div className="mt-2 px-3 flex items-center gap-3 text-[14px]">
@@ -121,7 +121,7 @@ function Overview({ b, n }: { b: Brief; n: Narrative }) {
           <div className="space-y-2">{b.personas.map((p) => <div key={p.name} className="rounded-[20px] bg-white p-4 text-[15px]"><b>{p.name}.</b> {p.pain}</div>)}</div>
         </Card>
       </div>
-      <section className="mt-4 rounded-card border border-line p-8">
+      <section className="mt-4 rounded-card bg-white shadow-soft p-8">
         <div className="flex items-end justify-between gap-6 flex-wrap">
           <div>
             <div className="font-semibold">Take your brand anywhere</div>
@@ -147,9 +147,9 @@ function Tools({ b, n }: { b: Brief; n: Narrative }) {
       <H sub="Create new assets from your brand. Every result passes the brand manager.">Tools</H>
       <div className="grid sm:grid-cols-3 gap-3">
         {items.map(([t, d, on]) => (
-          <button key={t} disabled={!on} onClick={() => setOpen(t)} className={cx("text-left rounded-card p-8 min-h-[200px] flex flex-col", on ? "bg-surface hover:bg-line cursor-pointer" : "bg-surface/50 text-muted")}>
+          <button key={t} disabled={!on} onClick={() => setOpen(t)} className={cx("text-left rounded-card p-8 min-h-[200px] flex flex-col", on ? "bg-white shadow-soft hover:shadow-lift transition cursor-pointer" : "bg-white/60 text-muted")}>
             <Blocks />
-            <div className="display text-[24px] mt-auto">{t}</div>
+            <div className="headline text-[24px] mt-auto">{t}</div>
             <div className="text-[14px] text-muted">{on ? d : "Soon"}</div>
           </button>
         ))}
@@ -186,17 +186,17 @@ function SocialPost({ b, n, onBack }: { b: Brief; n: Narrative; onBack: () => vo
       <button onClick={onBack} className="text-muted text-[15px] mb-4 cursor-pointer">← Tools</button>
       <H sub="A generic agent writes a LinkedIn post. The brand manager checks it against your rules and matrix, then fixes it.">Social post</H>
       <div className="flex gap-2">
-        <input value={topic} onChange={(e) => setTopic(e.target.value)} className="flex-1 h-12 px-5 rounded-pill bg-surface outline-none" />
+        <input value={topic} onChange={(e) => setTopic(e.target.value)} className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none" />
         <Button onClick={run} disabled={busy}>{busy ? "Writing and checking…" : "Let an agent write it"}</Button>
       </div>
       {res && (
         <div className="mt-8 grid md:grid-cols-2 gap-4 rise">
-          <div className="rounded-card border border-line p-6">
+          <div className="rounded-card bg-white shadow-soft p-6">
             <Label>Agent draft · score {res.check.score}</Label>
             <PostCard text={draftText} bg={draftColor} fg="#fff" />
             <p className="mt-4 whitespace-pre-line text-[15px]">{draftText}</p>
           </div>
-          <div className="rounded-card bg-surface p-6">
+          <div className="rounded-card bg-white shadow-soft p-6">
             <Label>Fixed by the brand manager</Label>
             <PostCard text={fixedText} bg={c.bg} fg={c.text} font={n.fonts.display} mark={<div className="flex items-center gap-2"><BrandMark n={n} name={b.name} size={28} /><span className="font-semibold">{b.name}</span></div>} />
             <p className="mt-4 whitespace-pre-line text-[15px]">{fixedText}</p>
@@ -204,7 +204,7 @@ function SocialPost({ b, n, onBack }: { b: Brief; n: Narrative; onBack: () => vo
           <div className="md:col-span-2 space-y-2">
             {res.check.needsHuman && <div className="rounded-[24px] bg-lime p-5">Needs a human look: rules conflict or the call is close.</div>}
             {res.check.violations.map((v, i) => (
-              <div key={i} className="rounded-[24px] border border-line p-5 flex gap-4">
+              <div key={i} className="rounded-[24px] bg-white shadow-soft p-5 flex gap-4">
                 <span className={cx("mt-1 size-2.5 rounded-full shrink-0", v.severity === "error" ? "bg-red-500" : "bg-amber-400")} />
                 <div>
                   <div className="text-[12px] text-muted uppercase tracking-[0.08em]">rule {v.ruleId} · protects {v.matrixCell}: {b.matrix?.[v.matrixCell as keyof NonNullable<Brief["matrix"]>]?.toString()}</div>

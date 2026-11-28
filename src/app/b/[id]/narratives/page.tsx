@@ -29,18 +29,18 @@ export default function Narratives() {
   }
 
   return (
-    <main className="flex-1 pb-20">
+    <main className="flex-1 pb-20 bg-canvas min-h-screen app-ui">
       <header className="mx-auto max-w-[1200px] px-6 h-20 flex items-center"><Wordmark /></header>
       <div className="mx-auto max-w-[1200px] px-6">
-        <h1 className="display text-[56px] mt-6">Three ways to be {brief.name}</h1>
+        <h1 className="headline text-[56px] mt-6">Three ways to be {brief.name}</h1>
         <p className="text-muted mt-3 text-[17px] max-w-[640px]">Each one grows from the same commitment. Pick the one that feels like a promise you can keep.</p>
 
         <div className="mt-10 grid lg:grid-cols-3 gap-4">
           {brief.narratives.map((n, i) => (
-            <article key={n.id} className="rise rounded-card bg-surface p-6 flex flex-col" style={{ animationDelay: `${i * 120}ms` }}>
+            <article key={n.id} className="rise rounded-card bg-white shadow-soft p-6 flex flex-col" style={{ animationDelay: `${i * 120}ms` }}>
               <NarrativeVisual n={n} name={brief.name} />
               <div className="px-2 pt-6 flex-1 flex flex-col">
-                <h2 className="display text-[36px]">{n.title}</h2>
+                <h2 className="headline text-[36px]">{n.title}</h2>
                 <p className="mt-2 text-[17px]">{n.bigIdea}</p>
                 <p className="mt-2 text-muted text-[15px]">Emotion: {n.emotion}</p>
                 <div className="mt-4 flex flex-wrap gap-1.5">

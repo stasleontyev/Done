@@ -30,7 +30,7 @@ export function Settings({ b }: { b: Brief }) {
     <>
       <H sub="Your account, plan and data.">Settings</H>
       <Chips items={TABS} value={tab} onChange={setTab} />
-      <div className="mt-6 rounded-[28px] border border-line px-7 divide-y divide-line">
+      <div className="mt-6 rounded-[28px] bg-white shadow-soft px-7 divide-y divide-line">
         {tab === "Profile" && (
           <>
             <Row title="Name"><input className={input} placeholder="Your name" /></Row>

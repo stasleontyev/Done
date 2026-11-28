@@ -85,7 +85,7 @@ export function Manager({ b }: { b: Brief }) {
       <div className="mt-4">
         {src === "text" && (
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="Paste a LinkedIn post, a landing headline, a CSS snippet with colors…"
-            className="w-full p-6 rounded-[24px] border border-line focus:border-ink outline-none text-[17px] resize-none" />
+            className="w-full p-6 rounded-[24px] bg-white shadow-soft focus:border-ink outline-none text-[17px] resize-none" />
         )}
         {src === "files" && (
           <div className="rounded-[24px] border border-dashed border-line p-6">
@@ -112,7 +112,7 @@ export function Manager({ b }: { b: Brief }) {
           </div>
         )}
         {src === "repo" && (
-          <div className="rounded-[24px] border border-line p-6">
+          <div className="rounded-[24px] bg-white shadow-soft p-6">
             <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="github.com/owner/repo" className="w-full bg-transparent border-b border-line focus:border-ink outline-none py-3 text-[17px]" />
             <p className="mt-3 text-[14px] text-muted">We read the README, styles, theme and page files. For private repos and checks on every pull request, connect GitHub in Integrations.</p>
           </div>
@@ -128,9 +128,9 @@ export function Manager({ b }: { b: Brief }) {
           <div className="text-[13px] text-muted mb-3">Checks</div>
           <div className="space-y-3">
             {runs.map((r) => (
-              <div key={r.id} className="rounded-[24px] border border-line">
+              <div key={r.id} className="rounded-[24px] bg-white shadow-soft">
                 <button onClick={() => setOpen(open === r.id ? null : r.id)} className="w-full p-5 flex items-center gap-5 text-left cursor-pointer">
-                  <span className="display text-[32px] w-14">{r.result.score}</span>
+                  <span className="headline text-[32px] w-14">{r.result.score}</span>
                   <span className="flex-1 min-w-0"><span className="block truncate">{r.label}</span><span className="block text-[13px] text-muted">{r.result.summary}</span></span>
                   {r.result.needsHuman && <span className="px-3 h-7 leading-7 rounded-pill bg-surface text-[12px]">Needs a human</span>}
                   <span className="text-[13px] text-muted">{r.at}</span>

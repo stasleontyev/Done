@@ -25,7 +25,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 
 function Block({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-[28px] border border-line p-7", className)}>
+    <section className={cx("rounded-[28px] bg-white shadow-soft p-7", className)}>
       <div className="text-[13px] text-muted mb-4">{title}</div>
       {children}
     </section>
@@ -40,14 +40,14 @@ function spec(section: AssetSection, b: Brief, n: Narrative): Spec {
   switch (section) {
     case "Overview":
       return { sub: "Who we are in one page.", exports: ["brand.md", "SKILL.md"], items: [
-        { key: "Name", render: () => <Block title="Name"><div className="flex items-center gap-4"><BrandMark n={n} name={b.name} size={48} /><span className="display text-[40px]">{b.name}</span></div>{n.markIdea && <p className="mt-4 text-muted">{n.markIdea}</p>}</Block> },
+        { key: "Name", render: () => <Block title="Name"><div className="flex items-center gap-4"><BrandMark n={n} name={b.name} size={48} /><span className="headline text-[40px]">{b.name}</span></div>{n.markIdea && <p className="mt-4 text-muted">{n.markIdea}</p>}</Block> },
         { key: "One line", render: () => <Block title="In one line"><p className="text-[24px] leading-snug">{n.bigIdea}</p></Block> },
         { key: "What we do", render: () => <Block title="What we do"><p className="text-[17px]">{b.input.describe}</p></Block> },
         { key: "Who it's for", render: () => <Block title="Who it's for"><div className="grid sm:grid-cols-2 gap-3">{b.personas.map((p) => <div key={p.name} className="rounded-[20px] bg-surface p-4 text-[15px]"><b>{p.name}</b><div className="text-muted">{p.who}</div></div>)}</div></Block> },
       ] };
     case "Purpose":
       return { sub: "Why we exist and what we stand for. Every other rule points back here.", items: [
-        { key: "Purpose", render: () => <Block title="Purpose"><p className="display text-[32px]">{m.purpose}</p></Block> },
+        { key: "Purpose", render: () => <Block title="Purpose"><p className="headline text-[32px]">{m.purpose}</p></Block> },
         { key: "Onlyness", render: () => <Block title="Onlyness"><p className="text-[20px] leading-snug">{m.onlyness}</p></Block> },
         { key: "Values", render: () => <Block title="Values"><div className="grid grid-cols-3 gap-3">{m.values.map((v) => <div key={v} className="rounded-[20px] bg-surface p-5 display text-[22px]">{v}</div>)}</div></Block> },
         { key: "Commitment matrix", render: () => (

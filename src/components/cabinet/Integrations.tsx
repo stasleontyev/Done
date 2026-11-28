@@ -83,7 +83,7 @@ export function Integrations({ b }: { b: Brief }) {
               {g.tools.map((t) => {
                 const on = connected.includes(t.id);
                 return (
-                  <div key={t.id} className="rounded-[24px] border border-line p-5 flex flex-col">
+                  <div key={t.id} className="rounded-[24px] bg-white shadow-soft p-5 flex flex-col">
                     <div className="flex items-center gap-3">
                       <Logo icon={t.icon} />
                       <div className="font-semibold">{t.name}</div>
@@ -105,7 +105,7 @@ export function Integrations({ b }: { b: Brief }) {
         <div className="fixed inset-0 z-50 bg-black/20 grid place-items-center p-4" onClick={() => setModal(null)}>
           <div className="w-full max-w-[520px] bg-white rounded-[32px] p-8 rise" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3"><Logo icon={modal.icon} size={32} /><div className="display text-[28px]">{modal.name}</div></div>
+              <div className="flex items-center gap-3"><Logo icon={modal.icon} size={32} /><div className="headline text-[28px]">{modal.name}</div></div>
               <button onClick={() => setModal(null)} className="size-9 rounded-full bg-surface grid place-items-center cursor-pointer"><X size={16} /></button>
             </div>
             {modal.live ? (

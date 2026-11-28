@@ -10,7 +10,7 @@ export function H({ children, sub, right }: { children: ReactNode; sub?: string;
   return (
     <div className="mb-8 flex items-end gap-6 justify-between flex-wrap">
       <div>
-        <h1 className="display text-[44px]">{children}</h1>
+        <h1 className="headline text-[44px]">{children}</h1>
         {sub && <p className="text-muted mt-2 text-[17px] max-w-[620px]">{sub}</p>}
       </div>
       {right}
@@ -19,7 +19,7 @@ export function H({ children, sub, right }: { children: ReactNode; sub?: string;
 }
 
 export function Soon({ title, text }: { title: string; text: string }) {
-  return <Card className="text-center py-16"><div className="display text-[28px]">{title}</div><p className="text-muted mt-2">{text}</p></Card>;
+  return <Card className="text-center py-16"><div className="headline text-[28px]">{title}</div><p className="text-muted mt-2">{text}</p></Card>;
 }
 
 export function download(name: string, text: string, type = "text/plain") {

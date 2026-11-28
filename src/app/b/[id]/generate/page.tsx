@@ -54,15 +54,15 @@ export default function Generate() {
   }, [id, router]);
 
   return (
-    <main className="flex-1 pb-32">
+    <main className="flex-1 pb-32 bg-canvas min-h-screen app-ui">
       <header className="mx-auto max-w-[760px] px-6 h-20 flex items-center"><Wordmark /></header>
       <div className="mx-auto max-w-[760px] px-6">
-        <h1 className="display text-[56px] mt-6">{finished ? "Ready." : "The engine is at work"}</h1>
+        <h1 className="headline text-[56px] mt-6">{finished ? "Ready." : "The engine is at work"}</h1>
         <p className="text-muted mt-3 text-[17px]">You&apos;ll choose, not fill in. Here&apos;s what it&apos;s doing.</p>
 
         <div className="mt-10 space-y-3">
           {feed.map((it) => (
-            <div key={it.step} className="rise rounded-card bg-surface p-7">
+            <div key={it.step} className="rise rounded-card bg-white shadow-soft p-7">
               <div className="flex items-center gap-3">
                 {it.done ? (
                   <span className="size-6 rounded-full bg-ink text-white grid place-items-center"><Check size={14} /></span>

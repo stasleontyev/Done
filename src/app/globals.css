@@ -9,6 +9,11 @@
   --lime: #f5ff63;
   --sky: #01b2fd;
   --violet: #a981ff;
+  /* Savee-like app chrome */
+  --canvas: #fcfcfc;
+  --gray-headline: #a3a3a3;
+  --shadow-soft: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.04), 0 16px 40px rgba(0,0,0,.08);
 }
 
 @theme inline {
@@ -20,6 +25,10 @@
   --color-lime: var(--lime);
   --color-sky: var(--sky);
   --color-violet: var(--violet);
+  --color-canvas: var(--canvas);
+  --color-soft: var(--gray-headline);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
   --font-sans: var(--font-inter);
   --font-display: var(--font-geist);
   --radius-card: 40px;
@@ -40,6 +49,16 @@ body {
   letter-spacing: -0.03em;
   line-height: 0.95;
 }
+
+/* App headings (onboarding, cabinet): medium weight, tight, two-tone. Landing keeps .display. */
+.app-ui { font-family: var(--font-geist), var(--font-inter), sans-serif; }
+.headline {
+  font-family: var(--font-geist), var(--font-inter), sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+.headline .soft { color: var(--gray-headline); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.5s cubic-bezier(.2,.8,.2,1) both; }

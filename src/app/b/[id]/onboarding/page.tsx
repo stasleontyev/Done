@@ -103,14 +103,22 @@ export default function Onboarding() {
   }
 
   return (
-    <main className="flex-1">
-      <header className="h-16 px-6 flex items-center justify-between border-b border-line">
+    <main className="flex-1 bg-canvas min-h-screen app-ui">
+      <header className="h-16 px-6 grid grid-cols-[1fr_auto_1fr] items-center">
         <Wordmark />
-        <div className="text-[13px] text-muted">Step {idx + 1} of {steps.length} · {steps[idx].label}</div>
+        <div className="flex items-center gap-1.5" aria-label={`Step ${idx + 1} of ${steps.length}`}>
+          {steps.map((s, i) => (
+            <button key={s.key} onClick={() => i < idx && go(i)} title={s.label}
+              className={cx("h-[3px] w-7 rounded-full transition-colors", i <= idx ? "bg-ink" : "bg-ink/10", i < idx && "cursor-pointer")} />
+          ))}
+        </div>
+        <div className="flex items-center justify-end gap-4 text-[13px] text-muted">
+          {["mood", "references", "materials"].includes(current) && <button onClick={next} className="hover:text-ink cursor-pointer">Skip question</button>}
+          <span className="tabular-nums">{idx + 1} / {steps.length}</span>
+        </div>
       </header>
-      <div className="h-[2px] bg-line"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${((idx + 1) / steps.length) * 100}%` }} /></div>
 
-      <div className="mx-auto max-w-[1160px] px-6 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-12 pt-14 pb-40">
+      <div className="mx-auto max-w-[1160px] px-6 grid lg:grid-cols-[minmax(0,1fr)_300px] gap-12 pt-12 pb-40">
         <section key={current} className="rise max-w-[680px]">
           {current === "start" && <StartStep b={brief} setInput={setInput} setDraft={setDraft} />}
           {current === "name" && <NameStep b={brief} setInput={setInput} />}
@@ -120,11 +128,11 @@ export default function Onboarding() {
           {current === "references" && <ReferencesStep b={brief} d={d} setDraft={setDraft} setInput={setInput} loading={loading} more={() => load("references", true)} />}
           {current === "values" && <ValuesStep d={d} setDraft={setDraft} loading={loading} regen={() => load("values", true)} />}
           {current === "onlyness" && (
-            <PickText title="What makes you the only one?" sub="Onlyness answers what your audience wants. Pick the closest and make it yours."
+            <PickText lead="Onlyness." title="What makes you the only one?" sub="Onlyness answers what your audience wants. Pick the closest and make it yours."
               options={d.onlynessOptions} value={d.onlyness} onChange={(v) => setDraft({ onlyness: v })} loading={loading} regen={() => load("onlyness", true)} />
           )}
           {current === "purpose" && (
-            <PickText title="Why do you exist?" sub="Purpose answers who your audience is. Beyond money, in one sentence."
+            <PickText lead="Purpose." title="Why do you exist?" sub="Purpose answers who your audience is. Beyond money, in one sentence."
               options={d.purposeOptions} value={d.purpose} onChange={(v) => setDraft({ purpose: v })} loading={loading} regen={() => load("purpose", true)}
               words={d.purposeWords} />
           )}
@@ -134,22 +142,19 @@ export default function Onboarding() {
         </section>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-10"><Understood b={brief} /></div>
+          <div className="sticky top-24"><Understood b={brief} /></div>
         </aside>
       </div>
 
-      <footer className="fixed bottom-0 inset-x-0 bg-white/90 backdrop-blur border-t border-line">
-        <div className="mx-auto max-w-[1160px] px-6 h-20 flex items-center gap-3">
-          <button onClick={() => go(idx - 1)} disabled={idx === 0} className="h-11 px-4 rounded-pill flex items-center gap-2 text-[15px] text-muted hover:text-ink disabled:opacity-0 cursor-pointer">
+      <footer className="fixed bottom-0 inset-x-0 pointer-events-none">
+        <div className="mx-auto max-w-[1160px] px-6 pb-8 pt-10 flex items-center gap-3 bg-gradient-to-t from-canvas via-canvas/90 to-transparent">
+          <button onClick={() => go(idx - 1)} disabled={idx === 0} className="pointer-events-auto h-12 px-5 rounded-pill bg-white shadow-soft flex items-center gap-2 text-[15px] text-ink disabled:opacity-0 cursor-pointer">
             <ArrowLeft size={16} /> Back
           </button>
           <div className="flex-1" />
-          {["mood", "references", "materials"].includes(current) && (
-            <button onClick={next} className="h-11 px-5 rounded-pill text-[15px] text-muted hover:text-ink cursor-pointer">Skip</button>
-          )}
           <button onClick={next} disabled={!canNext || loading}
-            className="h-12 px-7 rounded-pill bg-ink text-white text-[15px] font-medium disabled:opacity-30 cursor-pointer transition active:scale-[.98]">
-            {isLast ? "Generate narratives" : "Looks right, continue"}
+            className="pointer-events-auto h-12 px-8 rounded-pill bg-ink text-white text-[15px] font-medium disabled:opacity-25 cursor-pointer transition active:scale-[.98] shadow-lift">
+            {isLast ? "Generate narratives" : "Continue"}
           </button>
         </div>
       </footer>
@@ -159,20 +164,21 @@ export default function Onboarding() {
 
 /* ---------- building blocks ---------- */
 
-function Title({ children, sub }: { children: ReactNode; sub?: string }) {
+function Title({ children, lead, sub, eyebrow }: { children: ReactNode; lead?: string; sub?: string; eyebrow?: string }) {
   return (
     <div className="mb-10">
-      <h1 className="display text-[44px] sm:text-[52px]">{children}</h1>
-      {sub && <p className="mt-4 text-[17px] text-muted max-w-[560px]">{sub}</p>}
+      {eyebrow && <div className="mb-4 text-[13px] text-muted">{eyebrow}</div>}
+      <h1 className="headline text-[40px] sm:text-[48px]">{lead && <>{lead} </>}<span className={lead ? "soft" : ""}>{children}</span></h1>
+      {sub && <p className="mt-5 text-[16px] leading-relaxed text-muted max-w-[540px]">{sub}</p>}
     </div>
   );
 }
 
-const field = "w-full bg-transparent border-b border-line focus:border-ink outline-none transition py-3";
+const field = "w-full bg-white rounded-[20px] shadow-soft px-5 py-4 outline-none transition focus:shadow-[0_0_0_1.5px_var(--ink),0_8px_24px_rgba(0,0,0,.06)] placeholder:text-soft";
 
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={cx("h-10 px-4 rounded-pill text-[15px] border transition cursor-pointer", on ? "border-ink bg-ink text-white" : "border-line text-ink hover:border-ink/40")}>
+    <button type="button" onClick={onClick} className={cx("h-10 px-4 rounded-pill text-[15px] border transition cursor-pointer", on ? "border-ink bg-ink text-white shadow-soft" : "border-transparent bg-white text-ink shadow-soft hover:shadow-lift")}>
       {children}
     </button>
   );
@@ -182,7 +188,7 @@ function Thinking({ label }: { label: string }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-muted text-[15px]"><span className="size-2 rounded-full bg-ink pulse-dot" /> {label}</div>
-      {[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[24px] bg-surface animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />)}
+      {[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-[28px] bg-white shadow-soft animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />)}
     </div>
   );
 }
@@ -198,7 +204,7 @@ function Regen({ onClick, loading, children = "Show other options" }: { onClick:
 function SelectCard({ on, onClick, children, className }: { on: boolean; onClick: () => void; children: ReactNode; className?: string }) {
   return (
     <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => e.key === "Enter" && onClick()}
-      className={cx("relative text-left rounded-[24px] border p-5 transition cursor-pointer", on ? "border-ink bg-white shadow-[0_0_0_1px_var(--ink)]" : "border-line hover:border-ink/30", className)}>
+      className={cx("relative text-left rounded-[28px] bg-white p-6 transition cursor-pointer shadow-soft", on ? "shadow-[0_0_0_1.5px_var(--ink),0_8px_24px_rgba(0,0,0,.06)]" : "hover:shadow-lift", className)}>
       <span className={cx("absolute top-5 right-5 size-5 rounded-full border grid place-items-center transition", on ? "bg-ink border-ink text-white" : "border-line")}>
         {on && <Check size={12} />}
       </span>
@@ -226,7 +232,7 @@ function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; se
   }
   return (
     <>
-      <Title sub="Start wherever you are. You can add the rest along the way.">Where do we start?</Title>
+      <Title sub="Start wherever you are. You can add the rest along the way." lead="Let’s build your brand.">Where do we start?</Title>
       <div className="grid gap-3">
         {opts.map((o) => (
           <SelectCard key={o.k} on={src === o.k} onClick={() => setInput({ source: o.k })}>
@@ -267,7 +273,7 @@ function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; se
 function NameStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   return (
     <>
-      <Title sub="If you don't have one yet, we'll suggest names once we know what you stand for.">What&apos;s your company called?</Title>
+      <Title sub="If you don't have one yet, we'll suggest names once we know what you stand for." lead="First things first.">What&apos;s your company called?</Title>
       <input autoFocus value={b.input.needName ? "" : b.input.name ?? ""} disabled={b.input.needName}
         onChange={(e) => setInput({ name: e.target.value })} placeholder="Company name" className={cx(field, "text-[28px] disabled:opacity-40")} />
       <div className="mt-6">
@@ -280,7 +286,7 @@ function NameStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
 function DescribeStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   return (
     <>
-      <Title sub="A sentence or two is enough. What you make, for whom, and what changes for them.">What do you do?</Title>
+      <Title sub="A sentence or two is enough. What you make, for whom, and what changes for them." lead="Tell us plainly.">What do you do?</Title>
       <textarea autoFocus value={b.input.describe} onChange={(e) => setInput({ describe: e.target.value })} rows={4}
         placeholder="We bake sourdough for offices in Berlin and deliver it before 9am…" className={cx(field, "text-[20px] resize-none leading-relaxed")} />
       <div className="mt-12 grid gap-8">
@@ -312,7 +318,7 @@ function MoodStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   const toggle = (m: string) => setInput({ moods: sel.includes(m) ? sel.filter((x) => x !== m) : sel.length >= 5 ? sel : [...sel, m] });
   return (
     <>
-      <Title sub="Pick up to five words for how it should feel. Skip if you'd rather let us propose.">What&apos;s the mood?</Title>
+      <Title sub="Pick up to five words for how it should feel. Skip if you'd rather let us propose." lead="Now the feeling.">What&apos;s the mood?</Title>
       <div className="flex flex-wrap gap-2">
         {MOODS.map((m) => <Toggle key={m} on={sel.includes(m)} onClick={() => toggle(m)}>{m}</Toggle>)}
       </div>
@@ -338,7 +344,7 @@ function AudienceStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: Set
   }
   return (
     <>
-      <Title sub="We drafted these from what you told us. Keep the ones that are true, fix what's off, add who we missed.">Who are your customers?</Title>
+      <Title sub="We drafted these from what you told us. Keep the ones that are true, fix what's off, add who we missed." lead="People first.">Who are your customers?</Title>
       {loading && !d.audiences.length ? <Thinking label="Researching your market and the people in it…" /> : (
         <div className="grid gap-3">
           {d.audiences.map((a, i) => (
@@ -378,7 +384,7 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
   const toggle = (r: Reference) => setDraft({ chosenReferences: chosen(r) ? d.chosenReferences.filter((x) => x.name !== r.name) : [...d.chosenReferences, r] });
   return (
     <>
-      <Title sub="Brands close in spirit to you and your customers, mostly outside your category. Pick the ones you'd like to stand next to. The note says what we'd take.">Who do you feel close to?</Title>
+      <Title sub="Brands close in spirit to you and your customers, mostly outside your category. Pick the ones you'd like to stand next to. The note says what we'd take." lead="Kindred brands.">Who do you feel close to?</Title>
       {loading && !d.references.length ? <Thinking label="Benchmarking brands your customers already trust…" /> : (
         <div className="grid sm:grid-cols-2 gap-3">
           {d.references.map((r) => (
@@ -405,12 +411,12 @@ function ValuesStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: SetDr
   const same = (s: string[]) => s.join() === d.values.join();
   return (
     <>
-      <Title sub="Three words that answer what your customers believe. Pick a set, then change any word.">What do you stand for?</Title>
+      <Title sub="Three words that answer what your customers believe. Pick a set, then change any word." lead="Values.">What do you stand for?</Title>
       {loading && !d.valueSets.length ? <Thinking label="Reading what your customers believe…" /> : (
         <div className="grid sm:grid-cols-2 gap-3">
           {d.valueSets.map((s, i) => (
             <SelectCard key={i} on={same(s)} onClick={() => setDraft({ values: s })}>
-              <div className="display text-[26px] leading-tight pr-8">{s.join(" · ")}</div>
+              <div className="headline text-[24px] pr-8">{s.join(" · ")}</div>
             </SelectCard>
           ))}
         </div>
@@ -427,12 +433,12 @@ function ValuesStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: SetDr
   );
 }
 
-function PickText({ title, sub, options, value, onChange, loading, regen, words }: {
-  title: string; sub: string; options: string[]; value: string; onChange: (v: string) => void; loading: boolean; regen: () => void; words?: string[];
+function PickText({ title, lead, sub, options, value, onChange, loading, regen, words }: {
+  title: string; lead?: string; sub: string; options: string[]; value: string; onChange: (v: string) => void; loading: boolean; regen: () => void; words?: string[];
 }) {
   return (
     <>
-      <Title sub={sub}>{title}</Title>
+      <Title sub={sub} lead={lead}>{title}</Title>
       {loading && !options.length ? <Thinking label="Drafting options…" /> : (
         <div className="grid gap-3">
           {options.map((o) => (
@@ -448,7 +454,7 @@ function PickText({ title, sub, options, value, onChange, loading, regen, words 
       )}
       {!!words?.length && (
         <div className="mt-6 flex flex-wrap gap-1.5">
-          {words.map((w) => <span key={w} className="px-3 h-8 leading-8 rounded-pill bg-surface text-[14px] text-muted">{w}</span>)}
+          {words.map((w) => <span key={w} className="px-3 h-8 leading-8 rounded-pill bg-white shadow-soft text-[14px] text-muted">{w}</span>)}
         </div>
       )}
       {options.length > 0 && <Regen onClick={regen} loading={loading} />}
@@ -460,12 +466,12 @@ function NamingStep({ b, d, setInput, loading, regen }: { b: Brief; d: Draft; se
   const name = b.name === "Untitled" ? "" : b.name;
   return (
     <>
-      <Title sub="Now that we know what you stand for, here are names that carry it. Pick one or type your own.">Let&apos;s name it</Title>
+      <Title sub="Now that we know what you stand for, here are names that carry it. Pick one or type your own." lead="Time for a name.">Let&apos;s name it</Title>
       {loading && !d.nameOptions.length ? <Thinking label="Turning your purpose into names…" /> : (
         <div className="grid sm:grid-cols-2 gap-3">
           {d.nameOptions.map((n) => (
             <SelectCard key={n.name} on={name === n.name} onClick={() => setInput({ name: n.name })}>
-              <div className="display text-[28px] pr-8">{n.name}</div>
+              <div className="headline text-[28px] pr-8">{n.name}</div>
               <div className="text-[14px] text-muted mt-1">{n.why}</div>
             </SelectCard>
           ))}
@@ -485,7 +491,7 @@ function MaterialsStep({ b, d, setInput, setDraft }: { b: Brief; d: Draft; setIn
   }
   return (
     <>
-      <Title sub="Decks, guides, logos, anything about how you work. We'll say what we take from each and what we leave.">Anything else we should read?</Title>
+      <Title sub="Decks, guides, logos, anything about how you work. We'll say what we take from each and what we leave." lead="Almost done.">Anything else we should read?</Title>
       <label className="block rounded-[24px] border border-dashed border-line p-10 text-center cursor-pointer hover:border-ink/30 transition">
         <FileUp className="mx-auto text-muted" />
         <div className="mt-3 text-[17px]">Drop files or click to add</div>
@@ -519,7 +525,7 @@ function Understood({ b }: { b: Brief }) {
   ];
   const filled = rows.filter(([, v]) => v);
   return (
-    <div className="rounded-[24px] bg-surface p-6">
+    <div className="rounded-[28px] bg-white shadow-soft p-6">
       <div className="text-[13px] text-muted">What we understood</div>
       {filled.length === 1 && <p className="mt-4 text-[15px] text-muted">Your answers will build up here.</p>}
       <dl className="mt-4 space-y-4">
