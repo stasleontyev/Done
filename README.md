@@ -32,6 +32,10 @@ Without keys the engine runs on stub data, so the whole path is clickable.
 | `AI_GATEWAY_API_KEY` | Vercel AI Gateway: Claude for the engine and brand manager, Gemini for images and vision |
 | `TAVILY_API_KEY` | Market and company research during onboarding (optional) |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob: server-side brand storage, read by the MCP server (added automatically when you create a Blob store) |
+| `ARENA_TOKEN` | Are.na: style references in onboarding |
+| `SAVEE_TOKEN` | Savee API: style references (20 req / 5 min) |
+| `REFERO_TOKEN` | Refero MCP: product UI references |
+| `GRADIUM_API_KEY` | Gradium: brand voice (TTS) |
 | `ENGINE_MODEL` / `NARRATIVE_MODEL` | Optional overrides. Defaults: `anthropic/claude-sonnet-5.5` / `anthropic/claude-opus-5.5` |
 
 ## Use your brand from an agent (MCP)
