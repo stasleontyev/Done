@@ -8,7 +8,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cx("display text-[22px] tracking-tight", className)}>
+    <Link href="/" className={cx("headline text-[21px] tracking-[-0.02em]", className)}>
       Done
     </Link>
   );

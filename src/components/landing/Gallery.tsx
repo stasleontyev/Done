@@ -7,7 +7,7 @@ const D = (s: Sample, w = 700): CSSProperties => ({ fontFamily: `'${s.n.fonts.di
 const T = (s: Sample): CSSProperties => ({ fontFamily: `'${s.n.fonts.text}', sans-serif` });
 
 function Box({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
-  return <div className={`relative overflow-hidden rounded-[18px] mb-3 break-inside-avoid ${className}`} style={style}>{children}</div>;
+  return <div className={`relative overflow-hidden rounded-[14px] mb-3 sm:mb-4 break-inside-avoid ${className}`} style={style}>{children}</div>;
 }
 
 const tiles: ((s: Sample) => ReactNode)[] = [
@@ -77,7 +77,7 @@ const tiles: ((s: Sample) => ReactNode)[] = [
 /** Masonry of sample brand pieces, Savee-style. */
 export function Gallery() {
   const items = Array.from({ length: 16 }, (_, i) => tiles[(i * 3 + Math.floor(i / tiles.length)) % tiles.length](SAMPLES[i % SAMPLES.length]));
-  return <div className="columns-2 sm:columns-3 lg:columns-5 gap-3">{items.map((t, i) => <div key={i}>{t}</div>)}</div>;
+  return <div className="columns-2 sm:columns-3 lg:columns-5 gap-3 sm:gap-4">{items.map((t, i) => <div key={i}>{t}</div>)}</div>;
 }
 
 /** Small square used inline in the hero headline. */
