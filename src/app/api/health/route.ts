@@ -1,10 +1,10 @@
 import { generateText } from "ai";
+import { connection } from "next/server";
 import { hasLLM } from "@/lib/engine/llm";
-
-export const dynamic = "force-dynamic";
 
 /** Which integrations are live. Makes one tiny model call to prove the AI Gateway works. */
 export async function GET() {
+  await connection();
   let llm: string = "off";
   if (hasLLM()) {
     try {
