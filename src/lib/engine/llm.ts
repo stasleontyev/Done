@@ -104,7 +104,7 @@ Baseline axes: ${JSON.stringify(axes)}
 
 Write 3 brand narratives that grow from the same matrix but are clearly different from each other (move at least two axes by 1.5+ between them).
 Each: a metaphor title (1-2 words), tagline (max 6 words), Big Idea (one sentence naming the company), a short story (3 sentences), emotion, 5 values,
-how we speak / look / act (one sentence each, specific enough to check content against), axes, a 4-color palette with roles exactly: accent, background, surface, text
+how we speak / look / act (one sentence each, specific enough to check content against), 5-8 keywords (concrete words and images this direction owns), axes, a 4-color palette with roles exactly: accent, background, surface, text
 (hex, readable text on background), and fonts picked ONLY from: ${FONT_CATALOG.join(", ")}.
 "why" = one sentence linking the narrative to a named matrix cell.`,
   });

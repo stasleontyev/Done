@@ -103,6 +103,8 @@ export const NarrativeSchema = z.object({
   why: z.string(), // link back to the matrix
   markSvg: z.string().optional(), // generated brand mark, sanitized SVG
   markIdea: z.string().optional(),
+  keywords: z.array(z.string()).optional(), // 5-8 words and images this direction owns
+  photo: z.string().optional(),
 });
 
 export const RuleSchema = z.object({
@@ -154,7 +156,7 @@ export const ENGINE_STEPS = [
   { key: "matrix", title: "Writing the commitment matrix" },
   { key: "positioning", title: "Placing you on the character maps" },
   { key: "mindmap", title: "Mapping words to metaphors" },
-  { key: "narratives", title: "Writing three narratives" },
+  { key: "narratives", title: "Writing three directions" },
   { key: "visuals", title: "Drafting palette, type and mark" },
 ] as const;
 

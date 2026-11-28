@@ -101,7 +101,7 @@ function Overview({ b, n }: { b: Brief; n: Narrative }) {
     <>
       <H sub={n.bigIdea}>{b.name}</H>
       <div className="rounded-card p-10" style={{ background: c.bg, color: c.text }}>
-        <div className="text-[13px] uppercase tracking-[0.08em] opacity-60">Narrative · {n.title}</div>
+        <div className="text-[13px] uppercase tracking-[0.08em] opacity-60">Direction · {n.title}</div>
         <div className="mt-4 text-[56px] leading-none tracking-tight" style={{ fontFamily: n.fonts.display, fontWeight: 800 }}>{n.tagline}</div>
         <div className="mt-6 flex gap-2">{n.palette.map((p) => <span key={p.hex} className="size-10 rounded-full border border-black/10" style={{ background: p.hex }} />)}</div>
       </div>

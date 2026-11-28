@@ -154,7 +154,7 @@ export default function Onboarding() {
           <div className="flex-1" />
           <button onClick={next} disabled={!canNext || loading}
             className="pointer-events-auto h-12 px-8 rounded-pill bg-ink text-white text-[15px] font-medium disabled:opacity-25 cursor-pointer transition active:scale-[.98] shadow-lift">
-            {isLast ? "Generate narratives" : "Continue"}
+            {isLast ? "Generate directions" : "Continue"}
           </button>
         </div>
       </footer>

@@ -25,6 +25,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url === "/api/step") { await new Promise((r) => setTimeout(r, 900)); return json(await runStep(body.kind, body.brief, body.regenerate)); }
   if (url === "/api/check-repo") return json({ ...check(body.brief, "Unleash the power of our revolutionary bakery. color: #FF3B30"), files: ["README.md", "app/globals.css", "app/page.tsx"] });
   if (url === "/api/check") return json(check(body.brief, body.content));
+  if (url === "/api/visual") { await new Promise((r) => setTimeout(r, 1200)); return json({ url: null }); }
   if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
   if (url === "/api/tools/post") {
     const draft = `🚀 Excited to announce: ${body.topic}! Our revolutionary, game-changing platform will unleash synergies for teams everywhere. Don't miss out! #innovation #growth\n\nCard background: #FF3B30`;

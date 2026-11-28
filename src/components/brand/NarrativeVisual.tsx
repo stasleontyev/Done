@@ -53,7 +53,7 @@ export function BrandMark({ n, name, size = 44, tone = "color" }: { n: Narrative
   const c = paletteOf(n);
   if (!n.markSvg) {
     const fg = tone === "white" ? "#fff" : tone === "black" ? "#000" : c.accent;
-    return <PlaceholderMark name={name} color={tone === "color" ? c.bg : "transparent"} bg={fg} size={size} />;
+    return <PlaceholderMark name={name} color={tone === "color" ? c.bg : tone === "white" ? c.accent : "#fff"} bg={fg} size={size} />;
   }
   const filter = tone === "white" ? "brightness(0) invert(1)" : tone === "black" ? "brightness(0)" : undefined;
   // eslint-disable-next-line @next/next/no-img-element

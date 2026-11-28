@@ -81,7 +81,7 @@ export default function Generate() {
       {finished && (
         <div className="fixed bottom-0 inset-x-0 pb-6 pt-10 bg-gradient-to-t from-white via-white to-white/0">
           <div className="mx-auto max-w-[760px] px-6">
-            <Button size="lg" className="w-full rise" onClick={() => router.push(`/b/${id}/narratives`)}>See your 3 narratives</Button>
+            <Button size="lg" className="w-full rise" onClick={() => router.push(`/b/${id}/narratives`)}>See your 3 directions</Button>
           </div>
         </div>
       )}
