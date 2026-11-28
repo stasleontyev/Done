@@ -1,5 +1,5 @@
 import type { Brief, Narrative } from "./brief";
-import { FONT_CATALOG } from "./fonts";
+import { CYRILLIC, FONT_CATALOG } from "./fonts";
 
 // Post-generation checks for a direction. Everything measurable is checked in code (colours, contrast, SVG, lengths);
 // taste and meaning go to the vision/LLM judge (/api/validate). Scoring follows the design-auditor convention:
@@ -39,11 +39,81 @@ function deutan(hex: string) {
 }
 const isHex = (h?: string) => !!h && /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h.trim());
 
+/** APCA-W3 lightness contrast (Lc), as in PickShade / coolors audits. Body text wants Lc 75+, large text 60+. */
+export function apca(textHex: string, bgHex: string) {
+  const Y = (h: string) => { const [r, g, b] = hexRgb(h).map((c) => c ** 2.4); let y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b; if (y < 0.022) y += (0.022 - y) ** 1.414; return y; };
+  const t = Y(textHex), b = Y(bgHex);
+  const sapc = b > t ? (b ** 0.56 - t ** 0.57) * 1.14 : (b ** 0.65 - t ** 0.62) * 1.14;
+  if (Math.abs(sapc) < 0.1) return 0;
+  return Math.round(Math.abs((sapc > 0 ? sapc - 0.027 : sapc + 0.027) * 100));
+}
+
+/** SVG mark audit (after logo-design-skill svg_audit, svglint and brand_preflight): structure, colours, small-size survival, centring. */
+export function auditSvg(svg: string, palette: string[] = []): Check[] {
+  const out: Check[] = [];
+  const add = (c: Omit<Check, "area">) => out.push({ area: "Logo", by: "code", ...c });
+  const t = svg.trim();
+  if (!/^<svg[\s>]/i.test(t) || !/<\/svg>\s*$/i.test(t)) { add({ id: "logo-svg", level: "blocker", msg: "The mark is not a complete SVG." }); return out; }
+  const vb = t.match(/viewBox="([-\d.\s,]+)"/i)?.[1].split(/[\s,]+/).map(Number);
+  if (!vb || vb.length !== 4) add({ id: "logo-viewbox", level: "warn", msg: "No viewBox, so the mark won't scale cleanly." });
+  const W = vb?.[2] || 100, H = vb?.[3] || 100, X0 = vb?.[0] || 0, Y0 = vb?.[1] || 0;
+  if (/<text[\s>]/i.test(t)) add({ id: "logo-text", level: "warn", msg: "The mark contains live text; it will change with the viewer's fonts.", fix: "Use shapes only." });
+  if (/<image[\s>]/i.test(t)) add({ id: "logo-raster", level: "critical", msg: "The mark embeds a raster image." });
+  if (/Gradient/i.test(t)) add({ id: "logo-gradient", level: "tip", msg: "The mark uses a gradient; it won't survive one-colour use (stamps, favicons, embroidery)." });
+  if (/<filter|<mask|<clipPath/i.test(t)) add({ id: "logo-effects", level: "tip", msg: "Filters or masks in the mark; many tools drop them on export." });
+  const els = t.match(/<(path|circle|rect|ellipse|polygon|polyline|line)\b[^>]*>/gi) ?? [];
+  const pathLen = (t.match(/\sd="([^"]*)"/gi) ?? []).join("").length;
+  if (els.length > 8 || pathLen > 2400) add({ id: "logo-complex", level: "warn", msg: `The mark has ${els.length} shapes; at 16–24 px details will blur.`, fix: "Simplify to 1–4 bold shapes." });
+  else add({ id: "logo-simple", level: "pass", msg: `${els.length} shape${els.length === 1 ? "" : "s"}, simple enough for a favicon.` });
+  // bounding boxes of shapes we can measure exactly (absolute coordinates only)
+  const num = (e: string, k: string) => Number(e.match(new RegExp(`\\s${k}="([-\\d.]+)"`))?.[1] ?? NaN);
+  const boxes: [number, number, number, number][] = [];
+  for (const e of els) {
+    if (/^<circle/i.test(e)) { const r = num(e, "r"); boxes.push([num(e, "cx") - r, num(e, "cy") - r, num(e, "cx") + r, num(e, "cy") + r]); }
+    else if (/^<ellipse/i.test(e)) { const rx = num(e, "rx"), ry = num(e, "ry"); boxes.push([num(e, "cx") - rx, num(e, "cy") - ry, num(e, "cx") + rx, num(e, "cy") + ry]); }
+    else if (/^<rect/i.test(e)) { const x = num(e, "x") || 0, y = num(e, "y") || 0; boxes.push([x, y, x + num(e, "width"), y + num(e, "height")]); }
+    else if (/^<path/i.test(e)) { const d = e.match(/\sd="([^"]*)"/)?.[1] ?? ""; if (!/[a-z]/.test(d.replace(/e-?\d/g, ""))) { const ns = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number); const xs = ns.filter((_, i) => i % 2 === 0), ys = ns.filter((_, i) => i % 2 === 1); if (xs.length && ys.length) boxes.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]); } }
+  }
+  const ok = boxes.filter((b) => b.every(Number.isFinite));
+  const tiny = ok.filter(([a, b, c, d]) => Math.max(c - a, d - b) < 0.06 * Math.max(W, H));
+  if (tiny.length) add({ id: "logo-tiny", level: "warn", msg: `${tiny.length} detail${tiny.length > 1 ? "s are" : " is"} smaller than one pixel at 16 px and will disappear.`, fix: "Enlarge or drop the smallest parts." });
+  const strokes = [...t.matchAll(/stroke-width="([\d.]+)"/gi)].map((m) => Number(m[1]));
+  if (strokes.some((w) => w < 0.04 * Math.max(W, H))) add({ id: "logo-hairline", level: "warn", msg: "Strokes thinner than 4% of the mark vanish at favicon size." });
+  if (ok.length) {
+    const [a, b, c, d] = [Math.min(...ok.map((x) => x[0])), Math.min(...ok.map((x) => x[1])), Math.max(...ok.map((x) => x[2])), Math.max(...ok.map((x) => x[3]))];
+    const dx = Math.abs((a + c) / 2 - (X0 + W / 2)) / W, dy = Math.abs((b + d) / 2 - (Y0 + H / 2)) / H;
+    if (dx > 0.08 || dy > 0.08) add({ id: "logo-centre", level: "tip", msg: "The mark sits off-centre in its box; app icons and avatars will look shifted." });
+    if (Math.max(c - a, d - b) < 0.5 * Math.max(W, H)) add({ id: "logo-small", level: "tip", msg: "The mark fills less than half of its box; it will look small in avatars." });
+  }
+  const colors = [...new Set((t.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) ?? []).map((c) => c.toLowerCase()))];
+  if (colors.length > 3) add({ id: "logo-colors", level: "warn", msg: `${colors.length} colours in the mark; strong marks work in one or two.` });
+  const off = colors.filter((c) => palette.length && !palette.some((h) => deltaE(h, c) < 10) && chroma(c) > 12);
+  if (off.length) add({ id: "logo-offpalette", level: "warn", msg: `The mark uses colours outside the palette: ${off.join(", ")}.` });
+  return out;
+}
+
+/** Repairs what code can repair without taste: unreadable text colour, an accent too weak for buttons. Returns the palette and what changed. */
+export function repairPalette(n: Narrative): { palette: Narrative["palette"]; changes: string[] } {
+  const pal = n.palette.map((p) => ({ ...p }));
+  const changes: string[] = [];
+  const get = (r: string) => pal.find((p) => p.role === r);
+  const bg = get("background"), text = get("text"), accent = get("accent");
+  if (bg && text && isHex(bg.hex) && isHex(text.hex) && contrast(text.hex, bg.hex) < 4.5) {
+    const to = contrast("#111111", bg.hex) >= contrast("#FFFFFF", bg.hex) ? "#111111" : "#FFFFFF";
+    changes.push(`text ${text.hex} → ${to} for AA contrast`); text.hex = to;
+  }
+  if (bg && accent && text && isHex(bg.hex) && isHex(accent.hex) && contrast(accent.hex, bg.hex) < 3) {
+    const mix = (a: string, b: string, t: number) => "#" + hexRgb(a).map((x, i) => Math.round(255 * (x * (1 - t) + hexRgb(b)[i] * t)).toString(16).padStart(2, "0")).join("");
+    for (let k = 1; k <= 8; k++) { const c = mix(accent.hex, text.hex, k * 0.08); if (contrast(c, bg.hex) >= 3) { changes.push(`accent ${accent.hex} → ${c} for 3:1 on background`); accent.hex = c.toUpperCase(); break; } }
+  }
+  return { palette: pal, changes };
+}
+
 /* ---------- text ---------- */
 // Phrases that read as machine-written (stop-slop, slopbuster and our own list).
 export const SLOP = [
   "unleash", "unlock", "elevate", "seamless", "game-changing", "game changer", "revolutionary", "cutting-edge", "next-level", "supercharge",
-  "empower", "synergy", "leverage", "harness", "in today's", "fast-paced", "ever-evolving", "delve", "tapestry", "testament to", "navigate the",
+  "empower", "synergy", "leverage", "harness", "in today's", "fast-paced", "not just", "more than just", "it's not about", "boasts", "showcase", "vibrant", "crucial", "pivotal", "foster", "underscore", "meticulous", "dive into", "transformative", "nestled", "bustling", "ever-evolving", "delve", "tapestry", "testament to", "navigate the",
   "at the intersection", "whether you're", "look no further", "embark", "journey", "realm", "landscape of", "redefine", "reimagine", "robust", "holistic",
 ];
 const words = (s?: string) => (s ?? "").trim().split(/\s+/).filter(Boolean).length;
@@ -66,6 +136,11 @@ export function checkDirection(b: Brief, n: Narrative): Report {
       : c >= 4.5 ? { id: "color-text", area: "Color", level: "pass", msg: `Text on background ${c.toFixed(1)}:1, passes AA.` }
       : { id: "color-text", area: "Color", level: "blocker", msg: `Text on background is ${c.toFixed(1)}:1, below the 4.5:1 that WCAG AA requires.`, fix: "Darken text or lighten background." });
   }
+  if (bg && text && isHex(bg) && isHex(text)) {
+    const lc = apca(text, bg);
+    if (lc < 60) add({ id: "color-apca", area: "Color", level: "warn", msg: `APCA Lc ${lc}: body text will feel faint even though WCAG passes.`, fix: "Aim for Lc 75 for body text." });
+    else if (lc < 75) add({ id: "color-apca", area: "Color", level: "tip", msg: `APCA Lc ${lc}: fine for headings and 18 px+, a little light for long reading.` });
+  }
   if (accent && bg && isHex(accent) && isHex(bg)) {
     const c = contrast(accent, bg);
     add(c >= 3 ? { id: "color-accent", area: "Color", level: "pass", msg: `Accent on background ${c.toFixed(1)}:1, works for buttons and icons.` }
@@ -82,17 +157,7 @@ export function checkDirection(b: Brief, n: Narrative): Report {
   const svg = n.markSvg ?? "";
   if (!svg) add({ id: "logo-missing", area: "Logo", level: "critical", msg: "No mark yet.", fix: "Regenerate Logo." });
   else {
-    if (!/^<svg[\s>]/i.test(svg.trim()) || !/<\/svg>\s*$/i.test(svg.trim())) add({ id: "logo-svg", area: "Logo", level: "blocker", msg: "The mark is not a complete SVG." });
-    if (/<text[\s>]/i.test(svg)) add({ id: "logo-text", area: "Logo", level: "warn", msg: "The mark contains live text; it will change with the viewer's fonts.", fix: "Use shapes only." });
-    if (/<image[\s>]/i.test(svg)) add({ id: "logo-raster", area: "Logo", level: "critical", msg: "The mark embeds a raster image." });
-    if (/Gradient/i.test(svg)) add({ id: "logo-gradient", area: "Logo", level: "tip", msg: "The mark uses a gradient; it won't survive one-colour use (stamps, favicons, embroidery)." });
-    const shapes = (svg.match(/<(path|circle|rect|ellipse|polygon|polyline|line)\b/gi) ?? []).length;
-    const pathLen = (svg.match(/\sd="([^"]*)"/gi) ?? []).join("").length;
-    if (shapes > 8 || pathLen > 2400) add({ id: "logo-complex", area: "Logo", level: "warn", msg: `The mark has ${shapes} shapes; at 16–24 px details will blur.`, fix: "Simplify to 1–4 bold shapes." });
-    else add({ id: "logo-simple", area: "Logo", level: "pass", msg: `${shapes} shape${shapes === 1 ? "" : "s"}, reads at small sizes.` });
-    const colors = [...new Set((svg.match(/#[0-9a-f]{3,6}\b/gi) ?? []).map((c) => c.toLowerCase()))];
-    const off = colors.filter((c) => !hexes.some((h) => deltaE(h, c) < 10) && chroma(c) > 12);
-    if (off.length) add({ id: "logo-offpalette", area: "Logo", level: "warn", msg: `The mark uses colours outside the palette: ${off.join(", ")}.` });
+    for (const c of auditSvg(svg, hexes)) add(c);
   }
 
   /* Typography */
@@ -100,6 +165,9 @@ export function checkDirection(b: Brief, n: Narrative): Report {
   const missing = [n.fonts.display, n.fonts.text].filter((f) => !cat.includes(f));
   if (missing.length) add({ id: "type-catalog", area: "Typography", level: "critical", msg: `Not in the open-licence catalogue: ${missing.join(", ")}.`, fix: "Regenerate Typography." });
   else add({ id: "type-catalog", area: "Typography", level: "pass", msg: `${n.fonts.display} / ${n.fonts.text}, both open-licence.` });
+  const ru = /[а-яё]/i.test([b.name, b.input.describe, b.draft?.purpose ?? ""].join(" "));
+  const noCyr = [n.fonts.display, n.fonts.text].filter((f) => !CYRILLIC.has(f));
+  if (ru && noCyr.length) add({ id: "type-cyrillic", area: "Typography", level: "warn", msg: `${noCyr.join(" and ")} ${noCyr.length > 1 ? "have" : "has"} no Cyrillic; Russian text will fall back to another font.` });
   if (n.fonts.display === n.fonts.text) add({ id: "type-pair", area: "Typography", level: "tip", msg: "Display and text are the same family; make sure weights do the contrast." });
 
   /* Voice */

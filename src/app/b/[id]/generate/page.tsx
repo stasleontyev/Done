@@ -9,7 +9,7 @@ import { loadBrief, saveBrief } from "@/lib/store";
 type Phase = "strategy" | "directions";
 const PHASE_STEPS: Record<Phase, EngineStep[]> = {
   strategy: ["research", "personas", "matrix", "positioning", "mindmap"],
-  directions: ["narratives", "visuals"],
+  directions: ["narratives", "visuals", "quality"],
 };
 const COPY: Record<Phase, { lead: string; rest: string; sub: string }> = {
   strategy: { lead: "Building your strategy.", rest: "You'll review it next.", sub: "Research, your customers, the commitment matrix and your position. Nothing is final until you approve it." },

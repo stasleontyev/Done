@@ -26,7 +26,7 @@ const ROLE_TONE = { founder: "Explain in business terms.", designer: "Explain in
 export type Attachment = { name: string; mediaType: string; data: string }; // data: base64 data URL
 
 export async function checkContent(b: Brief, content: string, channel = "general", files: Attachment[] = []): Promise<CheckResult> {
-  const exact = exactChecks(b, content);
+  const exact = exactChecks(b, content, channel);
   if (!hasLLM()) {
     return { score: Math.max(0, 100 - exact.length * 20), violations: exact, fixed: exact.length ? fixExact(b, content) : undefined, needsHuman: false, summary: exact.length ? `${exact.length} issue(s) found.` : "Sounds like us." };
   }

@@ -153,3 +153,17 @@ ${ns.map((n, i) => `${i + 1}. "${n.title}": ${n.bigIdea} Look: ${n.howWeLook}. A
   });
   return ns.map((n, i) => ({ ...n, markSvg: sanitizeSvg(object.marks[i]?.svg ?? ""), markIdea: object.marks[i]?.idea }));
 }
+
+/** One repair round for direction copy flagged by the validator (machine-sounding or banned words). */
+export async function rewriteCopy(b: Brief, n: Narrative, issues: string[]): Promise<Partial<Narrative>> {
+  const { object } = await generateObject({
+    model: MODEL,
+    schema: z.object({ tagline: z.string(), bigIdea: z.string(), story: z.string(), howWeSpeak: z.string(), howWeLook: z.string(), howWeAct: z.string() }),
+    system: METHOD,
+    prompt: `Rewrite this brand direction's copy for ${b.name} so it passes review. Keep the idea, title and meaning; change only the wording.
+Problems found: ${issues.join("; ")}.
+Rules: plain words, no clichés, no em dashes, tagline max 6 words, active voice.
+Current: ${JSON.stringify({ tagline: n.tagline, bigIdea: n.bigIdea, story: n.story, howWeSpeak: n.howWeSpeak, howWeLook: n.howWeLook, howWeAct: n.howWeAct })}`,
+  });
+  return object;
+}

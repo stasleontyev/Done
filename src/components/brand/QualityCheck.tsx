@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check as CheckIcon, AlertTriangle, X, Sparkles } from "lucide-react";
 import type { Brief, Narrative } from "@/lib/brief";
-import { checkDirection, mergeJudge, type Check, type Level } from "@/lib/validate";
+import { checkDirection, deltaE, mergeJudge, type Check, type Level } from "@/lib/validate";
 
 const ORDER: Level[] = ["blocker", "critical", "warn", "tip", "pass"];
 const ICON: Record<Level, React.ReactNode> = {
@@ -15,7 +15,9 @@ export function QualityCheck({ b, n, onJudged, className = "" }: { b: Brief; n: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(false);
-  const base = checkDirection(b, n);
+  const media = useMediaChecks(n);
+  const code = checkDirection(b, n);
+  const base = { ...code, checks: [...code.checks, ...media] };
   const judged = b.judged?.[n.id] as Check[] | undefined;
   const r = judged ? mergeJudge(base, judged) : base;
   const sorted = [...r.checks].sort((x, y) => ORDER.indexOf(x.level) - ORDER.indexOf(y.level));
@@ -59,4 +61,41 @@ export function QualityCheck({ b, n, onJudged, className = "" }: { b: Brief; n: 
       ) : null}
     </section>
   );
+}
+
+/** Checks that need the browser: the photo's colour grade against the palette, and sound lengths. */
+function useMediaChecks(n: Narrative): Check[] {
+  const [out, setOut] = useState<Check[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const found: Check[] = [];
+    const jobs: Promise<void>[] = [];
+    if (n.photo && /^(https:|data:image)/.test(n.photo)) jobs.push(new Promise((res) => {
+      const img = new Image(); img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas"); c.width = c.height = 24;
+          const x = c.getContext("2d")!; x.drawImage(img, 0, 0, 24, 24);
+          const d = x.getImageData(0, 0, 24, 24).data; const buckets = new Map<string, number>();
+          for (let i = 0; i < d.length; i += 4) { const k = [d[i], d[i + 1], d[i + 2]].map((v) => (v >> 5) << 5).map((v) => v.toString(16).padStart(2, "0")).join(""); buckets.set(k, (buckets.get(k) ?? 0) + 1); }
+          const top = [...buckets.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => `#${k}`);
+          const far = top.map((h) => Math.min(...n.palette.map((p) => deltaE(h, p.hex)))).reduce((a, b) => a + b, 0) / top.length;
+          found.push(far > 35 ? { id: "image-grade", area: "Imagery", level: "tip", msg: `The photo's main colours (${top.join(", ")}) drift from the palette.`, fix: "Regenerate Imagery and name the palette colours in the prompt.", by: "code" }
+            : { id: "image-grade", area: "Imagery", level: "pass", msg: "The photo's colour grade sits close to the palette.", by: "code" });
+        } catch { /* CORS-tainted canvas: skip */ }
+        res();
+      };
+      img.onerror = () => { found.push({ id: "image-load", area: "Imagery", level: "warn", msg: "The atmosphere photo doesn't load.", by: "code" }); res(); };
+      img.src = n.photo!;
+    }));
+    for (const s of (n.sounds ?? []).filter((x) => x.kind === "logo")) jobs.push(new Promise((res) => {
+      const a = new Audio(); a.preload = "metadata";
+      a.onloadedmetadata = () => { const t = a.duration; if (Number.isFinite(t) && (t < 1.5 || t > 7)) found.push({ id: `sound-len-${s.id}`, area: "Sound", level: "warn", msg: `${s.name} is ${t.toFixed(1)} s; a sound logo works at 2–6 s.`, by: "code" }); res(); };
+      a.onerror = () => { found.push({ id: `sound-load-${s.id}`, area: "Sound", level: "warn", msg: `${s.name} doesn't play.`, by: "code" }); res(); };
+      a.src = s.url;
+    }));
+    Promise.all(jobs).then(() => { if (alive) setOut(found); });
+    return () => { alive = false; };
+  }, [n.photo, n.sounds, n.palette]);
+  return out;
 }

@@ -1,4 +1,5 @@
-import { ENGINE_STEPS, type Brief, type EngineEvent, type EngineStep } from "../brief";
+import { checkDirection, repairPalette } from "../validate";
+import { ENGINE_STEPS, type Brief, type Narrative, type EngineEvent, type EngineStep } from "../brief";
 import { MOCK_KEYWORDS, mockMatrix, mockNarratives, mockPersonas, mockResearch, mockRules } from "../mock";
 import * as llm from "./llm";
 
@@ -77,6 +78,17 @@ export async function* runEngine(brief: Brief, phase: Phase = "all"): AsyncGener
   if (live) b.narratives = await llm.marks(b, b.narratives).catch((e) => (console.error("marks", e), b.narratives));
   if (!live) await sleep(600);
   yield done("visuals");
+
+  // Quality gate: measure every direction, repair what code can fix, give copy one rewrite round, keep the rest for a human.
+  yield start("quality");
+  b.narratives = await Promise.all(b.narratives.map(async (n) => {
+    const { palette } = repairPalette(n);
+    let m: Narrative = { ...n, palette };
+    const copy = checkDirection(b, m).checks.filter((c) => (c.id === "voice-slop" || c.id === "voice-banned" || c.id === "voice-tagline") && c.level !== "pass");
+    if (live && copy.length) m = { ...m, ...(await llm.rewriteCopy(b, m, copy.map((c) => c.msg)).catch(() => ({}))) };
+    return m;
+  }));
+  yield done("quality", { data: b.narratives.map((n) => `${n.title}: ${checkDirection(b, n).score}`) });
 
   b.status = "narratives";
   yield { type: "brief", brief: b };

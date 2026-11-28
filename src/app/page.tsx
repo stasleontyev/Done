@@ -32,7 +32,7 @@ const MATRIX = [
 const PLANS = [
   { name: "Explore", for: "See who you are", price: "$0", items: ["Guided onboarding", "Strategy and matrix", "Three directions"] },
   { name: "Brand", for: "For founders", price: "$39", per: "/ mo", items: ["Complete identity", "Living guidebook", "Brand manager", "MCP and exports"], tag: "Popular" },
-  { name: "Studio", for: "For studios & agencies", price: "$99", per: "/ mo", items: ["Everything in Brand", "Several brands", "Higher allowances"] },
+  { name: "Team", for: "One brand, your whole team", price: "$99", per: "/ mo", items: ["Everything in Brand", "Seats and roles", "Shared storage and history"] },
 ];
 
 export default function Home() {

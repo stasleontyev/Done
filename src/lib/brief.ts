@@ -199,6 +199,7 @@ export const ENGINE_STEPS = [
   { key: "mindmap", title: "Mapping words to metaphors" },
   { key: "narratives", title: "Writing three directions" },
   { key: "visuals", title: "Drafting palette, type and mark" },
+  { key: "quality", title: "Checking contrast, mark and words" },
 ] as const;
 
 export type EngineStep = (typeof ENGINE_STEPS)[number]["key"];
