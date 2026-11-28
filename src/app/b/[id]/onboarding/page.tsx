@@ -15,8 +15,9 @@ const MOODS = [
   "Optimistic", "Quiet", "Energetic", "Crafted", "Precise", "Generous", "Mysterious", "Friendly", "Confident", "Curious",
 ];
 
-type StepKey = "name" | "describe" | "mood" | "audience" | "references" | "values" | "onlyness" | "purpose" | "naming" | "materials";
+type StepKey = "start" | "name" | "describe" | "mood" | "audience" | "references" | "values" | "onlyness" | "purpose" | "naming" | "materials";
 const ALL_STEPS: { key: StepKey; label: string }[] = [
+  { key: "start", label: "Start" },
   { key: "name", label: "Name" },
   { key: "describe", label: "What you do" },
   { key: "mood", label: "Mood" },
@@ -45,7 +46,7 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
 
   const steps = ALL_STEPS.filter((s) => s.key !== "naming" || brief?.input.needName);
-  const current = (brief?.draft?.step as StepKey) ?? "name";
+  const current = (brief?.draft?.step as StepKey) ?? "start";
   const idx = Math.max(0, steps.findIndex((s) => s.key === current));
 
   const setDraft = useCallback((p: Partial<Draft>) => update((b) => ({ ...b, draft: { ...b.draft!, ...p } })), [update]);
@@ -84,6 +85,7 @@ export default function Onboarding() {
   const isLast = idx === steps.length - 1;
   const canNext = (() => {
     switch (current) {
+      case "start": return brief.input.source === "scratch" || (brief.input.source === "website" ? /\./.test(brief.input.website ?? "") : brief.input.files.length > 0);
       case "name": return brief.input.needName || !!brief.input.name?.trim();
       case "describe": return brief.input.describe.trim().length > 10;
       case "audience": return d.chosenAudiences.length > 0;
@@ -110,6 +112,7 @@ export default function Onboarding() {
 
       <div className="mx-auto max-w-[1160px] px-6 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-12 pt-14 pb-40">
         <section key={current} className="rise max-w-[680px]">
+          {current === "start" && <StartStep b={brief} setInput={setInput} setDraft={setDraft} />}
           {current === "name" && <NameStep b={brief} setInput={setInput} />}
           {current === "describe" && <DescribeStep b={brief} setInput={setInput} />}
           {current === "mood" && <MoodStep b={brief} setInput={setInput} />}
@@ -209,6 +212,58 @@ function SelectCard({ on, onClick, children, className }: { on: boolean; onClick
 type SetInput = (p: Partial<Brief["input"]>) => void;
 type SetDraft = (p: Partial<Draft>) => void;
 
+function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; setDraft: SetDraft }) {
+  const src = b.input.source;
+  const opts = [
+    { k: "scratch", t: "From scratch", d: "An idea, maybe not even a name. We'll build it with you." },
+    { k: "website", t: "From your website", d: "We read your logo, colors, fonts and copy from the site." },
+    { k: "materials", t: "From your materials", d: "Decks, guidelines, logos. We'll tell you what we keep." },
+  ] as const;
+  function add(files: File[]) {
+    const all = [...b.input.files, ...files.map((f) => ({ name: f.name, size: f.size }))];
+    setInput({ files: all });
+    setDraft({ materialsFeedback: materialsFeedback(all) });
+  }
+  return (
+    <>
+      <Title sub="Start wherever you are. You can add the rest along the way.">Where do we start?</Title>
+      <div className="grid gap-3">
+        {opts.map((o) => (
+          <SelectCard key={o.k} on={src === o.k} onClick={() => setInput({ source: o.k })}>
+            <div className="pr-8">
+              <div className="font-semibold text-[18px]">{o.t}</div>
+              <div className="text-muted text-[15px] mt-1">{o.d}</div>
+            </div>
+            {src === o.k && o.k === "website" && (
+              <div className="mt-5" onClick={(e) => e.stopPropagation()}>
+                <input autoFocus value={b.input.website ?? ""} onChange={(e) => setInput({ website: e.target.value })} placeholder="yourcompany.com" className={cx(field, "text-[18px]")} />
+                <div className="mt-4 flex gap-2 flex-wrap">
+                  <Toggle on={!b.input.keepAssets} onClick={() => setInput({ keepAssets: false })}>Open to a rebrand</Toggle>
+                  <Toggle on={b.input.keepAssets} onClick={() => setInput({ keepAssets: true })}>Keep my logo and colors</Toggle>
+                </div>
+              </div>
+            )}
+            {src === o.k && o.k === "materials" && (
+              <div className="mt-5" onClick={(e) => e.stopPropagation()}>
+                <label className="block rounded-[18px] border border-dashed border-line p-6 text-center cursor-pointer hover:border-ink/30 transition">
+                  <FileUp className="mx-auto text-muted" size={20} />
+                  <div className="mt-2 text-[15px]">Drop files or click to add</div>
+                  <input type="file" multiple className="hidden" onChange={(e) => add(Array.from(e.target.files ?? []))} />
+                </label>
+                {b.draft!.materialsFeedback.length > 0 && (
+                  <div className="mt-3 divide-y divide-line">
+                    {b.draft!.materialsFeedback.map((m) => <div key={m.file} className="py-2.5 flex justify-between gap-4 text-[14px]"><span className="truncate">{m.file}</span><span className="text-muted text-right">{m.take}</span></div>)}
+                  </div>
+                )}
+              </div>
+            )}
+          </SelectCard>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function NameStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   return (
     <>
@@ -229,7 +284,7 @@ function DescribeStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
       <textarea autoFocus value={b.input.describe} onChange={(e) => setInput({ describe: e.target.value })} rows={4}
         placeholder="We bake sourdough for offices in Berlin and deliver it before 9am…" className={cx(field, "text-[20px] resize-none leading-relaxed")} />
       <div className="mt-12 grid gap-8">
-        <div>
+        {b.input.source !== "website" && <div>
           <div className="text-[15px] mb-2">Website <span className="text-muted">· optional</span></div>
           <input value={b.input.website ?? ""} onChange={(e) => setInput({ website: e.target.value })} placeholder="https://" className={cx(field, "text-[17px]")} />
           {!!b.input.website?.trim() && (
@@ -238,7 +293,7 @@ function DescribeStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
               <Toggle on={b.input.keepAssets} onClick={() => setInput({ keepAssets: true })}>Keep my logo and colors</Toggle>
             </div>
           )}
-        </div>
+        </div>}
         <div>
           <div className="text-[15px] mb-3">You are</div>
           <div className="flex gap-2 flex-wrap">
@@ -452,6 +507,7 @@ function MaterialsStep({ b, d, setInput, setDraft }: { b: Brief; d: Draft; setIn
 function Understood({ b }: { b: Brief }) {
   const d = b.draft!;
   const rows: [string, ReactNode][] = [
+    ["Start", { scratch: "From scratch", website: `From ${b.input.website || "your website"}`, materials: `From ${b.input.files.length} file(s)` }[b.input.source]],
     ["Name", b.input.needName ? (b.name && b.name !== "Untitled" ? b.name : <i className="text-muted">to be named</i>) : b.input.name],
     ["What you do", b.input.describe],
     ["Mood", b.input.moods.join(", ")],
@@ -465,7 +521,7 @@ function Understood({ b }: { b: Brief }) {
   return (
     <div className="rounded-[24px] bg-surface p-6">
       <div className="text-[13px] text-muted">What we understood</div>
-      {filled.length === 0 && <p className="mt-4 text-[15px] text-muted">Your answers will build up here.</p>}
+      {filled.length === 1 && <p className="mt-4 text-[15px] text-muted">Your answers will build up here.</p>}
       <dl className="mt-4 space-y-4">
         {filled.map(([k, v]) => (
           <div key={k} className="rise">

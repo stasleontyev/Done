@@ -1,14 +1,18 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BookOpen, Blocks, Download, LayoutGrid, Plug, ShieldCheck, Users, Wrench } from "lucide-react";
+import { BookOpen, Blocks, ChevronDown, LayoutGrid, Plug, Settings as Gear, ShieldCheck, Users, Wrench } from "lucide-react";
 import { Button, Card, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
 import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
-import { toBrandMd, toSkillMd } from "@/lib/brandmd";
-import { toCSS, toDTCG } from "@/lib/tokens";
 import type { Brief, Narrative } from "@/lib/brief";
 import type { CheckResult } from "@/lib/check";
+import { ExportButtons, H } from "@/components/cabinet/shared";
+import { ASSET_SECTIONS, Assets, type AssetSection } from "@/components/cabinet/Assets";
+import { Manager } from "@/components/cabinet/Manager";
+import { Integrations } from "@/components/cabinet/Integrations";
+import { Team } from "@/components/cabinet/Team";
+import { Settings } from "@/components/cabinet/Settings";
 
 const NAV = [
   { key: "overview", label: "Overview", icon: LayoutGrid },
@@ -18,52 +22,74 @@ const NAV = [
   { key: "integrations", label: "Integrations", icon: Plug },
   { key: "team", label: "Team", icon: Users },
 ] as const;
-type Tab = (typeof NAV)[number]["key"];
+type Tab = (typeof NAV)[number]["key"] | "settings";
 
 export default function Cabinet() {
   const { id } = useParams<{ id: string }>();
   const { brief } = useBrief(id);
   const [tab, setTab] = useState<Tab>("overview");
+  const [section, setSection] = useState<AssetSection>("Overview");
   if (brief === undefined) return null;
   if (!brief) return <p className="p-10">Brand not found.</p>;
   const n = brief.narratives.find((x) => x.id === brief.selectedNarrativeId) ?? brief.narratives[0];
+  const go = (t: Tab) => { setTab(t); window.scrollTo(0, 0); };
 
   return (
     <div className="flex-1 flex">
       <GoogleFonts families={[n.fonts.display, n.fonts.text]} />
-      <aside className="w-[240px] shrink-0 border-r border-line p-5 hidden md:flex flex-col gap-1 sticky top-0 h-screen">
-        <Wordmark className="mb-6 px-3" />
-        <div className="flex items-center gap-3 px-3 mb-6">
-          <BrandMark n={n} name={brief.name} size={32} />
-          <span className="font-semibold truncate">{brief.name}</span>
+      <aside className="w-[248px] shrink-0 border-r border-line p-4 hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto">
+        <Wordmark className="mb-6 px-3 pt-1" />
+        <div className="flex items-center gap-3 px-3 py-2 mb-4 rounded-[14px] bg-surface">
+          <BrandMark n={n} name={brief.name} size={28} />
+          <span className="font-semibold truncate text-[15px]">{brief.name}</span>
         </div>
-        {NAV.map((i) => (
-          <button key={i.key} onClick={() => setTab(i.key)}
-            className={cx("h-10 px-3 rounded-pill flex items-center gap-3 text-[15px] cursor-pointer", tab === i.key ? "bg-surface font-medium" : "text-muted hover:text-ink")}>
-            <i.icon size={17} /> {i.label}
+        <nav className="flex flex-col gap-0.5">
+          {NAV.map((i) => (
+            <div key={i.key}>
+              <button onClick={() => go(i.key)}
+                className={cx("w-full h-10 px-3 rounded-[12px] flex items-center gap-3 text-[15px] cursor-pointer", tab === i.key ? "bg-surface font-medium" : "text-muted hover:text-ink")}>
+                <i.icon size={17} /> <span className="flex-1 text-left">{i.label}</span>
+                {i.key === "assets" && <ChevronDown size={15} className={cx("transition", tab === "assets" ? "" : "-rotate-90")} />}
+              </button>
+              {i.key === "assets" && tab === "assets" && (
+                <div className="ml-[22px] pl-3 border-l border-line my-1 flex flex-col">
+                  {ASSET_SECTIONS.map((s) => (
+                    <button key={s} onClick={() => { setSection(s); window.scrollTo(0, 0); }}
+                      className={cx("h-8 px-2 text-left text-[14px] rounded-[8px] cursor-pointer", section === s ? "text-ink font-medium" : "text-muted hover:text-ink")}>{s}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </nav>
+        <div className="mt-auto pt-4 border-t border-line">
+          <button onClick={() => go("settings")} className={cx("w-full h-10 px-3 rounded-[12px] flex items-center gap-3 text-[15px] cursor-pointer", tab === "settings" ? "bg-surface font-medium" : "text-muted hover:text-ink")}>
+            <Gear size={17} /> Settings
           </button>
-        ))}
-      </aside>
-      <main className="flex-1 p-6 md:p-10 max-w-[1100px]">
-        <div className="md:hidden flex gap-2 overflow-x-auto mb-6">
-          {NAV.map((i) => <button key={i.key} onClick={() => setTab(i.key)} className={cx("h-9 px-4 rounded-pill text-[14px] shrink-0", tab === i.key ? "bg-ink text-white" : "bg-surface")}>{i.label}</button>)}
+          <div className="mt-2 px-3 flex items-center gap-3 text-[14px]">
+            <span className="size-7 rounded-full bg-ink text-white grid place-items-center text-[12px]">Y</span>
+            <span className="flex-1 truncate">Your account</span>
+            <span className="text-[12px] text-muted">Team</span>
+          </div>
         </div>
+      </aside>
+      <main className="flex-1 min-w-0 p-6 md:p-10 max-w-[1100px]">
+        <div className="md:hidden flex gap-2 overflow-x-auto mb-6">
+          {[...NAV, { key: "settings" as const, label: "Settings" }].map((i) => <button key={i.key} onClick={() => go(i.key)} className={cx("h-9 px-4 rounded-pill text-[14px] shrink-0", tab === i.key ? "bg-ink text-white" : "bg-surface")}>{i.label}</button>)}
+        </div>
+        {tab === "assets" && (
+          <div className="md:hidden flex gap-2 overflow-x-auto mb-6">
+            {ASSET_SECTIONS.map((s) => <button key={s} onClick={() => setSection(s)} className={cx("h-8 px-3 rounded-pill text-[13px] shrink-0 border", section === s ? "border-ink" : "border-line")}>{s}</button>)}
+          </div>
+        )}
         {tab === "overview" && <Overview b={brief} n={n} />}
-        {tab === "assets" && <Assets b={brief} n={n} />}
+        {tab === "assets" && <Assets b={brief} n={n} section={section} />}
         {tab === "manager" && <Manager b={brief} />}
         {tab === "tools" && <Tools b={brief} n={n} />}
         {tab === "integrations" && <Integrations b={brief} />}
-        {tab === "team" && <Soon title="Team" text="Invite people, set roles. Coming after the hackathon." />}
+        {tab === "team" && <Team b={brief} />}
+        {tab === "settings" && <Settings b={brief} />}
       </main>
-    </div>
-  );
-}
-
-function H({ children, sub }: { children: React.ReactNode; sub?: string }) {
-  return (
-    <div className="mb-8">
-      <h1 className="display text-[48px]">{children}</h1>
-      {sub && <p className="text-muted mt-2 text-[17px]">{sub}</p>}
     </div>
   );
 }
@@ -95,152 +121,15 @@ function Overview({ b, n }: { b: Brief; n: Narrative }) {
           <div className="space-y-2">{b.personas.map((p) => <div key={p.name} className="rounded-[20px] bg-white p-4 text-[15px]"><b>{p.name}.</b> {p.pain}</div>)}</div>
         </Card>
       </div>
-    </>
-  );
-}
-
-const SECTIONS = ["Overview", "Purpose", "Voice & Tone", "Logo", "Color", "Typography", "Imagery", "Icons", "Motion", "Sound & Voice", "Components", "Positioning"] as const;
-
-function Assets({ b, n }: { b: Brief; n: Narrative }) {
-  const [s, setS] = useState<(typeof SECTIONS)[number]>("Voice & Tone");
-  const c = paletteOf(n);
-  const rules = b.rules.filter((r) => r.section === s);
-  return (
-    <>
-      <H sub="Your guidebook. Every rule knows why it exists.">Assets</H>
-      <div className="flex flex-wrap gap-2 mb-8">
-        {SECTIONS.map((x) => <button key={x} onClick={() => setS(x)} className={cx("h-9 px-4 rounded-pill text-[14px] cursor-pointer", s === x ? "bg-ink text-white" : "bg-surface hover:bg-line")}>{x}</button>)}
-      </div>
-      {s === "Voice & Tone" && (
-        <Card><Label>How we speak</Label><p className="text-[20px]">{n.howWeSpeak}</p></Card>
-      )}
-      {s === "Color" && (
-        <div className="grid sm:grid-cols-4 gap-3">
-          {n.palette.map((p) => (
-            <div key={p.hex} className="rounded-[28px] overflow-hidden bg-surface">
-              <div className="h-32" style={{ background: p.hex }} />
-              <div className="p-4"><div className="font-semibold">{p.name}</div><div className="text-muted text-[14px]">{p.hex} · {p.role}</div></div>
-            </div>
-          ))}
-        </div>
-      )}
-      {s === "Typography" && (
-        <Card>
-          <div style={{ fontFamily: n.fonts.display, fontWeight: 800 }} className="text-[64px] leading-none tracking-tight">{n.fonts.display}</div>
-          <p style={{ fontFamily: n.fonts.text }} className="mt-4 text-[18px] max-w-[560px]">{n.story} — set in {n.fonts.text}.</p>
-        </Card>
-      )}
-      {s === "Logo" && (
-        <div className="grid sm:grid-cols-3 gap-3">
-          {([["color", c.bg], ["white", c.accent], ["black", "#ffffff"]] as const).map(([tone, bg]) => (
-            <div key={tone} className="rounded-[28px] h-56 flex items-center justify-center gap-4" style={{ background: bg }}>
-              <BrandMark n={n} name={b.name} size={72} tone={tone} />
-              <span style={{ fontFamily: n.fonts.display, fontWeight: 800, color: tone === "white" ? "#fff" : tone === "black" ? "#000" : c.text }} className="text-[36px] tracking-tight">{b.name}</span>
-            </div>
-          ))}
-          {n.markIdea && <p className="sm:col-span-3 text-muted px-2">{n.markIdea}</p>}
-        </div>
-      )}
-      {s === "Purpose" && (
-        <Card><Label>Purpose</Label><p className="text-[28px] display">{b.matrix?.purpose}</p><Label><span className="block mt-6">Values</span></Label><p>{n.values.join(" · ")}</p></Card>
-      )}
-      {s === "Overview" && (
-        <Card><Label>In one sentence</Label><p className="text-[24px]">{n.bigIdea}</p><p className="mt-4 text-muted">{b.input.describe}</p></Card>
-      )}
-      {s === "Components" && <Components n={n} />}
-      {s === "Positioning" && (
-        <div className="grid md:grid-cols-2 gap-4">
-          <Card><Label>Character map</Label><AxesBars axes={n.axes} /></Card>
-          <Card>
-            <Label>Mindmap: how we got here</Label>
-            <div className="flex flex-wrap gap-2">{b.keywords.map((k) => <span key={k} className="px-4 h-9 leading-9 rounded-pill bg-white text-[15px]">{k}</span>)}</div>
-            <p className="mt-6 text-muted">→ {n.title}: {n.why}</p>
-          </Card>
-          <Card className="md:col-span-2">
-            <Label>Personas</Label>
-            <div className="grid sm:grid-cols-3 gap-3">
-              {b.personas.map((p) => (
-                <div key={p.name} className="rounded-[24px] bg-white p-5 text-[15px]">
-                  <div className="font-semibold">{p.name}</div><div className="text-muted">{p.who}</div>
-                  <div className="mt-3 italic">“{p.quote}”</div>
-                  <div className="mt-3 text-muted text-[13px]">Loves: {p.brands.join(", ")}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      )}
-      {!["Voice & Tone", "Color", "Typography", "Logo", "Purpose", "Overview", "Components", "Positioning"].includes(s) && <Soon title={s} text="Generator in progress." />}
-      {rules.length > 0 && (
-        <div className="mt-4 space-y-2">
-          {rules.map((r) => (
-            <div key={r.id} className="rounded-[24px] border border-line p-5 text-[15px]">
-              <div className="flex gap-2 text-[12px] text-muted uppercase tracking-[0.08em]"><span>{r.kind}</span><span>·</span><span>why: {r.matrixCell}</span></div>
-              <div className="mt-1">{r.text}</div>
-              {r.ok && <div className="mt-2 text-green-700">✓ {r.ok}</div>}
-              {r.bad && <div className="text-red-600">✕ {r.bad}</div>}
-            </div>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-function Components({ n }: { n: Narrative }) {
-  const c = paletteOf(n);
-  const ui = { fontFamily: n.fonts.text };
-  return (
-    <div className="grid md:grid-cols-2 gap-4">
-      {([["Light", c.bg, c.text, c.surface], ["Dark", c.text, c.bg, "rgba(255,255,255,.08)"]] as const).map(([label, bg, fg, sf]) => (
-        <div key={label} className="rounded-card p-8 space-y-5" style={{ background: bg, color: fg, ...ui }}>
-          <div className="text-[12px] uppercase tracking-[0.08em] opacity-60">{label}</div>
-          <div className="flex flex-wrap gap-2">
-            <button className="h-11 px-5 rounded-full font-semibold" style={{ background: c.accent, color: c.bg }}>Get started</button>
-            <button className="h-11 px-5 rounded-full border" style={{ borderColor: fg }}>Learn more</button>
+      <section className="mt-4 rounded-card border border-line p-8">
+        <div className="flex items-end justify-between gap-6 flex-wrap">
+          <div>
+            <div className="font-semibold">Take your brand anywhere</div>
+            <div className="text-[15px] text-muted mt-1">Full context for agents, tokens for code and design tools.</div>
           </div>
-          <input placeholder="you@company.com" className="w-full h-11 px-4 rounded-xl outline-none" style={{ background: sf, color: fg }} />
-          <div className="flex gap-2">{n.values.slice(0, 3).map((v) => <span key={v} className="px-3 h-8 leading-8 rounded-full text-[13px]" style={{ background: sf }}>{v}</span>)}</div>
-          <div className="rounded-2xl p-5" style={{ background: sf }}>
-            <div style={{ fontFamily: n.fonts.display, fontWeight: 800 }} className="text-[22px]">{n.tagline}</div>
-            <div className="opacity-70 text-[14px] mt-1">{n.bigIdea}</div>
-          </div>
+          <ExportButtons b={b} kinds={["brand.md", "SKILL.md", "tokens.json", "brand.css", "logo.svg"]} />
         </div>
-      ))}
-    </div>
-  );
-}
-
-function Manager({ b }: { b: Brief }) {
-  const [content, setContent] = useState("Unleash your revolutionary brand with our game-changing platform! Background: #FF0000");
-  const [res, setRes] = useState<CheckResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function run() {
-    setBusy(true);
-    const r = await fetch("/api/check", { method: "POST", body: JSON.stringify({ brief: b, content }) });
-    setRes(await r.json());
-    setBusy(false);
-  }
-  return (
-    <>
-      <H sub="Paste a post, a headline or a color. Get a verdict and a fixed version.">Brand manager</H>
-      <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} className="w-full p-6 rounded-[28px] bg-surface outline-none text-[17px] resize-none" />
-      <Button className="mt-3" onClick={run} disabled={busy}>{busy ? "Checking…" : "Check"}</Button>
-      {res && (
-        <div className="mt-6 space-y-3 rise">
-          <Card className="flex items-center gap-6">
-            <div className="display text-[64px]">{res.score}</div>
-            <div className="text-[17px]">{res.summary}</div>
-          </Card>
-          {res.violations.map((v, i) => (
-            <div key={i} className="rounded-[24px] border border-line p-5">
-              <div className="text-[12px] text-muted uppercase tracking-[0.08em]">rule {v.ruleId} · matrix: {v.matrixCell}</div>
-              <div className="mt-1">{v.message}</div>
-            </div>
-          ))}
-          {res.fixed && <Card><Label>Fixed version</Label><p className="text-[17px]">{res.fixed}</p></Card>}
-        </div>
-      )}
+      </section>
     </>
   );
 }
@@ -330,35 +219,3 @@ function SocialPost({ b, n, onBack }: { b: Brief; n: Narrative; onBack: () => vo
   );
 }
 
-function Integrations({ b }: { b: Brief }) {
-  function download(name: string, text: string) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
-    a.download = name;
-    a.click();
-  }
-  return (
-    <>
-      <H sub="Give your brand to every agent and tool.">Integrations</H>
-      <Card>
-        <Label>MCP server</Label>
-        <code className="block rounded-[20px] bg-white p-4 text-[14px] break-all">{`${typeof window !== "undefined" ? window.location.origin : ""}/api/mcp/${b.id}`}</code>
-        <pre className="mt-3 rounded-[20px] bg-white p-4 text-[13px] overflow-x-auto">{`claude mcp add --transport http ${b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")} ${typeof window !== "undefined" ? window.location.origin : ""}/api/mcp/${b.id}`}</pre>
-        <p className="mt-3 text-muted text-[14px]">Tools: get_brand_context, get_guidelines, get_tokens, get_assets, check_asset.</p>
-      </Card>
-      <Card className="mt-4">
-        <Label>Export</Label>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="soft" onClick={() => download("brand.md", toBrandMd(b))}><Download size={16} /> brand.md</Button>
-          <Button variant="soft" onClick={() => download("SKILL.md", toSkillMd(b, `${window.location.origin}/api/mcp/${b.id}`))}><Download size={16} /> SKILL.md</Button>
-          <Button variant="soft" onClick={() => download("tokens.json", JSON.stringify(toDTCG(b), null, 2))}><Download size={16} /> DTCG tokens</Button>
-          <Button variant="soft" onClick={() => download("brand.css", toCSS(b))}><Download size={16} /> CSS theme</Button>
-        </div>
-      </Card>
-    </>
-  );
-}
-
-function Soon({ title, text }: { title: string; text: string }) {
-  return <Card className="text-center py-16"><div className="display text-[32px]">{title}</div><p className="text-muted mt-2">{text}</p></Card>;
-}

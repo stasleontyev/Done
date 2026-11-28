@@ -28,6 +28,7 @@ export const AxesSchema = z.object({
 });
 
 export const InputSchema = z.object({
+  source: z.enum(["scratch", "website", "materials"]).default("scratch"),
   name: z.string().optional(),
   needName: z.boolean().default(false),
   describe: z.string().default(""),

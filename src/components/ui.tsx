@@ -8,9 +8,8 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cx("display text-[22px] tracking-tight flex items-center gap-1.5", className)}>
-      <span className="inline-block size-3.5 rounded-full bg-ink" />
-      done
+    <Link href="/" className={cx("display text-[22px] tracking-tight", className)}>
+      Done
     </Link>
   );
 }

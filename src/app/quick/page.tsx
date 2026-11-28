@@ -31,7 +31,7 @@ export default function QuickCreate() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("describe");
   const [advanced, setAdvanced] = useState(false);
   const [input, setInput] = useState<BrandInput>({
-    name: "", needName: false, describe: "", website: "", files: [], moods: [], brandsYouLove: [],
+    source: "scratch", name: "", needName: false, describe: "", website: "", files: [], moods: [], brandsYouLove: [],
     role: "founder", keepAssets: false, competitors: "",
   });
   const set = (p: Partial<BrandInput>) => setInput((s) => ({ ...s, ...p }));

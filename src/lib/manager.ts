@@ -23,28 +23,40 @@ const Judgment = z.object({
 const ROLE_TONE = { founder: "Explain in business terms.", designer: "Explain in design terms.", marketer: "Explain in marketing and product terms." };
 
 /** Brand manager: exact checks in code, judgment by Claude against the narrative rules and the matrix. */
-export async function checkContent(b: Brief, content: string, channel = "general"): Promise<CheckResult> {
+export type Attachment = { name: string; mediaType: string; data: string }; // data: base64 data URL
+
+export async function checkContent(b: Brief, content: string, channel = "general", files: Attachment[] = []): Promise<CheckResult> {
   const exact = exactChecks(b, content);
   if (!hasLLM()) {
     return { score: Math.max(0, 100 - exact.length * 20), violations: exact, fixed: exact.length ? fixExact(b, content) : undefined, needsHuman: false, summary: exact.length ? `${exact.length} issue(s) found.` : "Sounds like us." };
   }
   const n = b.narratives.find((x) => x.id === b.selectedNarrativeId) ?? b.narratives[0];
-  const { object } = await generateObject({
-    model: MODEL,
-    schema: Judgment,
-    system: `You are the brand manager of ${b.name}. You check content against the brand and fix it. ${ROLE_TONE[b.input.role]}
-Every violation must cite a rule id from the list and the matrix cell it protects. Keep facts from the original; change only what breaks the brand.`,
-    prompt: `Matrix: ${JSON.stringify(b.matrix)}
+  const prompt = `Matrix: ${JSON.stringify(b.matrix)}
 Narrative "${n.title}": speak: ${n.howWeSpeak} / look: ${n.howWeLook} / act: ${n.howWeAct}. Tagline: ${n.tagline}.
 Palette: ${n.palette.map((p) => `${p.role} ${p.hex}`).join(", ")}. Fonts: ${n.fonts.display} / ${n.fonts.text}.
 Rules:\n${b.rules.map((r) => `- [${r.id}] (${r.kind}/${r.scope}, protects ${r.matrixCell}) ${r.text}`).join("\n")}
 Deterministic checks already found: ${JSON.stringify(exact)}
 
 Channel: ${channel}
+${files.length ? `Attached files: ${files.map((f) => f.name).join(", ")}. Judge their visuals (colors, type, logo use, imagery) and any text in them. For "fixed", describe concrete changes for files and rewrite any text.` : ""}
 Content to check:
 """
 ${content}
-"""`,
+"""`;
+  const { object } = await generateObject({
+    model: MODEL,
+    schema: Judgment,
+    system: `You are the brand manager of ${b.name}. You check content against the brand and fix it. ${ROLE_TONE[b.input.role]}
+Every violation must cite a rule id from the list and the matrix cell it protects. Keep facts from the original; change only what breaks the brand.`,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "text", text: prompt },
+        ...files.map((f) => f.mediaType.startsWith("image/")
+          ? { type: "image" as const, image: f.data }
+          : { type: "file" as const, data: f.data, mediaType: f.mediaType }),
+      ],
+    }],
   });
   const seen = new Set(object.violations.map((v) => v.excerpt?.toLowerCase()));
   const violations = [...exact.filter((e) => !seen.has(e.excerpt?.toLowerCase())), ...object.violations];
