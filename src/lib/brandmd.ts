@@ -41,3 +41,21 @@ export function toBrandMd(b: Brief): string {
   ];
   return lines.filter((l) => l !== undefined).join("\n");
 }
+
+/** SKILL.md: tells an agent how to use this brand (pairs with brand.md and the MCP server). */
+export function toSkillMd(b: Brief, mcpUrl: string): string {
+  const slug = b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand";
+  return `---
+name: ${slug}-brand
+description: Write, design or review anything for ${b.name} in its brand voice and visual identity. Use for posts, pages, decks, UI copy and visuals.
+---
+
+# ${b.name} brand
+
+1. Read \`brand.md\` (or call \`get_brand_context\` on the MCP server: ${mcpUrl}).
+2. Pull exact values with \`get_tokens\` (colors, fonts). Never invent colors.
+3. Draft the asset following "We speak / We look / We act".
+4. Run \`check_asset\` on the draft. Apply the fixed version. If \`needsHuman\` is true, stop and ask a person.
+5. Explain choices in the language of the commitment matrix (Identity, Aims, Mores, Purpose, Onlyness, Values).
+`;
+}

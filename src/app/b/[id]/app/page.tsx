@@ -5,7 +5,7 @@ import { BookOpen, Blocks, Download, LayoutGrid, Plug, ShieldCheck, Users, Wrenc
 import { Button, Card, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
 import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
-import { toBrandMd } from "@/lib/brandmd";
+import { toBrandMd, toSkillMd } from "@/lib/brandmd";
 import { toCSS, toDTCG } from "@/lib/tokens";
 import type { Brief, Narrative } from "@/lib/brief";
 import type { CheckResult } from "@/lib/check";
@@ -147,7 +147,30 @@ function Assets({ b, n }: { b: Brief; n: Narrative }) {
       {s === "Overview" && (
         <Card><Label>In one sentence</Label><p className="text-[24px]">{n.bigIdea}</p><p className="mt-4 text-muted">{b.input.describe}</p></Card>
       )}
-      {!["Voice & Tone", "Color", "Typography", "Logo", "Purpose", "Overview"].includes(s) && <Soon title={s} text="Generator in progress." />}
+      {s === "Components" && <Components n={n} />}
+      {s === "Positioning" && (
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card><Label>Character map</Label><AxesBars axes={n.axes} /></Card>
+          <Card>
+            <Label>Mindmap: how we got here</Label>
+            <div className="flex flex-wrap gap-2">{b.keywords.map((k) => <span key={k} className="px-4 h-9 leading-9 rounded-pill bg-white text-[15px]">{k}</span>)}</div>
+            <p className="mt-6 text-muted">→ {n.title}: {n.why}</p>
+          </Card>
+          <Card className="md:col-span-2">
+            <Label>Personas</Label>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {b.personas.map((p) => (
+                <div key={p.name} className="rounded-[24px] bg-white p-5 text-[15px]">
+                  <div className="font-semibold">{p.name}</div><div className="text-muted">{p.who}</div>
+                  <div className="mt-3 italic">“{p.quote}”</div>
+                  <div className="mt-3 text-muted text-[13px]">Loves: {p.brands.join(", ")}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
+      {!["Voice & Tone", "Color", "Typography", "Logo", "Purpose", "Overview", "Components", "Positioning"].includes(s) && <Soon title={s} text="Generator in progress." />}
       {rules.length > 0 && (
         <div className="mt-4 space-y-2">
           {rules.map((r) => (
@@ -161,6 +184,30 @@ function Assets({ b, n }: { b: Brief; n: Narrative }) {
         </div>
       )}
     </>
+  );
+}
+
+function Components({ n }: { n: Narrative }) {
+  const c = paletteOf(n);
+  const ui = { fontFamily: n.fonts.text };
+  return (
+    <div className="grid md:grid-cols-2 gap-4">
+      {([["Light", c.bg, c.text, c.surface], ["Dark", c.text, c.bg, "rgba(255,255,255,.08)"]] as const).map(([label, bg, fg, sf]) => (
+        <div key={label} className="rounded-card p-8 space-y-5" style={{ background: bg, color: fg, ...ui }}>
+          <div className="text-[12px] uppercase tracking-[0.08em] opacity-60">{label}</div>
+          <div className="flex flex-wrap gap-2">
+            <button className="h-11 px-5 rounded-full font-semibold" style={{ background: c.accent, color: c.bg }}>Get started</button>
+            <button className="h-11 px-5 rounded-full border" style={{ borderColor: fg }}>Learn more</button>
+          </div>
+          <input placeholder="you@company.com" className="w-full h-11 px-4 rounded-xl outline-none" style={{ background: sf, color: fg }} />
+          <div className="flex gap-2">{n.values.slice(0, 3).map((v) => <span key={v} className="px-3 h-8 leading-8 rounded-full text-[13px]" style={{ background: sf }}>{v}</span>)}</div>
+          <div className="rounded-2xl p-5" style={{ background: sf }}>
+            <div style={{ fontFamily: n.fonts.display, fontWeight: 800 }} className="text-[22px]">{n.tagline}</div>
+            <div className="opacity-70 text-[14px] mt-1">{n.bigIdea}</div>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -303,7 +350,7 @@ function Integrations({ b }: { b: Brief }) {
         <Label>Export</Label>
         <div className="flex flex-wrap gap-2">
           <Button variant="soft" onClick={() => download("brand.md", toBrandMd(b))}><Download size={16} /> brand.md</Button>
-          <Button variant="soft" disabled>SKILL.md</Button>
+          <Button variant="soft" onClick={() => download("SKILL.md", toSkillMd(b, `${window.location.origin}/api/mcp/${b.id}`))}><Download size={16} /> SKILL.md</Button>
           <Button variant="soft" onClick={() => download("tokens.json", JSON.stringify(toDTCG(b), null, 2))}><Download size={16} /> DTCG tokens</Button>
           <Button variant="soft" onClick={() => download("brand.css", toCSS(b))}><Download size={16} /> CSS theme</Button>
         </div>
