@@ -32,7 +32,7 @@ export default function QuickCreate() {
   const [advanced, setAdvanced] = useState(false);
   const [input, setInput] = useState<BrandInput>({
     source: "scratch", name: "", needName: false, describe: "", website: "", files: [], moods: [], brandsYouLove: [],
-    role: "founder", keepAssets: false, competitors: "",
+    role: "founder", keepAssets: false, competitors: "", styleRefs: [],
   });
   const set = (p: Partial<BrandInput>) => setInput((s) => ({ ...s, ...p }));
   const toggle = (k: "moods" | "brandsYouLove", v: string) =>

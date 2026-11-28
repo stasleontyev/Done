@@ -2,6 +2,7 @@ import { generateText } from "ai";
 import { connection } from "next/server";
 import { hasLLM } from "@/lib/engine/llm";
 import { blobCheck } from "@/lib/db";
+import { searchArena } from "@/lib/arena";
 
 /** Which integrations are live. Makes one tiny model call to prove the AI Gateway works. */
 export async function GET() {
@@ -19,5 +20,6 @@ export async function GET() {
     auth: process.env.AI_GATEWAY_API_KEY ? "api key" : process.env.VERCEL === "1" ? "vercel oidc" : "none",
     blob: !!process.env.BLOB_READ_WRITE_TOKEN ? await blobCheck() : false,
     tavily: !!process.env.TAVILY_API_KEY,
+    arena: await searchArena("minimal brand identity", 5).then((r) => (r.refs.length ? `ok (${r.refs.length})` : `error: ${r.error}`)),
   });
 }

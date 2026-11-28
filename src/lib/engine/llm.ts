@@ -24,6 +24,11 @@ Brand (right): Purpose (why we exist, pairs with Identity), Onlyness (what makes
 Character axes run from -2 (left pole) to +2 (right pole): modern(Modern↔Classic), playful(Playful↔Serious), organic(Organic↔Geometric), minimal(Minimal↔Loud), emotional(Emotional↔Functional), practical(Practical↔Luxurious).
 Write in plain, specific English. No marketing clichés (revolutionary, game-changing, unleash, synergy, cutting-edge). Be concrete about this company, never generic.`;
 
+/** Up to 6 liked style references as image parts for multimodal prompts. */
+function refImages(b: Brief) {
+  return (b.input.styleRefs ?? []).filter((r) => r.url.startsWith("https://")).slice(0, 6).map((r) => ({ type: "image" as const, image: new URL(r.url) }));
+}
+
 function inputBlock(b: Brief) {
   const i = b.input;
   return [
@@ -33,6 +38,7 @@ function inputBlock(b: Brief) {
     i.moods.length && `Mood they want: ${i.moods.join(", ")}`,
     i.brandsYouLove.length && `Brands they love: ${i.brandsYouLove.join(", ")}`,
     i.competitors && `Competitors: ${i.competitors}`,
+    i.styleRefs?.length && `Style references they liked (images attached where possible): ${i.styleRefs.map((r) => r.title || "untitled").join("; ")}`,
     i.files.length && `Files provided: ${i.files.map((f) => f.name).join(", ")}`,
     `User role: ${i.role}`,
     b.draft?.chosenAudiences.length && `Confirmed audience: ${b.draft.chosenAudiences.map((a) => `${a.name}: ${a.who}; pain: ${a.pain}; goals: ${a.goals.join(", ")}`).join(" | ")}`,
@@ -95,8 +101,8 @@ export async function narratives(b: Brief, axes: Strategy["axes"]): Promise<Narr
     model: NARRATIVE_MODEL,
     schema: NarrativesSchema,
     system: METHOD,
-    prompt: `${inputBlock(b)}
-
+    messages: [{ role: "user", content: [...refImages(b), { type: "text", text: `${inputBlock(b)}
+${b.input.styleRefs?.length ? "\nThe attached images are style references the user liked. Let palette, type and 'how we look' answer to them: name what you take from them, never copy." : ""}
 Matrix: ${JSON.stringify(b.matrix)}
 Personas: ${b.personas.map((p) => `${p.name}: ${p.pain}`).join("; ")}
 Keywords: ${b.keywords.join(", ")}
@@ -106,7 +112,7 @@ Write 3 brand narratives that grow from the same matrix but are clearly differen
 Each: a metaphor title (1-2 words), tagline (max 6 words), Big Idea (one sentence naming the company), a short story (3 sentences), emotion, 5 values,
 how we speak / look / act (one sentence each, specific enough to check content against), 5-8 keywords (concrete words and images this direction owns), axes, a 4-color palette with roles exactly: accent, background, surface, text
 (hex, readable text on background), and fonts picked ONLY from: ${FONT_CATALOG.join(", ")}.
-"why" = one sentence linking the narrative to a named matrix cell.`,
+"why" = one sentence linking the narrative to a named matrix cell.` }] }],
   });
   return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}` }));
 }

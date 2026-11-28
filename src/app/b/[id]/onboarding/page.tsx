@@ -15,12 +15,13 @@ const MOODS = [
   "Optimistic", "Quiet", "Energetic", "Crafted", "Precise", "Generous", "Mysterious", "Friendly", "Confident", "Curious",
 ];
 
-type StepKey = "start" | "name" | "describe" | "mood" | "audience" | "references" | "values" | "onlyness" | "purpose" | "naming" | "materials";
+type StepKey = "start" | "name" | "describe" | "mood" | "style" | "audience" | "references" | "values" | "onlyness" | "purpose" | "naming" | "materials";
 const ALL_STEPS: { key: StepKey; label: string }[] = [
   { key: "start", label: "Start" },
   { key: "name", label: "Name" },
   { key: "describe", label: "What you do" },
   { key: "mood", label: "Mood" },
+  { key: "style", label: "Style references" },
   { key: "audience", label: "Audience" },
   { key: "references", label: "Kindred brands" },
   { key: "values", label: "Values" },
@@ -113,7 +114,7 @@ export default function Onboarding() {
           ))}
         </div>
         <div className="flex items-center justify-end gap-4 text-[13px] text-muted">
-          {["mood", "references", "materials"].includes(current) && <button onClick={next} className="hover:text-ink cursor-pointer">Skip question</button>}
+          {["mood", "style", "references", "materials"].includes(current) && <button onClick={next} className="hover:text-ink cursor-pointer">Skip question</button>}
           <span className="tabular-nums">{idx + 1} / {steps.length}</span>
         </div>
       </header>
@@ -124,6 +125,7 @@ export default function Onboarding() {
           {current === "name" && <NameStep b={brief} setInput={setInput} />}
           {current === "describe" && <DescribeStep b={brief} setInput={setInput} />}
           {current === "mood" && <MoodStep b={brief} setInput={setInput} />}
+          {current === "style" && <StyleStep b={brief} setInput={setInput} />}
           {current === "audience" && <AudienceStep d={d} setDraft={setDraft} loading={loading} regen={() => load("audiences", true)} />}
           {current === "references" && <ReferencesStep b={brief} d={d} setDraft={setDraft} setInput={setInput} loading={loading} more={() => load("references", true)} />}
           {current === "values" && <ValuesStep d={d} setDraft={setDraft} loading={loading} regen={() => load("values", true)} />}
@@ -327,6 +329,65 @@ function MoodStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   );
 }
 
+type StyleRef = Brief["input"]["styleRefs"][number];
+
+function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
+  const [refs, setRefs] = useState<StyleRef[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const liked = b.input.styleRefs ?? [];
+  const isLiked = (x: StyleRef) => liked.some((l) => l.url === x.url);
+  const toggle = (x: StyleRef) => setInput({ styleRefs: isLiked(x) ? liked.filter((l) => l.url !== x.url) : [...liked, x] });
+
+  const load = async (query?: string, more = false) => {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: b, query, exclude: more ? refs.map((x) => x.url) : [] }) });
+      const j = (await r.json()) as { refs: StyleRef[]; error?: string };
+      if (!j.refs.length) setErr(j.error ? "We couldn't reach the reference library right now. Skip this step or try again." : "Nothing found. Try other words.");
+      setRefs((cur) => (more ? [...cur, ...j.refs] : j.refs));
+    } catch { setErr("We couldn't reach the reference library right now."); }
+    setBusy(false);
+  };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { queueMicrotask(() => load()); }, []);
+
+  const shown = [...liked.filter((l) => !refs.some((x) => x.url === l.url)), ...refs];
+  return (
+    <>
+      <Title lead="Your eye." sub={`Real work from designers' boards, picked for ${b.input.moods.slice(0, 3).join(", ").toLowerCase() || "your mood"}. Tap the ones that feel like you. We'll design from your picks, not from an average.`}>
+        Which of these feel right?
+      </Title>
+      <form className="flex gap-2 mb-6" onSubmit={(e) => { e.preventDefault(); if (q.trim()) load(q.trim()); }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search other words, e.g. swiss poster, warm ceramics" className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
+        <button className="h-12 px-5 rounded-pill bg-white shadow-soft text-[15px] cursor-pointer">Search</button>
+      </form>
+      {busy && !refs.length ? <Thinking label="Collecting references…" /> : (
+        <div className="columns-2 sm:columns-3 gap-3 [&>*]:mb-3">
+          {shown.map((x) => {
+            const on = isLiked(x);
+            return (
+              <button key={x.url} type="button" onClick={() => toggle(x)} className={cx("relative block w-full overflow-hidden rounded-[20px] bg-white shadow-soft cursor-pointer break-inside-avoid transition", on && "shadow-[0_0_0_2px_var(--ink)]")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={x.url} alt={x.title || "Reference"} loading="lazy" className="w-full h-auto block" onError={(e) => ((e.currentTarget.parentElement as HTMLElement).style.display = "none")} />
+                <span className={cx("absolute right-3 bottom-3 size-6 rounded-full grid place-items-center transition", on ? "bg-ink text-white" : "bg-white/80 backdrop-blur")}>{on && <Check size={13} />}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {err && <p className="mt-4 text-[15px] text-muted">{err}</p>}
+      <div className="mt-6 flex items-center gap-4 text-[14px] text-muted">
+        <span className="tabular-nums">{liked.length} picked</span>
+        {refs.length > 0 && <Regen onClick={() => load(q.trim() || undefined, true)} loading={busy}>Show more</Regen>}
+        <span className="ml-auto">Sources: Are.na</span>
+      </div>
+    </>
+  );
+}
+
 function AudienceStep({ d, setDraft, loading, regen }: { d: Draft; setDraft: SetDraft; loading: boolean; regen: () => void }) {
   const [editing, setEditing] = useState<number | null>(null);
   const [own, setOwn] = useState("");
@@ -517,6 +578,7 @@ function Understood({ b }: { b: Brief }) {
     ["Name", b.input.needName ? (b.name && b.name !== "Untitled" ? b.name : <i className="text-muted">to be named</i>) : b.input.name],
     ["What you do", b.input.describe],
     ["Mood", b.input.moods.join(", ")],
+    ["Style", b.input.styleRefs?.length ? `${b.input.styleRefs.length} references picked` : ""],
     ["Audience", d.chosenAudiences.map((a) => a.name).join(", ")],
     ["Close to", d.chosenReferences.map((r) => r.name).join(", ")],
     ["Values", d.values.join(" · ")],

@@ -10,7 +10,7 @@ export default function Create() {
   const router = useRouter();
   useEffect(() => {
     const id = nanoid(10);
-    const b = emptyBrief(id, { source: "scratch", name: "", needName: false, describe: "", website: "", files: [], moods: [], brandsYouLove: [], role: "founder", keepAssets: false, competitors: "" });
+    const b = emptyBrief(id, { source: "scratch", name: "", needName: false, describe: "", website: "", files: [], moods: [], brandsYouLove: [], role: "founder", keepAssets: false, competitors: "", styleRefs: [] });
     b.draft!.step = "start";
     saveBrief(b);
     router.replace(`/b/${id}/onboarding`);

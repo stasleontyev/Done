@@ -25,6 +25,18 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url === "/api/step") { await new Promise((r) => setTimeout(r, 900)); return json(await runStep(body.kind, body.brief, body.regenerate)); }
   if (url === "/api/check-repo") return json({ ...check(body.brief, "Unleash the power of our revolutionary bakery. color: #FF3B30"), files: ["README.md", "app/globals.css", "app/page.tsx"] });
   if (url === "/api/check") return json(check(body.brief, body.content));
+  if (url === "/api/style-refs") {
+    await new Promise((r) => setTimeout(r, 900));
+    const cols = ["#d9d4cc", "#1b1b1b", "#c8553d", "#e9e4da", "#2f4b3a", "#f2c14e", "#8fa3b8", "#efe9e1", "#3c2f2f", "#b7c4a4", "#f4f1ec", "#5b6cff"];
+    const words = ["Grid", "Paper", "Serif", "Light", "Ceramic", "Poster", "Mono", "Stone", "Linen", "Signal", "Quiet", "Field"];
+    const refs = cols.map((c, i) => {
+      const h = [400, 520, 340, 460][i % 4];
+      const fg = ["#1b1b1b", "#3c2f2f", "#2f4b3a", "#e9e4da"].includes(c) ? "#f4f1ec" : "#1b1b1b";
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='${h}'><rect width='400' height='${h}' fill='${c}'/><text x='28' y='${h - 32}' font-family='Georgia' font-size='44' fill='${fg}'>${words[i]}</text></svg>`;
+      return { url: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`, title: words[i], source: "preview" };
+    });
+    return json({ refs });
+  }
   if (url === "/api/visual") { await new Promise((r) => setTimeout(r, 1200)); return json({ url: null }); }
   if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
   if (url === "/api/tools/post") {

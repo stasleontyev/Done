@@ -39,6 +39,7 @@ export const InputSchema = z.object({
   role: z.enum(["founder", "designer", "marketer"]).default("founder"),
   keepAssets: z.boolean().default(false),
   competitors: z.string().optional(),
+  styleRefs: z.array(z.object({ url: z.string(), title: z.string().default(""), link: z.string().optional(), source: z.string().default("are.na") })).default([]),
 });
 
 export const PersonaSchema = z.object({
