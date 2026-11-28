@@ -78,6 +78,7 @@ export default function Home() {
           <Wordmark />
           <nav className="hidden md:flex gap-8 text-[#404040]">
             <a href="#how" className="hover:text-[#0a0a0a]">How it works</a>
+            <a href="#agents" className="hover:text-[#0a0a0a]">For agents</a>
             <a href="#quality" className="hover:text-[#0a0a0a]">Quality</a>
             <a href="#pricing" className="hover:text-[#0a0a0a]">Pricing</a>
             <a href="#faq" className="hover:text-[#0a0a0a]">FAQ</a>
@@ -90,7 +91,8 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="pt-20 sm:pt-[170px] text-center px-5">
+      <section className="pt-16 sm:pt-[120px] text-center px-5">
+        <a href="#agents" className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white text-[14px] text-[#404040] mb-8 sm:mb-10 hover:text-[#0a0a0a]"><span className="size-1.5 rounded-full bg-[#0a0a0a]" />Brand as software: your guidebook, readable by AI agents over MCP</a>
         <h1 className="headline text-[48px] sm:text-[100px] leading-[1.0] sm:leading-[1.0] tracking-[-0.045em] [text-wrap:balance] max-w-[1200px] mx-auto">
           A brand you can explain, <span className="text-[#a3a3a3]">built in one evening.</span>
         </h1>
@@ -145,6 +147,27 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Agents */}
+      <section id="agents" className="scroll-mt-6 pt-28 sm:pt-[180px] px-5">
+        <div className="max-w-[1200px] mx-auto grid lg:grid-cols-2 gap-10 lg:gap-20 items-center">
+          <div>
+            <H2 center={false} soft="the same rules.">Give your AI tools</H2>
+            <p className={`mt-6 max-w-[480px] ${SUB}`}>Most new content will be made by AI. Connect Claude, Cursor or any MCP client and it reads your guidebook, then checks its own work before it ships.</p>
+            <div className="mt-9"><Btn href="/create">Start free</Btn></div>
+          </div>
+          <div className="rounded-[32px] bg-white p-7 sm:p-9 font-mono text-[13px] sm:text-[14px] leading-[1.7] text-[#404040]">
+            <div className="text-[#a3a3a3]">{"// claude_desktop_config.json"}</div>
+            <div>{"{ \"mcpServers\": { \"done\": {"}</div>
+            <div className="pl-5">{"\"url\": \"https://<your-done>/api/mcp/<brand>\""}</div>
+            <div>{"} } }"}</div>
+            <div className="mt-6 text-[#a3a3a3]">{"// tools your agent gets"}</div>
+            {[["get_brand_context", "strategy and matrix"], ["get_guidelines", "voice, logo, colour, type rules"], ["get_tokens", "palette and type as code"], ["get_assets", "logo, images, templates"], ["check_asset", "score, broken rule, fix"]].map(([a, b]) => (
+              <div key={a}><span className="text-[#0a0a0a]">{a}</span> <span className="text-[#a3a3a3]">· {b}</span></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Quality */}
       <section id="quality" className="pt-28 sm:pt-[180px] px-5 scroll-mt-6">
         <H2 soft="Before you see it.">Every asset is checked.</H2>
@@ -170,27 +193,6 @@ export default function Home() {
               <div className="text-white/50 text-[14px]">Suggested fix</div>
               <div className="mt-2 text-[20px] leading-[1.4]">&ldquo;Get paid on time. Plan the year with a clear head.&rdquo;</div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Agents */}
-      <section className="pt-28 sm:pt-[180px] px-5">
-        <div className="max-w-[1200px] mx-auto grid lg:grid-cols-2 gap-10 lg:gap-20 items-center">
-          <div>
-            <H2 center={false} soft="the same rules.">Give your AI tools</H2>
-            <p className={`mt-6 max-w-[480px] ${SUB}`}>Most new content will be made by AI. Connect Claude, Cursor or any MCP client and it reads your guidebook, then checks its own work before it ships.</p>
-            <div className="mt-9"><Btn href="/create">Start free</Btn></div>
-          </div>
-          <div className="rounded-[32px] bg-white p-7 sm:p-9 font-mono text-[13px] sm:text-[14px] leading-[1.7] text-[#404040]">
-            <div className="text-[#a3a3a3]">{"// claude_desktop_config.json"}</div>
-            <div>{"{ \"mcpServers\": { \"done\": {"}</div>
-            <div className="pl-5">{"\"url\": \"https://<your-done>/api/mcp/<brand>\""}</div>
-            <div>{"} } }"}</div>
-            <div className="mt-6 text-[#a3a3a3]">{"// tools your agent gets"}</div>
-            {[["get_brand_context", "strategy and matrix"], ["get_guidelines", "voice, logo, colour, type rules"], ["get_tokens", "palette and type as code"], ["get_assets", "logo, images, templates"], ["check_asset", "score, broken rule, fix"]].map(([a, b]) => (
-              <div key={a}><span className="text-[#0a0a0a]">{a}</span> <span className="text-[#a3a3a3]">· {b}</span></div>
-            ))}
           </div>
         </div>
       </section>

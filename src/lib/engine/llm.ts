@@ -48,16 +48,25 @@ export async function research(b: Brief): Promise<string> {
   const q = [b.input.describe, b.input.website].filter(Boolean).join(" ");
   let sources = "";
   if (process.env.TAVILY_API_KEY && q) {
-    try {
-      const r = await fetch("https://api.tavily.com/search", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
-        body: JSON.stringify({ query: `${q} market competitors customers`, max_results: 6, search_depth: "basic" }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const j = (await r.json()) as { results?: { title: string; url: string; content: string }[] };
-      sources = (j.results ?? []).map((x) => `- ${x.title} (${x.url}): ${x.content.slice(0, 400)}`).join("\n");
-    } catch { /* research is best-effort */ }
+    // Tavily: two searches in parallel, the market and how competitors present themselves.
+    const kin = b.draft?.chosenReferences.map((r) => r.name).slice(0, 3).join(", ");
+    const queries = [`${q} market size customers pain points`, `${b.input.competitors || q} competitors brand positioning messaging${kin ? ` vs ${kin}` : ""}`];
+    const found = await Promise.all(queries.map(async (query) => {
+      try {
+        const r = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
+          body: JSON.stringify({ query, max_results: 5, search_depth: "advanced", include_answer: true }),
+          signal: AbortSignal.timeout(20000),
+        });
+        return (await r.json()) as { answer?: string; results?: { title: string; url: string; content: string }[] };
+      } catch { return {}; } // research is best-effort
+    }));
+    const seen = new Set<string>();
+    sources = found.flatMap((j) => [
+      j.answer && `Summary: ${j.answer}`,
+      ...(j.results ?? []).filter((x) => !seen.has(x.url) && seen.add(x.url)).map((x) => `- ${x.title} (${x.url}): ${x.content.slice(0, 400)}`),
+    ]).filter(Boolean).join("\n");
   }
   const { object } = await generateObject({
     model: MODEL,
