@@ -1,4 +1,5 @@
 import { createMcpHandler } from "mcp-handler";
+import { searchLibrary } from "@/lib/library";
 import { z } from "zod";
 import { getBrand } from "@/lib/db";
 import { toBrandMd } from "@/lib/brandmd";
@@ -35,6 +36,15 @@ async function handle(req: Request, ctx: RouteContext<"/api/mcp/[id]">) {
       description: "Brand design tokens as DTCG JSON or a CSS theme.",
       inputSchema: z.object({ format: z.enum(["dtcg", "css"]).default("dtcg") }),
     }, async ({ format }) => text(format === "css" ? toCSS(brand) : JSON.stringify(toDTCG(brand), null, 2)));
+
+    server.registerTool("search_assets", {
+      title: "Search asset storage",
+      description: `Search every generated asset of ${brand.name} (logos, palettes, type, voice, images, personas, strategy) by words in name, type, tags, direction or prompt. Returns metadata, versions and file links.`,
+      inputSchema: z.object({ query: z.string().default(""), type: z.string().optional() }),
+    }, async ({ query, type }) => {
+      const hits = searchLibrary(brand.library ?? [], query).filter((r) => !type || r.type === type).slice(0, 30);
+      return text(hits.length ? JSON.stringify(hits.map(({ fp: _fp, data, ...r }) => (void _fp, { ...r, preview: data?.slice(0, 300) })), null, 2) : "No assets match.");
+    });
 
     server.registerTool("get_assets", {
       title: "Get assets",

@@ -1,7 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BookOpen, Blocks, ChevronDown, LayoutGrid, Plug, Settings as Gear, ShieldCheck, Users, Wrench } from "lucide-react";
+import { Archive, BookOpen, Blocks, ChevronDown, LayoutGrid, Plug, Settings as Gear, ShieldCheck, Users, Wrench } from "lucide-react";
 import { Button, Card, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
 import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
@@ -13,10 +13,12 @@ import { Manager } from "@/components/cabinet/Manager";
 import { Integrations } from "@/components/cabinet/Integrations";
 import { Team } from "@/components/cabinet/Team";
 import { Settings } from "@/components/cabinet/Settings";
+import { Storage } from "@/components/cabinet/Storage";
 
 const NAV = [
   { key: "overview", label: "Overview", icon: LayoutGrid },
   { key: "assets", label: "Assets", icon: BookOpen },
+  { key: "storage", label: "Storage", icon: Archive },
   { key: "manager", label: "Brand manager", icon: ShieldCheck },
   { key: "tools", label: "Tools", icon: Wrench },
   { key: "integrations", label: "Integrations", icon: Plug },
@@ -86,6 +88,7 @@ export default function Cabinet() {
         {tab === "assets" && <Assets b={brief} n={n} section={section}
           onPatch={(p) => update((x) => ({ ...x, ...(p.rules ? { rules: p.rules } : {}), ...(p.matrix && x.matrix ? { matrix: { ...x.matrix, ...p.matrix } } : {}), narratives: x.narratives.map((y) => (y.id === n.id && p.narrative ? { ...y, ...p.narrative } : y)) }))}
           onPrompt={(sec, text) => update((x) => { const pr = { ...(x.prompts ?? {}) }; if (text) pr[sec] = text; else delete pr[sec]; return { ...x, prompts: pr }; })} />}
+        {tab === "storage" && <Storage b={brief} />}
         {tab === "manager" && <Manager b={brief} />}
         {tab === "tools" && <Tools b={brief} n={n} />}
         {tab === "integrations" && <Integrations b={brief} />}

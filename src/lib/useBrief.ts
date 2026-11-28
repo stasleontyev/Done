@@ -13,9 +13,7 @@ export function useBrief(id: string) {
   const update = useCallback((fn: (b: Brief) => Brief) => {
     setBrief((b) => {
       if (!b) return b;
-      const next = fn(b);
-      saveBrief(next);
-      return next;
+      return saveBrief(fn(b)); // may come back with the asset library updated
     });
   }, []);
   return { brief, update };

@@ -132,12 +132,31 @@ export const RuleSchema = z.object({
   matrixCell: z.enum(["identity", "aims", "mores", "purpose", "onlyness", "values"]).optional(),
 });
 
+export const AssetRecordSchema = z.object({
+  id: z.string(),
+  slot: z.string(), // type + direction; versions share a slot
+  name: z.string(),
+  type: z.enum(["logo", "palette", "typography", "voice", "image", "portrait", "strategy", "copy", "tokens"]),
+  tags: z.array(z.string()),
+  direction: z.string().optional(), // direction title
+  directionId: z.string().optional(),
+  createdAt: z.string(),
+  version: z.number(),
+  prompt: z.string().optional(),
+  source: z.enum(["engine", "regenerated", "onboarding", "tools"]),
+  url: z.string().optional(), // hosted file (Blob)
+  data: z.string().optional(), // small inline payload: svg, hex list, text
+  fp: z.string(), // content fingerprint
+});
+export type AssetRecord = z.infer<typeof AssetRecordSchema>;
+
 export const BriefSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
   status: z.enum(["draft", "generating", "review", "narratives", "active"]),
   approved: z.boolean().optional(),
-  prompts: z.record(z.string(), z.string()).optional(), // per-asset prompts the user can read and edit // the user approved the strategy overview; directions may be generated
+  prompts: z.record(z.string(), z.string()).optional(),
+  library: z.array(AssetRecordSchema).optional(), // searchable storage of every generated asset, all versions // per-asset prompts the user can read and edit // the user approved the strategy overview; directions may be generated
   positioning: z.string().optional(),
   input: InputSchema,
   name: z.string(),
