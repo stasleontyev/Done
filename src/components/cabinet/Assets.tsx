@@ -1,4 +1,5 @@
 "use client";
+import { LockControl, isLocked, useRole } from "./Lock";
 import { wire } from "@/lib/store";
 import { useState, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
@@ -213,7 +214,9 @@ function spec(section: AssetSection, b: Brief, n: Narrative): Spec {
 
 type Mode = "asset" | "about" | "prompt";
 
-export function Assets({ b, n, section, onPatch, onPrompt }: { b: Brief; n: Narrative; section: AssetSection; onPatch?: (p: AssetPatch) => void; onPrompt?: (section: string, text: string) => void }) {
+export function Assets({ b, n, section, onPatch, onPrompt, onLock }: { b: Brief; n: Narrative; section: AssetSection; onPatch?: (p: AssetPatch) => void; onPrompt?: (section: string, text: string) => void; onLock?: (key: string, locked: boolean) => void }) {
+  const [role] = useRole(b);
+  const blocked = isLocked(b, `section:${section}`) && role !== "admin";
   const s = spec(section, b, n);
   const [focus, setFocus] = useState("All");
   const [mode, setMode] = useState<Mode>("asset");
@@ -252,9 +255,12 @@ export function Assets({ b, n, section, onPatch, onPrompt }: { b: Brief; n: Narr
           ))}
         </div>
         {canRegen && (
-          <button onClick={regen} disabled={busy} className="h-10 px-4 rounded-pill bg-white shadow-soft text-[14px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
-            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {busy ? "Regenerating…" : "Regenerate"}
-          </button>
+          <span className="inline-flex items-center gap-3 flex-wrap">
+            {onLock && <LockControl b={b} assetKey={`section:${section}`} onLock={onLock} />}
+            <button onClick={regen} disabled={busy || blocked} className="h-10 px-4 rounded-pill bg-white shadow-soft text-[14px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed">
+              <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {busy ? "Regenerating…" : "Regenerate"}
+            </button>
+          </span>
         )}
       </div>
       {err && <p className="mb-4 text-[14px] text-muted">{err}</p>}
@@ -281,7 +287,7 @@ export function Assets({ b, n, section, onPatch, onPrompt }: { b: Brief; n: Narr
               <textarea value={prompt} onChange={(e) => onPrompt?.(section, e.target.value)} rows={7}
                 className="w-full rounded-[18px] bg-canvas ring-1 ring-black/5 p-4 text-[15px] leading-relaxed outline-none focus:ring-ink/30 resize-y font-mono" />
               <p className="mt-3 text-[13px] text-muted">We also pass your strategy (matrix, direction, values), so the prompt can stay short.</p>
-              <button onClick={regen} disabled={busy} className="mt-5 h-11 px-6 rounded-pill bg-ink text-white text-[15px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+              <button onClick={regen} disabled={busy || blocked} className="mt-5 h-11 px-6 rounded-pill bg-ink text-white text-[15px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
                 <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> {busy ? "Regenerating…" : "Regenerate with this prompt"}
               </button>
             </>

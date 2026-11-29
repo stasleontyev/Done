@@ -1,4 +1,5 @@
 "use client";
+import { LockControl, isLocked, useRole } from "./Lock";
 import { SPECS } from "@/lib/engine/specs";
 import { wire } from "@/lib/store";
 import { useState, type ReactNode } from "react";
@@ -109,11 +110,13 @@ function Card({ b, item, plan, onOpen, onUpgrade, onNotify }: Omit<Props, "group
 }
 
 /** One on-demand catalog asset: generate, read, regenerate with notes. */
-export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrative; item: CatalogItem; onSave: (v: { md?: string; url?: string; urls?: { url: string; label: string }[]; at: string; model?: string }) => void; onBack: () => void }) {
+export function ExtraAsset({ b, n, item, onSave, onBack, onLock }: { onLock?: (key: string, locked: boolean) => void; b: Brief; n: Narrative; item: CatalogItem; onSave: (v: { md?: string; url?: string; urls?: { url: string; label: string }[]; at: string; model?: string }) => void; onBack: () => void }) {
   const cur = b.extras?.[item.id];
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  const [role] = useRole(b);
+  const blocked = isLocked(b, `extra:${item.id}`) && role !== "admin";
   async function gen() {
     setBusy(true); setErr("");
     try {
@@ -157,9 +160,12 @@ export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrat
             <div className="text-[13px] text-muted mb-3">{cur ? "What should change?" : "Anything to keep in mind? Optional."}</div>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder={cur ? "Shorter, warmer, mention invoices…" : "e.g. we launch in Germany first"}
               className="w-full rounded-[18px] bg-canvas ring-1 ring-black/5 p-4 text-[15px] outline-none focus:ring-ink/30 resize-y" />
-            <button onClick={gen} disabled={busy} className="mt-4 h-11 px-6 rounded-pill bg-ink text-white text-[15px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
-              <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> {cur ? "Regenerate" : "Generate"}
-            </button>
+            <div className="mt-4 flex items-center gap-3 flex-wrap">
+              <button onClick={gen} disabled={busy || blocked} className="h-11 px-6 rounded-pill bg-ink text-white text-[15px] inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed">
+                <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> {cur ? "Regenerate" : "Generate"}
+              </button>
+              {onLock && cur && <LockControl b={b} assetKey={`extra:${item.id}`} onLock={onLock} />}
+            </div>
             {err && <p className="mt-3 text-[14px] text-muted">Couldn&apos;t generate: {err}</p>}
           </div>
         </>

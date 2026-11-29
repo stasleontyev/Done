@@ -185,6 +185,7 @@ export const BriefSchema = z.object({
   selectedNarrativeId: z.string().optional(),
   plan: z.enum(["basic", "extended", "full"]).optional(), // paid plan; decides which catalog assets are open
   extras: z.record(z.string(), z.object({ md: z.string().optional(), url: z.string().optional(), urls: z.array(z.object({ url: z.string(), label: z.string() })).optional(), at: z.string(), model: z.string().optional() })).optional(), // catalog assets generated on demand, by item id
+  locks: z.record(z.string(), z.object({ by: z.string(), at: z.string() })).optional(), // assets the brand owner locked against regeneration
   notify: z.array(z.string()).optional(), // "coming soon" items the user asked to hear about
   rules: z.array(RuleSchema).default([]),
 });

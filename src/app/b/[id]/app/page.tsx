@@ -99,10 +99,10 @@ export default function Cabinet() {
           onOpen={(i) => show(i.kind === "section" ? { s: i.section as AssetSection, g: i.group } : { item: i.id, g: i.group })}
           onUpgrade={() => router.push(`/b/${brief.id}/paywall`)}
           onNotify={(itemId) => update((x) => ({ ...x, notify: [...new Set([...(x.notify ?? []), itemId])] }))} />}
-        {tab === "assets" && item && <ExtraAsset key={item.id} b={brief} n={n} item={item} onBack={() => show({ g: item.group })}
+        {tab === "assets" && item && <ExtraAsset key={item.id} b={brief} n={n} item={item} onLock={(key, locked) => update((x) => { const l = { ...(x.locks ?? {}) }; if (locked) l[key] = { by: "admin", at: new Date().toISOString() }; else delete l[key]; return { ...x, locks: l }; })} onBack={() => show({ g: item.group })}
           onSave={(v) => update((x) => ({ ...x, extras: { ...(x.extras ?? {}), [item.id]: v } }))} />}
         {tab === "assets" && view.s && <button onClick={() => show({ g: view.g })} className="mb-6 text-[14px] text-muted cursor-pointer hover:text-ink">← {view.g ?? "All assets"}</button>}
-        {tab === "assets" && view.s && <Assets b={brief} n={n} section={view.s}
+        {tab === "assets" && view.s && <Assets b={brief} n={n} section={view.s} onLock={(key, locked) => update((x) => { const l = { ...(x.locks ?? {}) }; if (locked) l[key] = { by: "admin", at: new Date().toISOString() }; else delete l[key]; return { ...x, locks: l }; })}
           onPatch={(p) => update((x) => ({ ...x, ...(p.rules ? { rules: p.rules } : {}), ...(p.matrix && x.matrix ? { matrix: { ...x.matrix, ...p.matrix } } : {}), narratives: x.narratives.map((y) => (y.id === n.id && p.narrative ? { ...y, ...p.narrative } : y)) }))}
           onPrompt={(sec, text) => update((x) => { const pr = { ...(x.prompts ?? {}) }; if (text) pr[sec] = text; else delete pr[sec]; return { ...x, prompts: pr }; })} />}
         {tab === "storage" && <Storage b={brief} />}
