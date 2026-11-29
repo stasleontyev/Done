@@ -97,9 +97,7 @@ export default function Narratives() {
 
       <div className="mx-auto max-w-[1240px] px-5 sm:px-6 pt-6 sm:pt-10 pb-36">
         <div className="text-[13px] text-muted">Three directions for {brief.name}, from your approved strategy</div>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted max-w-[640px]">
-          These are directions, not the finished brand: a first look at the idea, voice and visual world. Choose the one that feels right and you get the full set of assets in your guidebook: logo files, colour and type tokens, voice rules, components and imagery, each one editable and regenerable.
-        </p>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted max-w-[640px]">A first look at the idea, voice and visual world. Choose one and the full guidebook is built from it; every piece stays editable.</p>
         {/* Same switcher as the first onboarding screen */}
         <div className="mt-4 inline-flex max-w-full p-1 rounded-pill bg-white shadow-soft overflow-x-auto">
           {brief.narratives.map((x, i) => (
@@ -115,72 +113,82 @@ export default function Narratives() {
 
           <div className="mt-8"><Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} status={visual[n.id]} /></div>
 
-          <div className="mt-4 grid md:grid-cols-3 gap-3 sm:gap-4">
-            <Block title="The idea" className="md:col-span-2">
-              <p className="text-[22px] sm:text-[26px] leading-snug tracking-tight">{n.bigIdea}</p>
-              <p className="mt-4 text-[16px] leading-relaxed text-muted">{n.story}</p>
-            </Block>
-            <Block title="Mood">
-              <p className="text-[22px] sm:text-[26px] leading-snug tracking-tight first-letter:uppercase">{n.emotion}</p>
-            </Block>
+          <div className="mt-12 sm:mt-16">
+            <Section label="The idea">
+              <p className="text-[24px] sm:text-[32px] leading-[1.2] tracking-[-0.02em] max-w-[820px]">{n.bigIdea}</p>
+              <p className="mt-5 text-[17px] leading-[1.6] text-[#404040] max-w-[720px]">{n.story}</p>
+              <p className="mt-5 text-[15px] leading-[1.5] text-muted max-w-[720px]"><span className="text-ink">Why it fits: </span>{n.why}</p>
+            </Section>
 
-            <Block title="Keywords"><Chips items={keywords} /></Block>
-            <Block title="Values"><Chips items={n.values} strong /></Block>
-            <Block title="Why it fits"><p className="text-[15px] leading-relaxed">{n.why}</p></Block>
-
-            <Block title="How we sound" className="md:col-span-2">
-              <p className="text-[19px] leading-snug">{n.howWeSpeak}</p>
-              <div className="mt-6 grid sm:grid-cols-2 gap-5 text-[15px] leading-relaxed">
-                <div><div className="text-[12px] text-muted mb-1">How we look</div>{n.howWeLook}</div>
-                <div><div className="text-[12px] text-muted mb-1">How we act</div>{n.howWeAct}</div>
-              </div>
-            </Block>
-            <Block title="Mark" className="!p-0 overflow-hidden">
-              <div className="h-full min-h-[200px] grid place-items-center p-8" style={{ background: c.bg }}>
-                <div className="flex flex-col items-center gap-3">
-                  <BrandMark n={n} name={brief.name} size={88} />
-                  {n.markIdea && <p className="text-[13px] text-center max-w-[220px]" style={{ color: c.text, opacity: 0.7 }}>{n.markIdea}</p>}
+            <Section label="Logo">
+              <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 items-start">
+                <div className="aspect-square max-w-[360px] w-full rounded-[24px] grid place-items-center ring-1 ring-black/5" style={{ background: c.bg }}>
+                  <BrandMark n={n} name={brief.name} size={132} />
+                </div>
+                <div>
+                  {n.markIdea && <p className="text-[19px] leading-[1.45]">{n.markIdea}</p>}
+                  {!!n.markCandidates?.length && (
+                    <>
+                      <div className="mt-6 text-[13px] text-muted">Candidates, scored by the art director {n.markUrl ? "· picked one" : "· none passed, keeping the draft"}</div>
+                      <div className="mt-3 grid grid-cols-3 gap-2.5">
+                        {n.markCandidates.map((m) => (
+                          <figure key={m.url}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={m.url} alt="Logo candidate" className={cx("w-full aspect-square object-contain p-3 rounded-[16px] bg-white ring-1", m.chosen && n.markUrl ? "ring-2 ring-ink" : "ring-black/5")} />
+                            <figcaption className="mt-2 text-[12px] leading-snug"><b className="tabular-nums">{m.score}/10</b> <span className="text-muted">{m.note}</span></figcaption>
+                          </figure>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
-            </Block>
-            {!!n.markCandidates?.length && (
-              <Block title={`Logo candidates · the art director picked ${n.markCandidates.some((x) => x.chosen) && n.markUrl ? "one" : "none, keeping the draft"}`} className="md:col-span-3">
-                <div className="grid grid-cols-3 gap-3">
-                  {n.markCandidates.map((m) => (
-                    <figure key={m.url} className={cx("rounded-[20px] overflow-hidden bg-white ring-1", m.chosen && n.markUrl ? "ring-ink ring-2" : "ring-black/5")}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={m.url} alt="Logo candidate" className="w-full aspect-square object-contain p-4" />
-                      <figcaption className="px-4 pb-4 text-[13px]"><b className="tabular-nums">{m.score}/10</b> <span className="text-muted">{m.note}</span></figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </Block>
-            )}
-            {!!n.madeFrom?.length && (
-              <Block title="Made from" className="md:col-span-3"><Chips items={n.madeFrom} /></Block>
-            )}
+            </Section>
 
-            <Block title="Palette" className="md:col-span-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {n.palette.map((p) => (
-                  <div key={p.hex}>
-                    <div className="aspect-[4/3] rounded-[16px] ring-1 ring-black/5" style={{ background: p.hex }} />
-                    <div className="mt-2 text-[14px]">{p.name}</div>
-                    <div className="text-[12px] text-muted uppercase">{p.hex} · {p.role}</div>
+            <Section label="Colour">
+              <div className="flex rounded-[20px] overflow-hidden h-[140px] sm:h-[180px] ring-1 ring-black/5">
+                {n.palette.map((p, i) => (
+                  <div key={p.hex} className={cx("flex flex-col justify-end p-3 sm:p-4 text-[12px] sm:text-[13px]", i === 0 ? "flex-[2]" : "flex-1")} style={{ background: p.hex, color: p.role === "text" || p.role === "accent" ? "#fff" : "#111" }}>
+                    <span className="font-medium">{p.name}</span><span className="opacity-70 uppercase">{p.hex} · {p.role}</span>
                   </div>
                 ))}
               </div>
-            </Block>
-            <Block title="Type">
-              <div className="text-[44px] leading-none tracking-tight" style={{ fontFamily: `'${n.fonts.display}'`, fontWeight: 800 }}>Aa</div>
-              <div className="mt-3 text-[18px]" style={{ fontFamily: `'${n.fonts.display}'`, fontWeight: 700 }}>{n.fonts.display}</div>
-              <p className="mt-1 text-[14px] text-muted" style={{ fontFamily: `'${n.fonts.text}'` }}>{n.fonts.text} for reading. The quick brown fox jumps over the lazy dog.</p>
-            </Block>
+            </Section>
 
-            <Block title="Character" className="md:col-span-3">
+            <Section label="Type">
+              <div className="grid sm:grid-cols-2 gap-8 items-end">
+                <div>
+                  <div className="text-[72px] sm:text-[96px] leading-[0.9] tracking-[-0.03em]" style={{ fontFamily: `'${n.fonts.display}'`, fontWeight: 700 }}>Aa</div>
+                  <div className="mt-3 text-[15px] text-muted">{n.fonts.display} for headlines</div>
+                </div>
+                <div>
+                  <p className="text-[19px] leading-[1.5]" style={{ fontFamily: `'${n.fonts.text}'` }}>{n.tagline} {n.bigIdea}</p>
+                  <div className="mt-3 text-[15px] text-muted">{n.fonts.text} for reading</div>
+                </div>
+              </div>
+            </Section>
+
+            <Section label="Voice">
+              <p className="text-[22px] sm:text-[26px] leading-[1.3] tracking-[-0.01em] max-w-[820px]">{n.howWeSpeak}</p>
+              <div className="mt-6 grid sm:grid-cols-2 gap-6 text-[16px] leading-[1.55] text-[#404040] max-w-[880px]">
+                <div><div className="text-[13px] text-muted mb-1.5">How we look</div>{n.howWeLook}</div>
+                <div><div className="text-[13px] text-muted mb-1.5">How we act</div>{n.howWeAct}</div>
+              </div>
+              <div className="mt-6 text-[15px] text-[#404040]"><span className="text-muted">Mood </span>{n.emotion} <span className="text-muted ml-4">Values </span>{n.values.join(", ")} <span className="text-muted ml-4">Words </span>{keywords.join(", ")}</div>
+            </Section>
+
+            <Section label="Character">
               <div className="max-w-[720px]"><AxesBars axes={n.axes} /></div>
-            </Block>
-            <QualityCheck b={brief} n={n} className="md:col-span-3" onJudged={(checks) => update((x) => ({ ...x, judged: { ...(x.judged ?? {}), [n.id]: checks } }))} />
+            </Section>
+
+            {!!n.madeFrom?.length && (
+              <Section label="Made from">
+                <Chips items={n.madeFrom} />
+                <p className="mt-3 text-[14px] text-muted">Everything above was generated from these inputs and your approved strategy. Change your picks or the strategy and generate again.</p>
+              </Section>
+            )}
+
+            <div className="mt-10"><QualityCheck b={brief} n={n} onJudged={(checks) => update((x) => ({ ...x, judged: { ...(x.judged ?? {}), [n.id]: checks } }))} /></div>
           </div>
         </div>
       </div>
@@ -201,11 +209,12 @@ export default function Narratives() {
   );
 }
 
-function Block({ title, className = "", children }: { title: string; className?: string; children: React.ReactNode }) {
+/** Editorial row: a label column and the content, separated by a hairline. */
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className={`rounded-[28px] bg-white shadow-soft p-6 sm:p-7 flex flex-col ${className}`}>
-      <div className={`text-[12px] text-muted mb-4 ${className.includes("!p-0") ? "px-6 pt-6 sm:px-7 sm:pt-7" : ""}`}>{title}</div>
-      {children}
+    <section className="grid md:grid-cols-[180px_minmax(0,1fr)] gap-3 md:gap-10 py-9 sm:py-12 border-t border-black/[.08]">
+      <div className="text-[14px] text-muted md:pt-1.5">{label}</div>
+      <div>{children}</div>
     </section>
   );
 }
