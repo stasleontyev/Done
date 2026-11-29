@@ -17,10 +17,14 @@ function Tile({ children, className = "", label, style }: { children: ReactNode;
 }
 
 /** Moodboard of how a narrative would look: product in a device, logo on colour, logo in the world, atmosphere. */
-export function Snapshots({ n, name, photo, photoLoading }: { n: Narrative; name: string; photo?: string; photoLoading?: boolean }) {
+export function Snapshots({ n, name, photo, photoLoading, status }: { n: Narrative; name: string; photo?: string; photoLoading?: boolean; status?: string }) {
   const c = paletteOf(n);
   const hasPhoto = photoOk(photo);
+  if (n.mockups?.length) return <Mockups n={n} photo={hasPhoto ? photo : undefined} />;
+  const note = status === "mark" ? "Drawing three logo candidates with Nano Banana Pro, then the art director picks one…" : status === "mockups" ? "Rendering mockups with your logo: website, app, street, stationery…" : status?.startsWith("error") ? `Mockups failed: ${status.slice(7, 160)}` : "";
   return (
+    <div className="relative">
+    {note && <div className="absolute z-10 left-3 top-3 right-3 sm:right-auto rounded-pill bg-white/90 backdrop-blur shadow-soft px-4 h-9 flex items-center gap-2 text-[13px]">{!status?.startsWith("error") && <span className="size-2 rounded-full bg-ink pulse-dot" />}{note}</div>}
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
       {/* 1. Site in a laptop, on a studio backdrop */}
       <Tile label="Website" className="col-span-2 sm:col-span-3 aspect-[4/3] sm:aspect-[16/9]" style={{ background: `radial-gradient(120% 90% at 50% 110%, ${c.surface}, #e9e7e3 55%, #dcd9d4)` }}>
@@ -74,6 +78,33 @@ export function Snapshots({ n, name, photo, photoLoading }: { n: Narrative; name
         <div className="absolute right-3 top-3 text-white/90 text-[11px]" style={D(n)}>{name}</div>
         {!hasPhoto && <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-white/85 text-[12px]">{photoLoading ? "Shooting the atmosphere…" : n.emotion}</div>}
       </Tile>
+    </div>
+    </div>
+  );
+}
+
+function Img({ m, className }: { m?: { url: string; label: string }; className: string }) {
+  if (!m) return null;
+  return (
+    <figure className={`relative overflow-hidden rounded-[20px] bg-[#e9e7e3] ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={m.url} alt={m.label} className="absolute inset-0 size-full object-cover" />
+      <figcaption className="absolute left-3 bottom-3 h-6 px-2.5 leading-6 rounded-pill bg-black/35 backdrop-blur text-white text-[11px]">{m.label}</figcaption>
+    </figure>
+  );
+}
+
+/** Generated mockups (Nano Banana Pro), laid out as a calm editorial grid. */
+function Mockups({ n, photo }: { n: Narrative; photo?: string }) {
+  const by = (k: string) => n.mockups!.find((m) => m.kind === k);
+  const atmosphere = photo ? { url: photo, label: "Atmosphere" } : undefined;
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+      <Img m={by("website")} className="col-span-2 aspect-[16/9]" />
+      <Img m={by("app")} className="col-span-1 aspect-[3/4] sm:aspect-auto" />
+      <Img m={by("poster")} className="aspect-[3/4]" />
+      <Img m={by("stationery")} className="aspect-[3/4]" />
+      <Img m={atmosphere} className="col-span-2 sm:col-span-1 aspect-[2/1] sm:aspect-[3/4]" />
     </div>
   );
 }

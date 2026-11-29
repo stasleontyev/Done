@@ -39,7 +39,7 @@ export const InputSchema = z.object({
   role: z.enum(["founder", "designer", "marketer"]).default("founder"),
   keepAssets: z.boolean().default(false),
   competitors: z.string().optional(),
-  styleRefs: z.array(z.object({ url: z.string(), title: z.string().default(""), link: z.string().optional(), source: z.string().default("are.na") })).default([]),
+  styleRefs: z.array(z.object({ url: z.string(), title: z.string().default(""), link: z.string().optional(), source: z.string().default("are.na"), kind: z.enum(["logo", "identity", "website", "packaging"]).optional() })).default([]), // liked references, by category
 });
 
 export const PersonaSchema = z.object({
@@ -117,6 +117,10 @@ export const NarrativeSchema = z.object({
   why: z.string(), // link back to the matrix
   markSvg: z.string().optional(), // generated brand mark, sanitized SVG
   markIdea: z.string().optional(),
+  markUrl: z.string().optional(), // the chosen raster mark (Nano Banana), black on white; markSvg is its vector trace
+  markCandidates: z.array(z.object({ url: z.string(), score: z.number(), note: z.string(), chosen: z.boolean().optional() })).optional(),
+  mockups: z.array(z.object({ kind: z.string(), label: z.string(), url: z.string(), model: z.string().optional() })).optional(),
+  madeFrom: z.array(z.string()).optional(), // human-readable inputs the visuals used
   keywords: z.array(z.string()).optional(), // 5-8 words and images this direction owns
   photo: z.string().optional(),
   sounds: z.array(z.object({ id: z.string(), kind: z.enum(["logo", "ui", "voice"]), name: z.string(), url: z.string(), prompt: z.string().optional(), model: z.string().optional() })).optional(),

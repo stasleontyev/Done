@@ -18,6 +18,38 @@ export default function Narratives() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [shooting, setShooting] = useState<Record<string, boolean>>({});
   const asked = useRef(false);
+  const drew = useRef(false);
+  const [visual, setVisual] = useState<Record<string, "mark" | "mockups" | "done" | string>>({});
+
+  // Visuals per direction, in parallel: Nano Banana Pro marks (judged by Gemini), then lifelike mockups that use the chosen mark.
+  useEffect(() => {
+    if (!brief || drew.current) return;
+    drew.current = true;
+    const todo = brief.narratives.filter((n) => !n.mockups?.length);
+    for (const n0 of todo) {
+      (async () => {
+        let n = n0;
+        const post = async (path: string, nn: typeof n) => {
+          const r = await fetch(path, { method: "POST", body: JSON.stringify({ brief: { ...brief, library: undefined, judged: undefined, narratives: brief.narratives.map((x) => (x.id === nn.id ? nn : x)) }, narrativeId: nn.id }) });
+          const j = await r.json();
+          if (!r.ok || j.error) throw new Error(j.error ?? r.statusText);
+          return j;
+        };
+        const save = (patch: Partial<typeof n>) => { n = { ...n, ...patch }; update((b) => ({ ...b, narratives: b.narratives.map((x) => (x.id === n.id ? { ...x, ...patch } : x)) })); };
+        try {
+          if (!n.markUrl) {
+            setVisual((v) => ({ ...v, [n.id]: "mark" }));
+            const m = await post("/api/mark", n);
+            save({ ...(m.markUrl ? { markUrl: m.markUrl } : {}), ...(m.markSvg ? { markSvg: m.markSvg } : {}), markCandidates: m.candidates, madeFrom: m.madeFrom });
+          }
+          setVisual((v) => ({ ...v, [n.id]: "mockups" }));
+          const k = await post("/api/mockups", n);
+          save({ mockups: k.mockups, madeFrom: k.madeFrom });
+          setVisual((v) => ({ ...v, [n.id]: "done" }));
+        } catch (e) { setVisual((v) => ({ ...v, [n.id]: `error: ${e instanceof Error ? e.message : e}` })); }
+      })();
+    }
+  }, [brief, update]);
 
   // One atmosphere photo per narrative, in parallel. Hosted URLs are saved on the brand; data URLs stay in memory.
   useEffect(() => {
@@ -81,7 +113,7 @@ export default function Narratives() {
         <div key={n.id} className="rise">
           <h1 className="headline text-[38px] sm:text-[64px] mt-8 max-w-[960px]">{n.title}. <span className="soft">{n.tagline}</span></h1>
 
-          <div className="mt-8"><Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} /></div>
+          <div className="mt-8"><Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} status={visual[n.id]} /></div>
 
           <div className="mt-4 grid md:grid-cols-3 gap-3 sm:gap-4">
             <Block title="The idea" className="md:col-span-2">
@@ -111,6 +143,22 @@ export default function Narratives() {
                 </div>
               </div>
             </Block>
+            {!!n.markCandidates?.length && (
+              <Block title={`Logo candidates · the art director picked ${n.markCandidates.some((x) => x.chosen) && n.markUrl ? "one" : "none, keeping the draft"}`} className="md:col-span-3">
+                <div className="grid grid-cols-3 gap-3">
+                  {n.markCandidates.map((m) => (
+                    <figure key={m.url} className={cx("rounded-[20px] overflow-hidden bg-white ring-1", m.chosen && n.markUrl ? "ring-ink ring-2" : "ring-black/5")}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.url} alt="Logo candidate" className="w-full aspect-square object-contain p-4" />
+                      <figcaption className="px-4 pb-4 text-[13px]"><b className="tabular-nums">{m.score}/10</b> <span className="text-muted">{m.note}</span></figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </Block>
+            )}
+            {!!n.madeFrom?.length && (
+              <Block title="Made from" className="md:col-span-3"><Chips items={n.madeFrom} /></Block>
+            )}
 
             <Block title="Palette" className="md:col-span-2">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

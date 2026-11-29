@@ -123,3 +123,39 @@ export async function makeVideo(prompt: string, path: string, seconds = 4): Prom
   }
   throw new Error(errors.join(" | "));
 }
+
+/* ---------- Images with references (logos, mockups) ---------- */
+type Ref = { data: Uint8Array; mediaType: string };
+
+/** Downloads reference images (skipping any that fail), so one dead link never breaks a generation. */
+export async function fetchRefs(urls: string[], max = 4): Promise<Ref[]> {
+  const got = await Promise.all(urls.filter((u) => u.startsWith("https://")).slice(0, max * 2).map(async (u) => {
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+      const t = r.headers.get("content-type") ?? "";
+      if (!r.ok || !t.startsWith("image/") || t.includes("svg")) return null;
+      const data = new Uint8Array(await r.arrayBuffer());
+      return data.byteLength < 6_000_000 ? { data, mediaType: t.split(";")[0] } : null;
+    } catch { return null; }
+  }));
+  return (got.filter(Boolean) as Ref[]).slice(0, max);
+}
+
+/** One image from a prompt plus reference images, Nano Banana Pro first. Returns raw bytes (caller stores them). */
+export async function imageFrom(prompt: string, refs: Ref[], aspect: "1:1" | "16:9" | "4:3" | "3:4" = "1:1"): Promise<{ bytes: Uint8Array; type: string; model: string }> {
+  const errors: string[] = [];
+  for (const model of [...(geminiDirect() ? GEMINI_IMAGE_MODELS : []), ...IMAGE_MODELS]) {
+    try {
+      const r = await generateText({
+        model: model.startsWith("google/") ? gateway(model) : gemini(model),
+        maxRetries: GEMINI_RETRIES,
+        messages: [{ role: "user", content: [...refs.map((x) => ({ type: "file" as const, data: x.data, mediaType: x.mediaType })), { type: "text" as const, text: prompt }] }],
+        providerOptions: { google: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: aspect } } },
+      });
+      const f = r.files?.find((x) => x.mediaType?.startsWith("image/"));
+      if (!f) throw new Error("no image in the response");
+      return { bytes: f.uint8Array, type: f.mediaType, model };
+    } catch (e) { errors.push(`${model}: ${e instanceof Error ? e.message.slice(0, 140) : String(e)}`); }
+  }
+  throw new Error(errors.join(" | "));
+}

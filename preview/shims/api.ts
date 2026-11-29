@@ -43,6 +43,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     await new Promise((r) => setTimeout(r, 900));
     return json({ md: `## Mission\n\n**${body.brief.name} helps freelancers get paid on time and plan the year with a clear head.**\n\n- **Who:** people who run a one-person company\n- **What:** one calm screen for invoices, taxes and plans\n- **Why:** money worries take the room that good work needs\n\n_Preview text. The live app writes this from your strategy._`, model: "preview", at: new Date().toISOString() });
   }
+  if (url === "/api/mark") { await new Promise((r) => setTimeout(r, 1500)); return json({ candidates: [], madeFrom: ["3 liked logos", "Values: Clarity, Warmth, Honesty", "Mood: calm"] }); }
+  if (url === "/api/mockups") { await new Promise((r) => setTimeout(r, 1500)); return json({ mockups: [], madeFrom: ["3 liked logos", "Values: Clarity, Warmth, Honesty", "Mood: calm"] }); }
   if (url === "/api/portrait") return json({ url: null });
   if (url === "/api/visual") { await new Promise((r) => setTimeout(r, 1200)); return json({ url: null }); }
   if (url === "/api/rules") return json({ rules: mockRules(body.brief.narratives.find((n: { id: string }) => n.id === body.narrativeId)) });
