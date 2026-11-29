@@ -19,9 +19,16 @@ function fromDirection(b: Brief, n: Narrative): Draft[] {
     { key: "palette", type: "palette", name: `${n.title}: palette`, data: n.palette.map((p) => `${p.hex} ${p.name} ${p.role}`).join("\n"), tags: uniq([...base, "color", "palette", ...n.palette.map((p) => p.name)]), prompt: prompt("Color") },
     { key: "typography", type: "typography", name: `${n.title}: ${n.fonts.display} / ${n.fonts.text}`, data: `${n.fonts.display}\n${n.fonts.text}`, tags: uniq([...base, "type", "font", n.fonts.display, n.fonts.text]), prompt: prompt("Typography") },
   ];
+  if (n.lockupSvg) out.push({ key: "lockup", type: "logo", name: `${b.name} logo · ${n.title}`, data: n.lockupSvg, tags: uniq([...base, "logo", "lockup", "wordmark", "svg"]), prompt: prompt("Logo") });
   if (n.markSvg) out.push({ key: "logo", type: "logo", name: `${b.name} mark · ${n.title}`, data: n.markSvg, tags: uniq([...base, "logo", "mark", "svg"]), prompt: prompt("Logo") });
+  for (const m of n.mockups ?? []) if (hosted(m.url)) out.push({ key: `mockup:${m.kind}`, type: "image", name: `${n.title}: ${m.label}`, url: m.url, data: m.model, tags: uniq([...base, "mockup", m.kind, m.label]) });
   for (const sd of n.sounds ?? []) if (hosted(sd.url)) out.push({ key: `sound:${sd.id}`, type: "sound", name: `${n.title}: ${sd.name}`, url: sd.url, data: sd.model, tags: uniq([...base, "sound", "audio", sd.kind === "logo" ? "sound logo" : sd.kind === "voice" ? "brand voice" : "ui sound", sd.name]), prompt: sd.prompt });
   if (hosted(n.photo)) out.push({ key: "image", type: "image", name: `${n.title}: atmosphere`, url: n.photo, tags: uniq([...base, "photo", "imagery", "mood"]), prompt: prompt("Imagery") });
+  // Catalog assets generated in the cabinet (they belong to the chosen direction).
+  if (b.selectedNarrativeId === n.id) for (const [id, x] of Object.entries(b.extras ?? {})) {
+    if (x.md) out.push({ key: `extra:${id}`, type: "copy", name: `${n.title}: ${id}`, data: x.md, tags: uniq([...base, id, "guidebook"]), source: "tools" });
+    (x.urls ?? (x.url ? [{ url: x.url, label: id }] : [])).forEach((u, i) => { if (hosted(u.url)) out.push({ key: `extra:${id}:${i}`, type: "image", name: `${n.title}: ${id} · ${u.label}`, url: u.url, data: x.model, tags: uniq([...base, id, u.label]), source: "tools" }); });
+  }
   if (n.keywords?.length) out.push({ key: "keywords", type: "copy", name: `${n.title}: keywords`, data: n.keywords.join(", "), tags: uniq([...base, "keywords", ...n.keywords]) });
   return out;
 }
@@ -37,12 +44,16 @@ function fromStrategy(b: Brief): Draft[] {
 
 /** Fold the brand's current state into its library: new content in a slot becomes a new version; nothing is ever dropped. */
 export function syncLibrary(b: Brief): Brief {
-  const lib = [...(b.library ?? [])];
+  // Once a direction is chosen, the library holds only that direction (plus the strategy); the others are left out.
+  const sel = b.selectedNarrativeId;
+  const before = b.library ?? [];
+  const lib = sel ? before.filter((r) => !r.directionId || r.directionId === sel) : [...before];
+  const dirs = sel ? b.narratives.filter((n) => n.id === sel) : b.narratives;
   const drafts: { d: Draft; n?: Narrative }[] = [
     ...fromStrategy(b).map((d) => ({ d })),
-    ...b.narratives.flatMap((n) => fromDirection(b, n).map((d) => ({ d, n }))),
+    ...dirs.flatMap((n) => fromDirection(b, n).map((d) => ({ d, n }))),
   ];
-  let changed = false;
+  let changed = lib.length !== before.length;
   const now = new Date().toISOString();
   for (const { d, n } of drafts) {
     const slot = `${d.key}${n ? `@${n.id}` : ""}`;

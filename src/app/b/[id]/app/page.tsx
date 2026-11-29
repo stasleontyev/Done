@@ -1,10 +1,11 @@
 "use client";
+import { PersonaCard } from "@/components/brand/PersonaCard";
 import { QualityCheck } from "@/components/brand/QualityCheck";
 import type { Check } from "@/lib/validate";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Archive, BookOpen, Blocks, ChevronDown, LayoutGrid, Plug, Settings as Gear, ShieldCheck, Users, Wrench } from "lucide-react";
-import { Button, Card, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
+import { Button, GoogleFonts, Label, Wordmark, cx } from "@/components/ui";
 import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
 import { useBrief } from "@/lib/useBrief";
 import type { Brief, Narrative } from "@/lib/brief";
@@ -119,32 +120,12 @@ export default function Cabinet() {
 function Overview({ b, n, onJudged }: { b: Brief; n: Narrative; onJudged: (c: Check[]) => void }) {
   const c = paletteOf(n);
   const m = b.matrix!;
+  const people = b.personas.length ? b.personas : b.draft?.chosenAudiences ?? [];
+  const recent = [...(b.library ?? [])].filter((r) => (r.url || (r.type === "logo" && r.data?.startsWith("<svg"))) && r.type !== "portrait").sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 4);
   return (
     <>
       <H sub={n.bigIdea}>{b.name}</H>
-      <div className="rounded-card p-10" style={{ background: c.bg, color: c.text }}>
-        <div className="text-[13px] uppercase tracking-[0.08em] opacity-60">Direction · {n.title}</div>
-        <div className="mt-4 text-[56px] leading-none tracking-tight" style={{ fontFamily: n.fonts.display, fontWeight: 800 }}>{n.tagline}</div>
-        <div className="mt-6 flex gap-2">{n.palette.map((p) => <span key={p.hex} className="size-10 rounded-full border border-black/10" style={{ background: p.hex }} />)}</div>
-      </div>
-      <div className="mt-4 grid md:grid-cols-2 gap-4">
-        <Card>
-          <Label>Commitment matrix</Label>
-          <div className="grid grid-cols-2 gap-3 text-[15px]">
-            {([["Identity", m.identity], ["Purpose", m.purpose], ["Aims", m.aims], ["Onlyness", m.onlyness], ["Mores", m.mores], ["Values", m.values.join(" · ")]] as const).map(([k, v]) => (
-              <div key={k} className="rounded-[20px] bg-white p-4"><div className="text-[12px] text-muted uppercase tracking-[0.08em]">{k}</div>{v}</div>
-            ))}
-          </div>
-        </Card>
-        <Card>
-          <Label>Character</Label>
-          <AxesBars axes={n.axes} />
-          <Label><span className="block mt-8">Who it&apos;s for</span></Label>
-          <div className="space-y-2">{b.personas.map((p) => <div key={p.name} className="rounded-[20px] bg-white p-4 text-[15px]"><b>{p.name}.</b> {p.pain}</div>)}</div>
-        </Card>
-      </div>
-      <QualityCheck b={b} n={n} onJudged={onJudged} className="mt-4" />
-      <section className="mt-4 rounded-card bg-white shadow-soft p-8">
+      <section className="mb-4 rounded-card bg-white shadow-soft p-8">
         <div className="flex items-end justify-between gap-6 flex-wrap">
           <div>
             <div className="font-semibold">Take your brand anywhere</div>
@@ -153,7 +134,58 @@ function Overview({ b, n, onJudged }: { b: Brief; n: Narrative; onJudged: (c: Ch
           <ExportButtons b={b} kinds={["brand.md", "SKILL.md", "tokens.json", "brand.css", "logo.svg"]} />
         </div>
       </section>
+
+      <div className="rounded-card p-10" style={{ background: c.bg, color: c.text }}>
+        <div className="text-[13px] uppercase tracking-[0.08em] opacity-60">Direction · {n.title}</div>
+        <div className="mt-4 text-[56px] leading-none tracking-tight" style={{ fontFamily: n.fonts.display, fontWeight: 800 }}>{n.tagline}</div>
+        <div className="mt-6 flex gap-2">{n.palette.map((p) => <span key={p.hex} className="size-10 rounded-full border border-black/10" style={{ background: p.hex }} />)}</div>
+      </div>
+      <div className="mt-4 space-y-3">
+        <Fold title="Commitment matrix">
+          <div className="grid sm:grid-cols-2 gap-3 text-[15px]">
+            {([["Identity", m.identity], ["Purpose", m.purpose], ["Aims", m.aims], ["Onlyness", m.onlyness], ["Mores", m.mores], ["Values", m.values.join(" · ")]] as const).map(([k, v]) => (
+              <div key={k} className="rounded-[20px] bg-canvas p-4"><div className="text-[12px] text-muted uppercase tracking-[0.08em]">{k}</div>{v}</div>
+            ))}
+          </div>
+        </Fold>
+        <Fold title="Moods and character">
+          {b.input.moods.length > 0 && <div className="mb-5 flex flex-wrap gap-2">{b.input.moods.map((x) => <span key={x} className="h-8 px-3 leading-8 rounded-pill bg-canvas text-[14px]">{x}</span>)}</div>}
+          <AxesBars axes={n.axes} />
+        </Fold>
+        <Fold title={`Who it's for · ${people.length}`}>
+          <div className="grid md:grid-cols-3 gap-3">{people.map((p) => <div key={p.name} className="rounded-[20px] bg-canvas p-5"><PersonaCard p={p} compact /></div>)}</div>
+        </Fold>
+      </div>
+      <QualityCheck b={b} n={n} onJudged={onJudged} className="mt-4" />
+      {recent.length > 0 && (
+        <section className="mt-4 rounded-card bg-white shadow-soft p-6">
+          <div className="font-semibold mb-3">Last generated</div>
+          <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+            {recent.map((r) => (
+              <figure key={r.id} className="shrink-0 w-[220px] snap-start">
+                {r.url
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  ? <img src={r.url} alt={r.name} className="w-[220px] h-[150px] object-cover rounded-[14px] bg-canvas" />
+                  : <div className="w-[220px] h-[150px] rounded-[14px] bg-canvas grid place-items-center p-4 [&_svg]:max-h-[90px] [&_svg]:w-auto" dangerouslySetInnerHTML={{ __html: r.data?.startsWith("<svg") ? r.data : "" }} />}
+                <figcaption className="mt-1.5 text-[12px] text-muted truncate">{r.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
     </>
+  );
+}
+
+/** A collapsed plaque, like the asset cards: title row, content on click. */
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-card bg-white shadow-soft">
+      <summary className="list-none cursor-pointer px-7 h-16 flex items-center justify-between font-semibold">
+        {title}<span className="text-muted text-[20px] transition group-open:rotate-45">+</span>
+      </summary>
+      <div className="px-7 pb-7">{children}</div>
+    </details>
   );
 }
 
