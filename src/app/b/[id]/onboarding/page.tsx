@@ -328,47 +328,68 @@ function MoodStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
 
 type StyleRef = Brief["input"]["styleRefs"][number];
 
+const KINDS = [
+  { k: "logo", label: "Logo", hint: "Marks and wordmarks. Your logo candidates are drawn from these picks." },
+  { k: "identity", label: "Identity", hint: "Brand systems in use: stationery, posters, guidelines. They set the feel of your mockups." },
+  { k: "website", label: "Website", hint: "Real sites from Refero. They shape your website and app mockups." },
+  { k: "packaging", label: "Packaging", hint: "Optional. Only if you sell a physical product." },
+] as const;
+type Kind = (typeof KINDS)[number]["k"];
+
 function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
-  const [refs, setRefs] = useState<StyleRef[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<Kind>("logo");
+  const [refs, setRefs] = useState<Partial<Record<Kind, StyleRef[]>>>({});
+  const [busy, setBusy] = useState<Kind | null>(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
   const liked = b.input.styleRefs ?? [];
+  const kindOf = (x: StyleRef) => x.kind ?? "identity";
   const isLiked = (x: StyleRef) => liked.some((l) => l.url === x.url);
-  const toggle = (x: StyleRef) => setInput({ styleRefs: isLiked(x) ? liked.filter((l) => l.url !== x.url) : [...liked, x] });
+  const toggle = (x: StyleRef) => setInput({ styleRefs: isLiked(x) ? liked.filter((l) => l.url !== x.url) : [...liked, { ...x, kind }] });
 
-  const load = async (query?: string, more = false) => {
-    setBusy(true); setErr("");
+  const load = async (k: Kind, query?: string, more = false) => {
+    setBusy(k); setErr("");
     try {
-      const r = await fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: b, query, exclude: more ? refs.map((x) => x.url) : [] }) });
+      const r = await fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: b, kind: k, query, exclude: more ? (refs[k] ?? []).map((x) => x.url) : [] }) });
       const j = (await r.json()) as { refs: StyleRef[]; error?: string };
-      if (!j.refs.length) setErr(j.error ? "We couldn't reach the reference library right now. Skip this step or try again." : "Nothing found. Try other words.");
-      setRefs((cur) => (more ? [...cur, ...j.refs] : j.refs));
-    } catch { setErr("We couldn't reach the reference library right now."); }
-    setBusy(false);
+      if (!j.refs.length) setErr(j.error ? "We couldn't reach the reference libraries right now. Try again or skip." : "Nothing found. Try other words.");
+      setRefs((cur) => ({ ...cur, [k]: more ? [...(cur[k] ?? []), ...j.refs] : j.refs }));
+    } catch { setErr("We couldn't reach the reference libraries right now."); }
+    setBusy(null);
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { queueMicrotask(() => load()); }, []);
+  useEffect(() => { if (!refs[kind] && busy !== kind) queueMicrotask(() => load(kind)); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
 
-  const shown = [...liked.filter((l) => !refs.some((x) => x.url === l.url)), ...refs];
+  const list = refs[kind] ?? [];
+  const shown = [...liked.filter((l) => kindOf(l) === kind && !list.some((x) => x.url === l.url)), ...list];
+  const count = (k: Kind) => liked.filter((l) => kindOf(l) === k).length;
+  const meta = KINDS.find((x) => x.k === kind)!;
   return (
     <>
-      <Title lead="Your eye." sub={`Picked from Are.na, Savee and Refero for what you just told us: ${[...(b.draft?.values ?? []).slice(0, 3), ...b.input.moods.slice(0, 2)].join(", ").toLowerCase() || "your mood"}. Tap the ones that feel like you. We'll design from your picks, not from an average.`}>
+      <Title lead="Your eye." sub="Four short reviews, one per category. Pick what feels like you: your logo is drawn from your logo picks, your mockups from the rest. Nothing is averaged.">
         Which of these feel right?
       </Title>
-      <form className="flex gap-2 mb-6" onSubmit={(e) => { e.preventDefault(); if (q.trim()) load(q.trim()); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search other words, e.g. swiss poster, warm ceramics" className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
+      <div className="mb-5 inline-flex max-w-full p-1 rounded-pill bg-white shadow-soft overflow-x-auto">
+        {KINDS.map((x) => (
+          <button key={x.k} type="button" onClick={() => setKind(x.k)} className={cx("h-10 px-4 rounded-pill text-[15px] whitespace-nowrap cursor-pointer transition inline-flex items-center gap-2", kind === x.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+            {x.label}{count(x.k) > 0 && <span className={cx("min-w-5 h-5 px-1.5 rounded-full text-[12px] leading-5 tabular-nums", kind === x.k ? "bg-white/20" : "bg-surface")}>{count(x.k)}</span>}
+          </button>
+        ))}
+      </div>
+      <p className="mb-5 text-[15px] text-muted">{meta.hint}</p>
+      <form className="flex gap-2 mb-6" onSubmit={(e) => { e.preventDefault(); if (q.trim()) load(kind, q.trim()); }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${meta.label.toLowerCase()} references, e.g. ${kind === "logo" ? "monogram, swiss" : kind === "website" ? "fintech dashboard" : "warm ceramics"}`} className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
         <button className="h-12 px-5 rounded-pill bg-white shadow-soft text-[15px] cursor-pointer">Search</button>
       </form>
-      {busy && !refs.length ? <Thinking label="Collecting references…" /> : (
-        <div className="columns-2 sm:columns-3 gap-3 [&>*]:mb-3">
+      {busy === kind && !list.length ? <Thinking label={`Collecting ${meta.label.toLowerCase()} references and filtering out the noise…`} /> : (
+        <div className={cx("gap-3", kind === "logo" ? "grid grid-cols-2 sm:grid-cols-4" : "columns-2 sm:columns-3 [&>*]:mb-3")}>
           {shown.map((x) => {
             const on = isLiked(x);
             return (
               <button key={x.url} type="button" onClick={() => toggle(x)} className={cx("relative block w-full overflow-hidden rounded-[20px] bg-white shadow-soft cursor-pointer break-inside-avoid transition", on && "shadow-[0_0_0_2px_var(--ink)]")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={x.url} alt={x.title || "Reference"} loading="lazy" className="w-full h-auto block" onError={(e) => ((e.currentTarget.parentElement as HTMLElement).style.display = "none")} />
+                <img src={x.url} alt={x.title || "Reference"} loading="lazy" className={cx("w-full block", kind === "logo" ? "aspect-square object-contain p-3" : "h-auto")} onError={(e) => ((e.currentTarget.parentElement as HTMLElement).style.display = "none")} />
                 {x.source && <span className="absolute left-3 bottom-3 px-2 h-6 leading-6 rounded-full bg-white/80 backdrop-blur text-[11px] text-ink/70">{x.source === "are.na" ? "Are.na" : x.source === "savee" ? "Savee" : x.source === "refero" ? "Refero" : x.source}</span>}
                 <span className={cx("absolute right-3 bottom-3 size-6 rounded-full grid place-items-center transition", on ? "bg-ink text-white" : "bg-white/80 backdrop-blur")}>{on && <Check size={13} />}</span>
               </button>
@@ -377,10 +398,10 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
         </div>
       )}
       {err && <p className="mt-4 text-[15px] text-muted">{err}</p>}
-      <div className="mt-6 flex items-center gap-4 text-[14px] text-muted">
-        <span className="tabular-nums">{liked.length} picked</span>
-        {refs.length > 0 && <Regen onClick={() => load(q.trim() || undefined, true)} loading={busy}>Show more</Regen>}
-        <span className="ml-auto">{[...new Set(shown.map((x) => x.source))].map((x) => (x === "are.na" ? "Are.na" : x === "savee" ? "Savee" : x === "refero" ? "Refero" : x)).join(" · ") || "Are.na · Savee · Refero"}</span>
+      <div className="mt-6 flex items-center gap-4 text-[14px] text-muted flex-wrap">
+        <span className="tabular-nums">{liked.length} picked · {KINDS.filter((x) => count(x.k)).map((x) => `${count(x.k)} ${x.label.toLowerCase()}`).join(", ") || "none yet"}</span>
+        {list.length > 0 && <Regen onClick={() => load(kind, q.trim() || undefined, true)} loading={busy === kind}>Show more</Regen>}
+        {kind !== "packaging" && <button type="button" onClick={() => setKind(KINDS[KINDS.findIndex((x) => x.k === kind) + 1].k)} className="ml-auto h-9 px-4 rounded-pill bg-white shadow-soft text-ink cursor-pointer">Next: {KINDS[KINDS.findIndex((x) => x.k === kind) + 1].label}</button>}
       </div>
     </>
   );
