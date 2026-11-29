@@ -1,4 +1,6 @@
 import { generateText } from "ai";
+import { searchSavee } from "@/lib/refs/savee";
+import { searchTavilyImages } from "@/lib/refs/tavily";
 import { connection } from "next/server";
 import { hasLLM } from "@/lib/engine/llm";
 import { blobCheck } from "@/lib/db";
@@ -26,7 +28,8 @@ export async function GET() {
     tavily: process.env.TAVILY_API_KEY ? await fetch("https://api.tavily.com/search", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${process.env.TAVILY_API_KEY}` }, body: JSON.stringify({ query: "brand identity agency pricing", max_results: 1 }), signal: AbortSignal.timeout(10000) })
       .then(async (r) => (r.ok ? "ok" : `error ${r.status}: ${(await r.text()).slice(0, 120)}`)).catch((e) => `error: ${e instanceof Error ? e.message : e}`) : "no TAVILY_API_KEY",
     gradium: process.env.GRADIUM_API_KEY ? "key set (TTS brand voice + STT voice input)" : "no GRADIUM_API_KEY (brand voice and voice input off)",
-    savee: process.env.SAVEE_TOKEN ? "token set (not called, 200 searches/week)" : "no SAVEE_TOKEN",
+    savee: process.env.SAVEE_TOKEN ? await searchSavee("minimal branding", 5).then((r) => (r.refs.length ? `ok (${r.refs.length})` : r.error ?? "empty")) : "no SAVEE_TOKEN",
+    behance_pinterest: process.env.TAVILY_API_KEY ? await searchTavilyImages("minimal branding").then((r) => (r.refs.length ? `ok (${r.refs.length})` : r.error ?? "empty")) : "no TAVILY_API_KEY",
     refero: await searchRefero("fintech landing").then((r) => (r.refs.length ? `ok (${r.refs.length})` : `error: ${r.error}`)),
     arena: await searchArena("minimal brand identity", 5).then((r) => (r.refs.length ? `ok (${r.refs.length})` : `error: ${r.error}`)),
   });

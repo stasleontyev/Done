@@ -64,7 +64,11 @@ Judge mood and craft, not industry: a reference from another industry is fine if
 Score each image 0-10: 0-3 if it is not ${kind === "logo" ? "a logo" : "the right kind of artefact"}, a meme, people photo, text screenshot or low craft; 4-5 if its mood clashes with the brand's moods; 6-7 if it shares the brand's mood and could inspire it; 8-10 if a top studio would pin it for this brand.` }] }],
     });
     const { object } = await run(gemini(FILTER)).catch(() => run(gemini(FILTER_FALLBACK)));
-    return object.scores.filter((x) => x.index >= 0 && x.index < pairs.length && x.score >= 6).sort((x, y) => y.score - x.score).map((x) => pairs[x.index].r);
+    // 6+ is a good fit; if fewer than 8 pass, top up with the best 5s and 4s so a tab is never empty because the judge was strict.
+    const ranked = object.scores.filter((x) => x.index >= 0 && x.index < pairs.length).sort((x, y) => y.score - x.score);
+    const good = ranked.filter((x) => x.score >= 6);
+    const keep = good.length >= 8 ? good : ranked.filter((x) => x.score >= 4).slice(0, Math.max(8, good.length));
+    return keep.map((x) => pairs[x.index].r);
   } catch (e) { console.error("style-refs filter", e); return refs; }
 }
 
@@ -147,13 +151,17 @@ export async function POST(req: Request) {
     ...q.web.map((x) => capped(searchTavilyImages(x), "web")),
     ...q.arena.map((x) => capped(searchArena(x, 20), "arena")),
   ]);
+  // Thin results (a source down, rate-limited or empty): widen with Are.na on the same mood terms.
+  if (groups.reduce((t, g) => t + g.refs.length, 0) < 10 && kind !== "photo") groups.push(await capped(searchArena(`${pair} ${kind === "logo" ? "logo" : kind === "website" ? "web design" : "branding"}`, 20), "arena"));
   // Interleave sources, then drop repeats (same file, same title, more than one screen per site).
   const mixed: StyleRef[] = [];
   for (let i = 0; i < 30; i++) for (const g of groups) if (g.refs[i]) mixed.push({ ...g.refs[i], kind } as StyleRef);
   const pool = dedupe(mixed, exclude, kind === "website" ? 1 : 2).slice(0, 30);
   const errors = groups.map((g) => g.error).filter(Boolean);
+  const stats = groups.map((g) => `${g.refs[0]?.source ?? "?"}: ${g.refs.length}${g.error ? ` (${g.error})` : ""}`);
+  console.log("style-refs", kind, JSON.stringify(q), stats.join(" | "));
   if (stage === "raw") return Response.json({ refs: pool, kind, queries: q, error: pool.length ? undefined : errors.join("; ") || "Nothing found.", sources: errors });
   const out = (await relevant(pool, kind, strategy)).slice(0, 12);
   const errors2 = errors;
-  return Response.json({ refs: out, kind, queries: q, error: out.length ? undefined : errors2.length ? errors2.join("; ") : "Nothing good enough for this brand yet. Try a search of your own.", sources: errors });
+  return Response.json({ refs: out, kind, queries: q, stats, error: out.length ? undefined : errors2.length ? errors2.join("; ") : "Nothing good enough for this brand yet. Try a search of your own.", sources: errors });
 }
