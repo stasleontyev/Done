@@ -12,11 +12,12 @@ function imageOf(b: ArenaBlock): string | undefined {
   return pick("large") ?? pick("display") ?? pick("medium") ?? (typeof i.src === "string" ? i.src : undefined);
 }
 
-// Are.na search (/v3/search) is Premium only; a free account's token gets 403. Remember that and stop calling.
-let premiumMissing = false;
+// Are.na search (/v3/search) is Premium only; a free account's token gets 403. Pause for 5 minutes, then try again
+// (so upgrading to Premium takes effect without a redeploy).
+let premiumMissingUntil = 0;
 
 export async function searchArena(query: string, per = 40): Promise<{ refs: StyleRef[]; error?: string }> {
-  if (premiumMissing) return { refs: [], error: "off: Are.na search needs a Premium account" };
+  if (Date.now() < premiumMissingUntil) return { refs: [], error: "off: Are.na search needs a Premium account" };
   const q = encodeURIComponent(query);
   const tries = [
     `https://api.are.na/v3/search?query=${q}&type=Image&per=${per}`,
@@ -26,7 +27,7 @@ export async function searchArena(query: string, per = 40): Promise<{ refs: Styl
   for (const url of tries) {
     try {
       const r = await fetch(url, { headers: headers(), signal: AbortSignal.timeout(8000) });
-      if (r.status === 403 && url.includes("/v3/")) { premiumMissing = true; return { refs: [], error: "off: Are.na search needs a Premium account (403)" }; }
+      if (r.status === 403 && url.includes("/v3/")) { premiumMissingUntil = Date.now() + 5 * 60_000; return { refs: [], error: "off: Are.na search needs a Premium account (403)" }; }
       if (!r.ok) { error += `${new URL(url).pathname} ${r.status}${process.env.ARENA_TOKEN ? " (with token)" : " (no token)"}; `; continue; }
       const j = (await r.json()) as { blocks?: ArenaBlock[]; data?: ArenaBlock[] };
       const blocks = j.blocks ?? j.data ?? [];
