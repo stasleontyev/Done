@@ -1,4 +1,5 @@
 "use client";
+import { wire } from "@/lib/store";
 import { Mic } from "@/components/Mic";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -33,7 +34,7 @@ const ALL_STEPS: { key: StepKey; label: string }[] = [
 ];
 
 async function step<T>(brief: Brief, kind: string, regenerate = false, seed?: string): Promise<T> {
-  const r = await fetch("/api/step", { method: "POST", body: JSON.stringify({ brief, kind, regenerate, seed }) });
+  const r = await fetch("/api/step", { method: "POST", body: JSON.stringify({ brief: wire(brief), kind, regenerate, seed }) });
   if (!r.ok) throw new Error("step failed");
   return r.json();
 }
@@ -353,7 +354,7 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   // Two stages: raw tiles from the libraries (seconds), then the art-director filter refines them in the background.
   const load = async (k: Kind, query?: string, more = false) => {
     setBusySet((s) => ({ ...s, [k]: true })); setErr("");
-    const post = (body: object) => fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: b, kind: k, query, ...body }) }).then((r) => r.json() as Promise<{ refs: StyleRef[]; error?: string }>);
+    const post = (body: object) => fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: wire(b), kind: k, query, ...body }) }).then((r) => r.json() as Promise<{ refs: StyleRef[]; error?: string }>);
     try {
       const raw = await post({ stage: "raw", exclude: more ? (refs[k] ?? []).map((x) => x.url) : [] });
       if (!raw.refs.length) { if (k === kind) setErr(raw.error ? "We couldn't reach the reference libraries right now. Try again or skip." : "Nothing found. Try other words."); return; }

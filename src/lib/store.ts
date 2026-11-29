@@ -10,6 +10,22 @@ function slim(b: Brief): Brief {
   return JSON.parse(JSON.stringify(b, (_k, v) => (typeof v === "string" && v.startsWith("data:") && v.length > 2000 ? undefined : v))) as Brief;
 }
 
+/** What goes over the wire to the engine: no inline images (persona photos etc.), no asset library. Vercel caps request bodies at 4.5 MB. */
+export function wire(b: Brief): Brief {
+  return { ...slim(b), library: undefined, judged: undefined };
+}
+
+/** Puts back what wire() left out (inline photos) when a server reply replaces the local brand. */
+export function rehydrate(next: Brief, local: Brief | null): Brief {
+  if (!local) return next;
+  const photo = (name: string) => local.personas.find((p) => p.name === name)?.photo ?? local.draft?.chosenAudiences.find((p) => p.name === name)?.photo;
+  return {
+    ...next,
+    personas: next.personas.map((p) => (p.photo ? p : { ...p, photo: photo(p.name) })),
+    draft: next.draft && { ...next.draft, chosenAudiences: next.draft.chosenAudiences.map((p) => (p.photo ? p : { ...p, photo: photo(p.name) })), audiences: next.draft.audiences.map((p) => (p.photo ? p : { ...p, photo: photo(p.name) })) },
+  };
+}
+
 export function saveBrief(input: Brief): Brief {
   const b = input.narratives.length || input.matrix ? syncLibrary(input) : input; // index every generated asset
   try {

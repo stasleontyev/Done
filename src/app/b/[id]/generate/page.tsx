@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { Wordmark, cx } from "@/components/ui";
 import { ENGINE_STEPS, type EngineEvent, type EngineStep } from "@/lib/brief";
-import { loadBrief, saveBrief } from "@/lib/store";
+import { loadBrief, rehydrate, saveBrief, wire } from "@/lib/store";
 
 type Phase = "strategy" | "directions";
 const PHASE_STEPS: Record<Phase, EngineStep[]> = {
@@ -61,7 +61,7 @@ export default function Generate() {
 
     (async () => {
       setError(null);
-      const res = await fetch(`/api/engine?phase=${ph}`, { method: "POST", body: JSON.stringify(ph === "directions" ? { ...brief, narratives: [] } : brief) });
+      const res = await fetch(`/api/engine?phase=${ph}`, { method: "POST", body: JSON.stringify(wire(ph === "directions" ? { ...brief, narratives: [] } : brief)) });
       if (!res.ok || !res.body) throw new Error(`server answered ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
       reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -78,9 +78,9 @@ export default function Generate() {
           let ev: EngineEvent;
           try { ev = JSON.parse(line) as EngineEvent; } catch { console.error("generate: bad line", line.slice(0, 200)); continue; }
           if (ev.type === "ping") continue;
-          if (ev.type === "checkpoint") { try { saveBrief({ ...ev.brief, status: "generating" }); saved = true; } catch (e) { console.error("generate: checkpoint save", e); } continue; }
+          if (ev.type === "checkpoint") { try { saveBrief(rehydrate({ ...ev.brief, status: "generating" }, brief)); saved = true; } catch (e) { console.error("generate: checkpoint save", e); } continue; }
           if (ev.type === "step") setState((s) => ({ ...s, [ev.step]: ev.status }));
-          else if (ev.type === "brief") { gotFinal = true; clearInterval(watch); try { saveBrief(ev.brief); } catch (e) { console.error("generate: final save", e); } finally { go(); } return; }
+          else if (ev.type === "brief") { gotFinal = true; clearInterval(watch); try { saveBrief(rehydrate(ev.brief, brief)); } catch (e) { console.error("generate: final save", e); } finally { go(); } return; }
           else if (ev.type === "error") throw new Error(ev.message);
         }
       }

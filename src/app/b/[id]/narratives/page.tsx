@@ -1,4 +1,5 @@
 "use client";
+import { wire } from "@/lib/store";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
@@ -33,7 +34,7 @@ export default function Narratives() {
       (async () => {
         let n = n0;
         const post = async (path: string, nn: typeof n) => {
-          const r = await fetch(path, { method: "POST", body: JSON.stringify({ brief: { ...brief, library: undefined, judged: undefined, narratives: brief.narratives.map((x) => (x.id === nn.id ? nn : x)) }, narrativeId: nn.id }) });
+          const r = await fetch(path, { method: "POST", body: JSON.stringify({ brief: wire({ ...brief, narratives: brief.narratives.map((x) => (x.id === nn.id ? nn : x)) }), narrativeId: nn.id }) });
           const j = await r.json();
           if (!r.ok || j.error) throw new Error(j.error ?? r.statusText);
           return j;
@@ -62,7 +63,7 @@ export default function Narratives() {
     if (!todo.length) return;
     queueMicrotask(() => setShooting(Object.fromEntries(todo.map((n) => [n.id, true]))));
     for (const n of todo) {
-      fetch("/api/visual", { method: "POST", body: JSON.stringify({ brief, narrativeId: n.id }) })
+      fetch("/api/visual", { method: "POST", body: JSON.stringify({ brief: wire(brief), narrativeId: n.id }) })
         .then((r) => r.json() as Promise<{ url: string | null }>)
         .then(({ url }) => {
           if (!url) return;
@@ -82,7 +83,7 @@ export default function Narratives() {
   async function choose(nid: string) {
     if (!brief) return;
     setBusy(true);
-    const r = await fetch("/api/rules", { method: "POST", body: JSON.stringify({ brief, narrativeId: nid }) })
+    const r = await fetch("/api/rules", { method: "POST", body: JSON.stringify({ brief: wire(brief), narrativeId: nid }) })
       .then((x) => x.json() as Promise<{ rules: Brief["rules"] }>)
       .catch(() => ({ rules: mockRules(brief.narratives.find((x) => x.id === nid)!) }));
     update((b) => ({ ...b, selectedNarrativeId: nid, status: "active", rules: r.rules }));

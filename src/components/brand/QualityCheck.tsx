@@ -1,4 +1,5 @@
 "use client";
+import { wire } from "@/lib/store";
 import { useEffect, useState } from "react";
 import { Check as CheckIcon, AlertTriangle, X, Sparkles } from "lucide-react";
 import type { Brief, Narrative } from "@/lib/brief";
@@ -27,7 +28,7 @@ export function QualityCheck({ b, n, onJudged, className = "" }: { b: Brief; n: 
   async function judge() {
     setBusy(true); setErr("");
     try {
-      const res = await fetch("/api/validate", { method: "POST", body: JSON.stringify({ brief: b, narrativeId: n.id }) });
+      const res = await fetch("/api/validate", { method: "POST", body: JSON.stringify({ brief: wire(b), narrativeId: n.id }) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? res.statusText);
       onJudged?.(j.checks);

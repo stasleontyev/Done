@@ -1,4 +1,5 @@
 "use client";
+import { wire } from "@/lib/store";
 import { useState, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 import { REGENERABLE, defaultPrompt, describeAsset, type Regenerable } from "@/lib/assetText";
@@ -223,7 +224,7 @@ export function Assets({ b, n, section, onPatch, onPrompt }: { b: Brief; n: Narr
   async function regen() {
     setBusy(true); setErr("");
     try {
-      const r = await fetch("/api/asset", { method: "POST", body: JSON.stringify({ brief: b, narrativeId: n.id, section: section as Regenerable, prompt }) });
+      const r = await fetch("/api/asset", { method: "POST", body: JSON.stringify({ brief: wire(b), narrativeId: n.id, section: section as Regenerable, prompt }) });
       const j = (await r.json()) as AssetPatch & { error?: string };
       if (!r.ok || j.error) throw new Error(j.error ?? "failed");
       if (!j.narrative && !j.matrix && !j.rules) setErr("Regeneration needs the live engine. It works on the deployed app.");

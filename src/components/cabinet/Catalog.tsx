@@ -1,4 +1,5 @@
 "use client";
+import { wire } from "@/lib/store";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, Bell, Lock, RefreshCw } from "lucide-react";
 import { cx } from "@/components/ui";
@@ -115,7 +116,7 @@ export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrat
   async function gen() {
     setBusy(true); setErr("");
     try {
-      const r = await fetch("/api/catalog", { method: "POST", body: JSON.stringify({ brief: b, narrativeId: n.id, itemId: item.id, note: note || undefined }) });
+      const r = await fetch("/api/catalog", { method: "POST", body: JSON.stringify({ brief: wire(b), narrativeId: n.id, itemId: item.id, note: note || undefined }) });
       const j = (await r.json()) as { md?: string; url?: string; at?: string; model?: string; error?: string };
       if (!r.ok || j.error) throw new Error(j.error ?? "failed");
       onSave({ md: j.md, url: j.url ?? undefined, at: j.at ?? new Date().toISOString(), model: j.model });

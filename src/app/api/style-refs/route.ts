@@ -59,7 +59,8 @@ async function relevant(refs: StyleRef[], kind: Kind, strategy: string): Promise
       messages: [{ role: "user", content: [...pairs.map((p) => ({ type: "file" as const, data: p.img.data, mediaType: p.img.mediaType })), { type: "text" as const, text: `You are a senior brand designer picking references for a client. ${pairs.length} images, index from 0.
 The brand: ${strategy}
 This board is for: ${WHAT[kind]}.
-Score each image 0-10: 0-3 if it is not ${kind === "logo" ? "a logo" : "the right kind of artefact"}, is off-topic, a meme, people photo, text screenshot or low craft; 4-5 if it is the right kind but its mood clashes with the brand; 6-7 if it fits the brand's mood and could inspire it; 8-10 if a top studio would pin it for this exact brand. Be strict.` }] }],
+Judge mood and craft, not industry: a reference from another industry is fine if its feeling fits.
+Score each image 0-10: 0-3 if it is not ${kind === "logo" ? "a logo" : "the right kind of artefact"}, a meme, people photo, text screenshot or low craft; 4-5 if its mood clashes with the brand's moods; 6-7 if it shares the brand's mood and could inspire it; 8-10 if a top studio would pin it for this brand.` }] }],
     });
     const { object } = await run(gemini(FILTER)).catch(() => run(gemini(FILTER_FALLBACK)));
     return object.scores.filter((x) => x.index >= 0 && x.index < pairs.length && x.score >= 6).sort((x, y) => y.score - x.score).map((x) => pairs[x.index].r);
@@ -114,12 +115,17 @@ export async function POST(req: Request) {
     kin.length && `Stands next to: ${kin.map((r) => r.name).join(", ")}`,
   ].filter(Boolean).join(". ");
 
-  // Queries per category, from the strategy. Logos never come from Are.na (its "logo" channels are mostly artwork).
+  // Queries by mood, not by industry: "serious expensive branding" finds better work than "car tuning branding".
+  // Two moods per query, rotated, so each query stays broad.
+  const ms = (moods.length ? moods : ["minimal", "calm"]).map((m) => m.toLowerCase());
+  const m1 = ms[0], m2 = ms[1] ?? ms[0], m3 = ms[2] ?? m2;
+  const pair = m1 === m2 ? m1 : `${m1} ${m2}`;
+  const pair2 = m2 === m3 ? m2 : `${m2} ${m3}`;
   const plan: Record<Kind, { arena: string[]; savee: string[]; refero: string[]; web: string[] }> = {
-    logo: { arena: [], savee: [`${mood} wordmark logotype`, `${moods[0]?.toLowerCase() ?? "minimal"} monogram logo`], refero: [], web: [`${category} logo wordmark ${mood}`, `${mood} logotype design brand`] },
-    identity: { arena: [`${category} brand identity`], savee: [`${mood} brand identity guidelines`], refero: [], web: [`${category} brand identity ${mood}`, ...kin.slice(0, 1).map((r) => `${r.name} style brand identity`)] },
-    website: { arena: [], savee: [`${mood} website design`], refero: [`${category} website`, `${mood} landing page`], web: [`${category} website design ${mood}`] },
-    offline: { arena: [`${category} signage branding`], savee: [`${mood} poster billboard branding`, `${mood} merch tote bag branding`], refero: [], web: [`${category} brand billboard signage ${mood}`, `${category} branded merchandise packaging ${mood}`] },
+    logo: { arena: [], savee: [`${pair} logo`, `${m1} wordmark`], refero: [], web: [`${pair} logo design`] },
+    identity: { arena: [`${pair} branding`], savee: [`${pair} branding`, `${pair2} branding`], refero: [], web: [`${pair} brand identity`] },
+    website: { arena: [], savee: [`${m1} website design`], refero: [`${pair} website`, `${pair2} website`], web: [`${pair} website design`] },
+    offline: { arena: [`${pair} branding poster`], savee: [`${pair} branding poster`, `${m1} merch design`], refero: [], web: [`${pair} billboard signage branding`] },
   };
   const q = query ? { arena: kind === "logo" || kind === "website" ? [] : [query], savee: [query], refero: kind === "website" ? [query] : [], web: [`${query} ${kind === "logo" ? "logo" : kind}`] } : plan[kind];
 
