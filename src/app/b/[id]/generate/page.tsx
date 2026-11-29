@@ -16,6 +16,13 @@ const COPY: Record<Phase, { lead: string; rest: string; sub: string }> = {
   directions: { lead: "Drawing three directions.", rest: "From your approved strategy.", sub: "Each one gets an idea, a voice, a palette, a type pair and a mark." },
 };
 
+/** Re-reads ?run= when the page is shown again (the component instance may be reused across navigations). */
+function useSearchParamsRun() {
+  const [key, setKey] = useState("");
+  useEffect(() => { queueMicrotask(() => setKey(location.search)); });
+  return key;
+}
+
 /** Runs one phase of the engine and shows calm progress. Strategy ends on the overview for approval; directions end on the directions screen. */
 export default function Generate() {
   const { id } = useParams<{ id: string }>();
@@ -24,11 +31,16 @@ export default function Generate() {
   const [state, setState] = useState<Partial<Record<EngineStep, "start" | "done">>>({});
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const started = useRef(-1);
+  const runKey = useSearchParamsRun();
+  const started = useRef("");
 
   useEffect(() => {
-    if (started.current === attempt) return;
-    started.current = attempt;
+    // Next keeps visited pages alive in the background (cacheComponents), so a second visit to /generate would show the
+    // previous run's frozen state. Each navigation carries a run id; a new id (or a retry) starts a clean run.
+    const run = `${new URLSearchParams(location.search).get("run") ?? ""}:${attempt}`;
+    if (started.current === run) return;
+    started.current = run;
+    queueMicrotask(() => { setState({}); setError(null); });
     const brief = loadBrief(id);
     if (!brief) { queueMicrotask(() => setError("Brand not found in this browser.")); return; }
     const ph: Phase = brief.approved && brief.matrix ? "directions" : "strategy";
@@ -87,7 +99,7 @@ export default function Generate() {
       if (!gotFinal) salvage("stream ended early");
     })().catch(salvage);
     return () => clearInterval(watch);
-  }, [id, router, attempt]);
+  }, [id, router, attempt, runKey]);
 
   const steps = PHASE_STEPS[phase];
   const c = COPY[phase];

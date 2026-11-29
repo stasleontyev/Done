@@ -1,5 +1,5 @@
 "use client";
-import { wire } from "@/lib/store";
+import { wire, generateUrl } from "@/lib/store";
 import { Mic } from "@/components/Mic";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -106,7 +106,7 @@ export default function Onboarding() {
   })();
 
   function next() {
-    if (isLast) { update((b) => ({ ...b, draft: { ...b.draft!, step: "done" } })); router.push(`/b/${id}/generate`); }
+    if (isLast) { update((b) => ({ ...b, draft: { ...b.draft!, step: "done" } })); router.push(generateUrl(id)); }
     else go(idx + 1);
   }
 
@@ -203,8 +203,8 @@ function Thinking({ label }: { label: string }) {
 
 function Regen({ onClick, loading, children = "Show other options" }: { onClick: () => void; loading: boolean; children?: ReactNode }) {
   return (
-    <button onClick={onClick} disabled={loading} className="mt-6 inline-flex items-center gap-2 text-[15px] text-muted hover:text-ink disabled:opacity-40 cursor-pointer">
-      <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> {children}
+    <button type="button" onClick={onClick} disabled={loading} className="h-9 px-4 rounded-pill bg-white shadow-soft text-[14px] inline-flex items-center gap-2 disabled:opacity-40 cursor-pointer">
+      <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> {children}
     </button>
   );
 }
@@ -331,9 +331,9 @@ type StyleRef = Brief["input"]["styleRefs"][number];
 
 const KINDS = [
   { k: "logo", label: "Logo", hint: "Marks and wordmarks. Your logo candidates are drawn from these picks." },
-  { k: "identity", label: "Identity", hint: "Brand systems in use: stationery, posters, guidelines. They set the feel of your mockups." },
-  { k: "website", label: "Website", hint: "Real sites from Refero. They shape your website and app mockups." },
+  { k: "website", label: "Website", hint: "Real sites, mostly from Refero. They shape your website and app mockups." },
   { k: "offline", label: "Non-digital", hint: "Your brand in the physical world: billboards, posters, signage, bags, t-shirts, merch, packaging. They shape your in-the-world mockups." },
+  { k: "photo", label: "Photo", hint: "Photography style: light, colour, subjects. It sets the look of your brand imagery." },
 ] as const;
 type Kind = (typeof KINDS)[number]["k"];
 
@@ -341,7 +341,6 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   const [kind, setKind] = useState<Kind>("logo");
   const [refs, setRefs] = useState<Partial<Record<Kind, StyleRef[]>>>({});
   const [busySet, setBusySet] = useState<Partial<Record<Kind, boolean>>>({});
-  const [refining, setRefining] = useState<Partial<Record<Kind, boolean>>>({});
   const busy = busySet[kind] ? kind : null;
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -349,28 +348,22 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   const kindOf = (x: StyleRef) => x.kind ?? "identity";
   const isLiked = (x: StyleRef) => liked.some((l) => l.url === x.url);
   const toggle = (x: StyleRef) => setInput({ styleRefs: isLiked(x) ? liked.filter((l) => l.url !== x.url) : [...liked, { ...x, kind }] });
-  const cacheKey = (k: Kind) => `done:refs:${b.id}:${k}`;
+  const cacheKey = (k: Kind) => `done:refs2:${b.id}:${k}`;
 
-  // Two stages: raw tiles from the libraries (seconds), then the art-director filter refines them in the background.
+  // Checked by the art director before anything is shown, so a tile never disappears after it appears.
   const load = async (k: Kind, query?: string, more = false) => {
     setBusySet((s) => ({ ...s, [k]: true })); setErr("");
-    const post = (body: object) => fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: wire(b), kind: k, query, ...body }) }).then((r) => r.json() as Promise<{ refs: StyleRef[]; error?: string }>);
     try {
-      const raw = await post({ stage: "raw", exclude: more ? (refs[k] ?? []).map((x) => x.url) : [] });
-      if (!raw.refs.length) { if (k === kind) setErr(raw.error ? "We couldn't reach the reference libraries right now. Try again or skip." : "Nothing found. Try other words."); return; }
-      setRefs((cur) => ({ ...cur, [k]: more ? [...(cur[k] ?? []), ...raw.refs] : raw.refs }));
-      setBusySet((s) => ({ ...s, [k]: false }));
-      setRefining((s) => ({ ...s, [k]: true }));
-      const good = await post({ stage: "filter", refs: raw.refs }).catch(() => null);
-      if (good?.refs.length) {
-        setRefs((cur) => {
-          const kept = more ? [...(cur[k] ?? []).filter((x) => !raw.refs.some((r) => r.url === x.url)), ...good.refs] : good.refs;
-          if (!query && !more) try { sessionStorage.setItem(cacheKey(k), JSON.stringify(kept)); } catch { /* full */ }
-          return { ...cur, [k]: kept };
-        });
-      }
+      const r = await fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: wire(b), kind: k, query, exclude: more ? (refs[k] ?? []).map((x) => x.url) : [] }) });
+      const j = (await r.json()) as { refs: StyleRef[]; error?: string };
+      if (!j.refs.length) { if (k === kind) setErr(j.error && !more ? "We couldn't reach the reference libraries right now. Try again or skip." : "Nothing more that fits. Try other words."); return; }
+      setRefs((cur) => {
+        const next = more ? [...(cur[k] ?? []), ...j.refs] : j.refs;
+        if (!query) try { sessionStorage.setItem(cacheKey(k), JSON.stringify(next)); } catch { /* full */ }
+        return { ...cur, [k]: next };
+      });
     } catch { if (k === kind) setErr("We couldn't reach the reference libraries right now."); }
-    finally { setBusySet((s) => ({ ...s, [k]: false })); setRefining((s) => ({ ...s, [k]: false })); }
+    finally { setBusySet((s) => ({ ...s, [k]: false })); }
   };
 
   // All four tabs start at once (cached per brand), so switching tabs is instant.
@@ -405,9 +398,8 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${meta.label.toLowerCase()} references, e.g. ${kind === "logo" ? "monogram, swiss" : kind === "website" ? "fintech dashboard" : kind === "offline" ? "billboard, tote bag" : "warm ceramics"}`} className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
         <button className="h-12 px-5 rounded-pill bg-white shadow-soft text-[15px] cursor-pointer">Search</button>
       </form>
-      {refining[kind] && <p className="mb-3 text-[13px] text-muted inline-flex items-center gap-2"><RefreshCw size={13} className="animate-spin" /> Our art director is checking these against your strategy…</p>}
-      {busy === kind && !list.length ? <Thinking label={`Collecting ${meta.label.toLowerCase()} references…`} /> : (
-        <div className={cx("gap-3", refining[kind] && "opacity-90 transition-opacity", kind === "logo" ? "grid grid-cols-2 sm:grid-cols-4" : "columns-2 sm:columns-3 [&>*]:mb-3")}>
+      {busy === kind && !list.length ? <Thinking label={`Collecting ${meta.label.toLowerCase()} references and checking them against your strategy…`} /> : (
+        <div className={cx("gap-3", kind === "logo" ? "grid grid-cols-2 sm:grid-cols-4" : kind === "website" ? "columns-1 sm:columns-2 [&>*]:mb-3" : "columns-2 sm:columns-3 [&>*]:mb-3")}>
           {shown.map((x) => {
             const on = isLiked(x);
             return (
@@ -423,9 +415,8 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
       )}
       {err && <p className="mt-4 text-[15px] text-muted">{err}</p>}
       <div className="mt-6 flex items-center gap-4 text-[14px] text-muted flex-wrap">
-        <span className="tabular-nums">{liked.length} picked · {KINDS.filter((x) => count(x.k)).map((x) => `${count(x.k)} ${x.label.toLowerCase()}`).join(", ") || "none yet"}</span>
         {list.length > 0 && <Regen onClick={() => load(kind, q.trim() || undefined, true)} loading={busy === kind}>Show more</Regen>}
-        {kind !== "offline" && <button type="button" onClick={() => setKind(KINDS[KINDS.findIndex((x) => x.k === kind) + 1].k)} className="ml-auto h-9 px-4 rounded-pill bg-white shadow-soft text-ink cursor-pointer">Next: {KINDS[KINDS.findIndex((x) => x.k === kind) + 1].label}</button>}
+        {kind !== KINDS[KINDS.length - 1].k && <button type="button" onClick={() => setKind(KINDS[KINDS.findIndex((x) => x.k === kind) + 1].k)} className="ml-auto h-9 px-4 rounded-pill bg-white shadow-soft text-ink cursor-pointer">Next: {KINDS[KINDS.findIndex((x) => x.k === kind) + 1].label}</button>}
       </div>
     </>
   );
@@ -535,7 +526,7 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
       <Title sub="Brands from your category and next to it that publish their brand guidelines, so the engine can learn from real systems. Pick the ones you'd like to stand next to. The note is a rule we'd take." lead="Kindred brands.">Who do you feel close to?</Title>
       {loading && !d.references.length ? <Thinking label="Benchmarking brands your customers already trust…" /> : (
         <>
-        <ChoiceBar label={`${d.chosenReferences.length} picked`} onRegen={more} onAdd={() => addRef.current?.focus()} loading={loading} regenLabel="Show more" />
+        <ChoiceBar label={`${d.chosenReferences.length} picked`} onAdd={() => addRef.current?.focus()} loading={loading} />
         <div className="mb-3"><AddOwn inputRef={addRef} placeholder="Add a brand you love, e.g. Aesop" busy={adding} onAdd={addOwn} /></div>
         <div className="grid sm:grid-cols-2 gap-3">
           {d.references.map((r) => (
@@ -557,6 +548,7 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
             </SelectCard>
           ))}
         </div>
+        <div className="mt-5"><Regen onClick={more} loading={loading}>Show more</Regen></div>
         </>
       )}
       <div className="mt-12">

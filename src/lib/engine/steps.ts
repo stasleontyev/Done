@@ -63,11 +63,25 @@ export async function runStep(kind: StepKind, b: Brief, regenerate = false, seed
         `The user added a brand they feel close to: "${seed}". Describe it as a kindred-brand card: real name, category, what exactly we take from it (one sticky-note line), signature color, official website domain.`, b)).reference, noGuidelines: true } };
     }
     case "references": {
-      // Kindred brands come only from the identity library (brands with public guidelines). The model only maps the business to a category.
-      const { category } = await ask(z.object({ category: z.enum(ALL_CATEGORIES) }),
-        `Map this business to the closest category from this list: ${ALL_CATEGORIES.join(", ")}. A car-tuning workshop is automotive; a dev tool is saas_dev.`, b).catch(() => ({ category: guessCategory(b.input.describe) }));
-      const picks = rankKindred(category, [...b.input.moods, ...(d?.values ?? [])], regenerate ? d?.references.map((r) => r.name) : [], 10);
-      return { references: picks.map((e) => toReference(e)) };
+      // A mix, interleaved: brands from the library with public guidelines (category, then adjacent), brands the chosen
+      // personas actually use, and brands kindred by mood rather than industry. Brands that contradict the values are dropped.
+      const avoid = regenerate ? d?.references.map((r) => r.name) ?? [] : [];
+      const personaBrands = [...new Set((d?.chosenAudiences.length ? d.chosenAudiences : d?.audiences ?? []).flatMap((p) => p.brands))].filter((x) => !avoid.includes(x)).slice(0, 8);
+      const [cat, extra] = await Promise.all([
+        ask(z.object({ category: z.enum(ALL_CATEGORIES) }),
+          `Map this business to the closest category from this list: ${ALL_CATEGORIES.join(", ")}. A car-tuning workshop is automotive; a dev tool is saas_dev.`, b).catch(() => ({ category: guessCategory(b.input.describe) })),
+        ask(z.object({ persona: z.array(ReferenceSchema).max(4), mood: z.array(ReferenceSchema).length(4) }),
+          `Two lists of kindred-brand cards.
+persona: from these brands the customers use (${personaBrands.join(", ") || "none"}), keep up to 4 whose spirit fits this company. Drop any that contradict its values or ethos (e.g. fast food or sugary drinks for a health food brand, discount chains for a premium brand).
+mood: 4 brands from OTHER industries that share the mood (${b.input.moods.join(", ") || "from the answers"}) and values, known for a strong identity.
+For each card: real name, category, what exactly we take (one sticky-note line), signature colour, official website domain.`, b, avoid.length ? avoid : undefined).catch(() => ({ persona: [], mood: [] })),
+      ]);
+      const lib = rankKindred(cat.category, [...b.input.moods, ...(d?.values ?? [])], avoid, 5).map((e) => toReference(e));
+      const tag = (r: z.infer<typeof ReferenceSchema>) => { const hit = libraryEntry(r.name); return hit ? toReference(hit, r.hue) : { ...r, noGuidelines: true }; };
+      const lists = [lib, extra.persona.map(tag), extra.mood.map(tag)];
+      const out: z.infer<typeof ReferenceSchema>[] = [];
+      for (let i = 0; i < 5; i++) for (const l of lists) if (l[i] && !out.some((x) => x.name.toLowerCase() === l[i].name.toLowerCase())) out.push(l[i]);
+      return { references: out.slice(0, 10) };
     }
     case "values":
       return { valueSets: (await ask(z.object({ sets: z.array(z.array(z.string()).length(3)).length(4) }),

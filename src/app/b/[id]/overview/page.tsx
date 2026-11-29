@@ -7,7 +7,7 @@ import { AxesBars } from "@/components/brand/NarrativeVisual";
 import { PersonaCard } from "@/components/brand/PersonaCard";
 import { SiteLogo, domainOf } from "@/components/brand/Logo";
 import { useBrief } from "@/lib/useBrief";
-import { loadBrief, saveBrief } from "@/lib/store";
+import { loadBrief, saveBrief, generateUrl } from "@/lib/store";
 import type { Matrix } from "@/lib/brief";
 
 const ROUTE = { scratch: "From scratch", website: "From website", materials: "From materials" } as const;
@@ -30,7 +30,7 @@ export default function Overview() {
     const cur = loadBrief(id) ?? brief;
     if (cur) saveBrief({ ...cur, approved: true, status: "generating", narratives: [] });
     update((x) => ({ ...x, approved: true, status: "generating", narratives: [] }));
-    router.push(`/b/${id}/generate`);
+    router.push(generateUrl(id));
   };
 
   return (
@@ -77,7 +77,7 @@ export default function Overview() {
           <Section n="03" title="Who it's for" onEdit={() => editStep("audience")}>
             <div className="grid md:grid-cols-2 gap-3">
               {b.personas.map((p) => (
-                <div key={p.name} className="rounded-[24px] bg-canvas ring-1 ring-black/5 p-5 sm:p-6"><PersonaCard p={p} /></div>
+                <div key={p.name} className="rounded-[24px] bg-canvas ring-1 ring-black/5 p-5 sm:p-6"><PersonaCard p={p} compact /></div>
               ))}
             </div>
           </Section>
@@ -124,7 +124,7 @@ export default function Overview() {
                   </>
                 )}
               </div>
-              {b.axes && <div><div className="text-[12px] text-muted mb-3">Character</div><AxesBars axes={b.axes} /></div>}
+              {b.axes && <div><div className="text-[12px] text-muted mb-3">Character · drag to adjust</div><AxesBars axes={b.axes} onChange={(axes) => update((x) => ({ ...x, axes }))} /></div>}
             </div>
           </Section>
         </div>

@@ -45,7 +45,7 @@ export const CANON: Principle[] = [
   { id: "albers-relative", area: "colour", name: "Colour is relative", rule: "Judge colours next to each other, on the real background, never alone.", source: "Josef Albers, Interaction of Color" },
   { id: "itten-contrast", area: "colour", name: "Choose one kind of contrast", rule: "Build the palette on one contrast (light-dark, warm-cool or saturation), not all at once.", source: "Johannes Itten, The Art of Color" },
   { id: "colour-neutral-accent", area: "colour", name: "Neutrals plus one accent", rule: "Background, surface and text are near-neutral; one accent marks the single most important thing.", source: "Identity practice" },
-  { id: "colour-chroma", area: "colour", name: "Limit chroma", rule: "Neutrals stay under OKLCH chroma 0.03, the accent under 0.16. Neon and default violet read as AI.", source: "OKLCH / Björn Ottosson" },
+  { id: "colour-chroma", area: "colour", name: "Limit chroma", rule: "Keep the accent under OKLCH chroma ~0.18 and supporting tones quieter. Neon and default violet read as AI.", source: "OKLCH / Björn Ottosson" },
   { id: "colour-material", area: "colour", name: "Colours with a material behind them", rule: "Name colours after real things (clay, ink, moss, paper); it keeps them grounded and specific.", source: "Identity practice" },
   { id: "colour-contrast", area: "colour", name: "Accessible contrast", rule: "Text passes WCAG AA (4.5:1); the accent holds 3:1 on the background.", source: "WCAG 2.2" },
 

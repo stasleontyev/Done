@@ -19,12 +19,13 @@ const FILTER_FALLBACK = "google/gemini-3.1-pro-preview";
  * so queries come from those answers plus moods and kindred brands. Three sources, blended:
  * Are.na (designers' channels), Savee (curated visual saves), Refero (real product and site screens).
  */
-type Kind = "logo" | "identity" | "website" | "offline";
+type Kind = "logo" | "identity" | "website" | "offline" | "photo";
 
 const WHAT: Record<Kind, string> = {
   logo: "an actual logo: a wordmark, logotype, monogram or symbol on a plain background, or a logo sheet. NOT a photo, poster, illustration, pattern, UI screen or random artwork",
   identity: "a brand identity system: logo applied on stationery, signage, posters or brand guideline pages",
   website: "a website or landing page design",
+  photo: "a real photograph (not graphics, illustration, 3D render, collage, text or a UI): it shows a photographic style, light and mood a brand could use",
   offline: "the brand applied in the physical world: a billboard, poster, signage, shop front, vehicle livery, tote bag, t-shirt, merch or packaging",
 };
 
@@ -103,7 +104,6 @@ export async function POST(req: Request) {
   const values = d?.values ?? [];
   const kin = d?.chosenReferences ?? [];
   const category = kin[0]?.category ?? brief.input.describe.split(/[,.]/)[0].slice(0, 40);
-  const mood = moods.slice(0, 2).join(" ").toLowerCase();
 
   const strategy = [
     `${brief.name || "A new company"}: ${brief.input.describe}`,
@@ -121,13 +121,16 @@ export async function POST(req: Request) {
   const m1 = ms[0], m2 = ms[1] ?? ms[0], m3 = ms[2] ?? m2;
   const pair = m1 === m2 ? m1 : `${m1} ${m2}`;
   const pair2 = m2 === m3 ? m2 : `${m2} ${m3}`;
+  // Sources by tab: Savee first everywhere; Refero first for websites; Behance and Pinterest (via Tavily) as breadth;
+  // Are.na only for photography, where its channels are strong. No Dribbble.
   const plan: Record<Kind, { arena: string[]; savee: string[]; refero: string[]; web: string[] }> = {
     logo: { arena: [], savee: [`${pair} logo`, `${m1} wordmark`], refero: [], web: [`${pair} logo design`] },
-    identity: { arena: [`${pair} branding`], savee: [`${pair} branding`, `${pair2} branding`], refero: [], web: [`${pair} brand identity`] },
-    website: { arena: [], savee: [`${m1} website design`], refero: [`${pair} website`, `${pair2} website`], web: [`${pair} website design`] },
-    offline: { arena: [`${pair} branding poster`], savee: [`${pair} branding poster`, `${m1} merch design`], refero: [], web: [`${pair} billboard signage branding`] },
+    identity: { arena: [], savee: [`${pair} branding`, `${pair2} branding`], refero: [], web: [`${pair} brand identity`] },
+    website: { arena: [], savee: [`${m1} website design`], refero: [`${pair} website`, `${pair2} website`], web: [] },
+    offline: { arena: [], savee: [`${pair} branding poster`, `${m1} merch design`], refero: [], web: [`${pair} billboard signage branding`] },
+    photo: { arena: [`${pair} photography`, `${m1} photography`], savee: [`${pair} photography`], refero: [], web: [] },
   };
-  const q = query ? { arena: kind === "logo" || kind === "website" ? [] : [query], savee: [query], refero: kind === "website" ? [query] : [], web: [`${query} ${kind === "logo" ? "logo" : kind}`] } : plan[kind];
+  const q = query ? { arena: kind === "photo" ? [`${query} photography`] : [], savee: [query], refero: kind === "website" ? [query] : [], web: kind === "website" || kind === "photo" ? [] : [`${query} ${kind === "logo" ? "logo" : "branding"}`] } : plan[kind];
 
   // Stage "filter": the browser already shows the raw tiles and sends them back for the art-director pass.
   if (stage === "filter") {
@@ -139,13 +142,11 @@ export async function POST(req: Request) {
   const capped = (p: Promise<{ refs: StyleRef[]; error?: string }>, name: string) =>
     Promise.race([p, new Promise<{ refs: StyleRef[]; error?: string }>((res) => setTimeout(() => res({ refs: [], error: `${name}: slower than 6 s, skipped` }), 6000))]);
   const groups = await Promise.all([
-    ...q.refero.map((x) => capped(searchRefero(x), "refero")),
-    ...q.arena.map((x) => capped(searchArena(x, 20), "arena")),
+    ...(kind === "website" ? q.refero.map((x) => capped(searchRefero(x), "refero")) : []),
     ...q.savee.map((x) => capped(searchSavee(x, 20), "savee")),
     ...q.web.map((x) => capped(searchTavilyImages(x), "web")),
+    ...q.arena.map((x) => capped(searchArena(x, 20), "arena")),
   ]);
-  // Savee down or empty for logos: fall back to Are.na with tight typographic terms; the strict filter still has to pass them.
-  if (kind === "logo" && groups.every((g) => !g.refs.length)) groups.push(...(await Promise.all(["wordmark logotype", `${mood} logotype`].map((x) => capped(searchArena(x, 20), "arena")))));
   // Interleave sources, then drop repeats (same file, same title, more than one screen per site).
   const mixed: StyleRef[] = [];
   for (let i = 0; i < 30; i++) for (const g of groups) if (g.refs[i]) mixed.push({ ...g.refs[i], kind } as StyleRef);

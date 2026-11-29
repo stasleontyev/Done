@@ -1,6 +1,6 @@
 "use client";
 import { AXES, type Narrative } from "@/lib/brief";
-import { GoogleFonts, PlaceholderMark } from "@/components/ui";
+import { GoogleFonts, PlaceholderMark, cx } from "@/components/ui";
 
 export function paletteOf(n: Narrative) {
   const by = (r: string) => n.palette.find((p) => p.role === r)?.hex;
@@ -28,7 +28,7 @@ export function NarrativeVisual({ n, name }: { n: Narrative; name: string }) {
   );
 }
 
-export function AxesBars({ axes }: { axes: Narrative["axes"] }) {
+export function AxesBars({ axes, onChange }: { axes: Narrative["axes"]; onChange?: (axes: Narrative["axes"]) => void }) {
   return (
     <div className="space-y-2">
       {AXES.map((a) => {
@@ -38,7 +38,10 @@ export function AxesBars({ axes }: { axes: Narrative["axes"] }) {
           <div key={a.key} className="flex items-center gap-3 text-[12px] text-muted">
             <span className="w-[72px] text-right">{a.left}</span>
             <div className="relative flex-1 h-1.5 rounded-full bg-line">
-              <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-3 rounded-full bg-ink" style={{ left: `${pct}%` }} />
+              <span className={cx("absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-ink pointer-events-none", onChange ? "size-4 shadow-soft" : "size-3")} style={{ left: `${pct}%` }} />
+              {onChange && <input type="range" min={-2} max={2} step={0.25} value={v} aria-label={`${a.left} to ${a.right}`}
+                onChange={(e) => onChange({ ...axes, [a.key]: Number(e.target.value) })}
+                className="absolute -inset-y-2 inset-x-0 w-full opacity-0 cursor-grab active:cursor-grabbing" />}
             </div>
             <span className="w-[72px]">{a.right}</span>
           </div>

@@ -1,9 +1,9 @@
 import type { StyleRef } from "../arena";
 
-// Behance, Dribbble and Pinterest images through Tavily's image search (no extra key: uses TAVILY_API_KEY).
+// Behance and Pinterest images through Tavily's image search (no extra key: uses TAVILY_API_KEY).
 // Pinterest has no public search API; Tavily indexes its pin pages and returns their images.
 
-export const DESIGN_SITES = ["behance.net", "dribbble.com", "pinterest.com"];
+export const DESIGN_SITES = ["behance.net", "pinterest.com"];
 
 export async function searchTavilyImages(query: string, domains = DESIGN_SITES): Promise<{ refs: StyleRef[]; error?: string }> {
   if (!process.env.TAVILY_API_KEY) return { refs: [], error: "tavily: no TAVILY_API_KEY" };

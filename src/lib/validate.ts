@@ -109,7 +109,7 @@ export function fromOklch(L: number, C: number, h: number): string {
   return "#" + rgb.map((v) => Math.round(255 * Math.min(1, Math.max(0, delin(v)))).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 /** Chroma caps: neutrals stay near-neutral, the accent stays rich but not neon. */
-export const CHROMA_CAP: Record<string, number> = { background: 0.02, surface: 0.035, text: 0.03, accent: 0.16 };
+export const CHROMA_CAP: Record<string, number> = { background: 0.09, surface: 0.1, text: 0.04, accent: 0.18 }; // tames neon, allows colour-led directions
 
 export function repairPalette(n: Narrative): { palette: Narrative["palette"]; changes: string[] } {
   const pal = n.palette.map((p) => ({ ...p }));

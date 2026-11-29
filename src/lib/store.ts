@@ -51,3 +51,6 @@ export async function fetchBrief(id: string): Promise<Brief | null> {
   localStorage.setItem(key(id), JSON.stringify(b));
   return b;
 }
+
+/** /generate with a fresh run id: the page instance can be reused across navigations, the id starts a clean run. */
+export const generateUrl = (id: string) => `/b/${id}/generate?run=${Date.now()}`;

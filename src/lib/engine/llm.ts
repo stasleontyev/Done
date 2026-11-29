@@ -8,7 +8,13 @@ export const hasLLM = () => !!process.env.AI_GATEWAY_API_KEY || !!process.env.VE
 const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
 const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.5";
 
-import { FONT_CATALOG } from "../fonts";
+import { FONT_CATALOG, TYPE_CLASSES } from "../fonts";
+
+const PALETTE_STRATEGIES = [
+  "light: a pale, slightly tinted background (not beige by default) with one deep, decisive accent",
+  "dark: a near-black or deep-coloured background with light text and one luminous accent",
+  "colour-led: the brand colour itself is the background or a large surface, with near-neutral text",
+];
 import { gemini } from "./gemini";
 import { fetchRefs } from "./media";
 import { canonText } from "./canon";
@@ -157,7 +163,13 @@ how we speak / look / act (one sentence each, specific enough to check content a
 
 You are also the art director. Ground every visual decision in the design canon below, not in taste or trends.
 Each direction follows a different design philosophy and cites 3-5 canon principle ids it applies.
-Logo types are fixed by position, so the three directions differ in kind:
+The company's name is exactly "${b.name}". Use it verbatim in every text; never invent or alter a name.
+
+The three directions must differ in kind, not only in colour. Each position fixes a logo type, a type class and a palette strategy:
+${ARCHETYPES.map((a, i) => `${i + 1}. Logo: ${a.label}. Display type: ${TYPE_CLASSES[i].label}, chosen from ${TYPE_CLASSES[i].display.join(", ")}. Palette: ${PALETTE_STRATEGIES[i]}`).join("\n")}
+Text faces may come from any class but must differ between directions. No two directions may share a display face, and avoid defaulting to Space Grotesk, Inter or beige/cream backgrounds unless the brand's moods truly call for them.
+Pick type and colour from the brand's moods, values and the liked references, and say in "howWeLook" what in the references drove the choice.
+Logo type details:
 ${ARCHETYPES.map((a, i) => `${i + 1}. ${a.label}: ${a.brief}`).join("\n")}
 
 ${LOGO_CRAFT}
@@ -167,7 +179,16 @@ ${COLOR_CRAFT}
 ${canonText(["general", "logo", "type", "colour", "layout", "identity", "imagery"], true)}
 ${kinRules(b)}` }] }],
   }));
-  return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id }));
+  // Guarantee: three different display faces, each from its slot's class.
+  const used = new Set<string>();
+  return object.narratives.map((n, i) => {
+    const cls = TYPE_CLASSES[i % 3].display as readonly string[];
+    let display = n.fonts.display;
+    if (!cls.includes(display) || used.has(display)) display = cls.find((f) => !used.has(f) && f !== "Space Grotesk" && f !== "Inter") ?? cls[0];
+    used.add(display);
+    const text = n.fonts.text === display ? (i === 0 ? "Inter" : n.fonts.text) : n.fonts.text;
+    return { ...n, fonts: { display, text }, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id };
+  });
 }
 
 const RulesSchema = z.object({ rules: z.array(RuleSchema).min(6).max(12) });

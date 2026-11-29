@@ -2,7 +2,7 @@
 import { wire } from "@/lib/store";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AxesBars, BrandMark, paletteOf } from "@/components/brand/NarrativeVisual";
+import { AxesBars, paletteOf } from "@/components/brand/NarrativeVisual";
 import { Snapshots, photoOk } from "@/components/brand/Snapshots";
 import { GoogleFonts, Wordmark, cx } from "@/components/ui";
 import { useBrief } from "@/lib/useBrief";
@@ -21,15 +21,19 @@ export default function Narratives() {
   const [busy, setBusy] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [shooting, setShooting] = useState<Record<string, boolean>>({});
-  const asked = useRef(false);
-  const drew = useRef(false);
+  // Keyed by the current set of directions: the page instance can outlive one generation run.
+  const asked = useRef("");
+  const drew = useRef("");
   const [visual, setVisual] = useState<Record<string, "mark" | "mockups" | "done" | string>>({});
 
-  // Visuals per direction, in parallel: Nano Banana Pro marks (judged by Gemini), then lifelike mockups that use the chosen mark.
+  // Visuals only for the direction being viewed (each costs ~10 image calls): logo marks judged by Gemini, then mockups with the logo.
   useEffect(() => {
-    if (!brief || drew.current) return;
-    drew.current = true;
-    const todo = brief.narratives.filter((n) => !n.mockups?.length);
+    const cur = brief?.narratives[tab];
+    if (!brief || !cur) return;
+    const key = `${cur.id}:${cur.title}`;
+    if (drew.current.split("|").includes(key)) return;
+    drew.current = `${drew.current}|${key}`;
+    const todo = cur.mockups?.length ? [] : [cur];
     for (const n0 of todo) {
       (async () => {
         let n = n0;
@@ -53,12 +57,13 @@ export default function Narratives() {
         } catch (e) { setVisual((v) => ({ ...v, [n.id]: `error: ${e instanceof Error ? e.message : e}` })); }
       })();
     }
-  }, [brief, update]);
+  }, [brief, update, tab]);
 
   // One atmosphere photo per narrative, in parallel. Hosted URLs are saved on the brand; data URLs stay in memory.
   useEffect(() => {
-    if (!brief || asked.current) return;
-    asked.current = true;
+    const runId = brief?.narratives.map((x) => `${x.id}:${x.title}`).join("|") ?? "";
+    if (!brief || asked.current === runId) return;
+    asked.current = runId;
     const todo = brief.narratives.filter((n) => !photoOk(n.photo));
     if (!todo.length) return;
     queueMicrotask(() => setShooting(Object.fromEntries(todo.map((n) => [n.id, true]))));
@@ -147,12 +152,12 @@ export default function Narratives() {
                 <div className="aspect-[16/9] rounded-[24px] grid place-items-center ring-1 ring-black/5 p-10" style={{ background: c.bg }}>
                   {n.lockupSvg
                     ? <div className="w-full max-w-[420px] [&_svg]:w-full [&_svg]:h-auto" dangerouslySetInnerHTML={{ __html: n.lockupSvg }} />
-                    : <BrandMark n={n} name={brief.name} size={132} />}
+                    : <div className="w-[60%] h-[28%] rounded-[12px] bg-black/10 animate-pulse" />}
                 </div>
                 <div className="aspect-[16/9] rounded-[24px] grid place-items-center p-10" style={{ background: c.text }}>
                   {n.lockupSvg
                     ? <div className="w-full max-w-[420px] [&_svg]:w-full [&_svg]:h-auto" dangerouslySetInnerHTML={{ __html: n.lockupSvg.replaceAll(`fill="${c.text}"`, 'fill="#ffffff"') }} />
-                    : <BrandMark n={n} name={brief.name} size={132} />}
+                    : <div className="w-[60%] h-[28%] rounded-[12px] bg-black/10 animate-pulse" />}
                 </div>
               </div>
               {n.markIdea && <p className="mt-6 text-[19px] leading-[1.45] max-w-[820px]">{n.markIdea}</p>}

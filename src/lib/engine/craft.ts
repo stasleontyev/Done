@@ -10,7 +10,7 @@ export const LOGO_CRAFT = `Logo craft principles:
 - The wordmark is set in a real typeface with careful tracking; it carries the personality more than any symbol.`;
 
 export const COLOR_CRAFT = `Colour principles:
-- Mostly neutrals: background, surface and text are near-neutral (warm or cool greys, off-whites, near-blacks), chroma very low.
+- Follow the direction's palette strategy (light, dark or colour-led). Outside the brand colour, keep tones quiet; the accent marks the single most important thing.
 - One accent, used sparingly for the single most important action or element. A second accent only if the brand is loud by nature.
 - Avoid oversaturated, neon or "default AI" colours (electric violet, indigo, cyan-on-black, lime on black) unless the strategy demands loudness.
 - Prefer colours with a material or place behind them (clay, ink, stone, moss, paper) over pure hues.
