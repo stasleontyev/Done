@@ -1,4 +1,5 @@
 import { makeImage } from "@/lib/engine/media";
+import { PHOTO_CRAFT } from "@/lib/engine/craft";
 import type { Brief } from "@/lib/brief";
 import { hasLLM } from "@/lib/engine/llm";
 
@@ -13,9 +14,10 @@ export async function POST(req: Request) {
   const prompt = [
     `Editorial brand photograph for "${brief.name}": ${brief.input.describe}.`,
     `Mood: ${n.emotion}. Visual direction: ${n.howWeLook}.`,
-    `Colour grade leaning on ${colors}. Natural light, real place or object, shallow depth of field, quiet composition with negative space.`,
+    `Subject: a real place, object or moment from this brand's world (${(n.keywords ?? []).slice(0, 5).join(", ")}). Colour grade leaning on ${colors}. Quiet composition with negative space.`,
+    PHOTO_CRAFT,
     `No text, no logos, no letters, no watermark.`,
-  ].join(" ");
+  ].join("\n");
   try {
     const m = await makeImage(prompt, `visuals/${brief.id}-${n.id}-${Date.now()}`);
     return Response.json(m);

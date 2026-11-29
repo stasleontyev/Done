@@ -28,7 +28,7 @@ async function nanoBanana(model: string, prompt: string) {
     model: model.startsWith("google/") ? gateway(model) : gemini(model),
     maxRetries: GEMINI_RETRIES,
     prompt: `${prompt}\nReturn one square (1:1) image.`,
-    providerOptions: { google: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: "1:1" } } },
+    providerOptions: { google: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: "1:1", ...(model.includes("pro-image") ? { imageSize: "2K" as const } : {}) } } },
   });
   const f = r.files?.find((x) => x.mediaType?.startsWith("image/"));
   if (!f) throw new Error(`${model}: no image in the response`);
@@ -150,7 +150,7 @@ export async function imageFrom(prompt: string, refs: Ref[], aspect: "1:1" | "16
         model: model.startsWith("google/") ? gateway(model) : gemini(model),
         maxRetries: GEMINI_RETRIES,
         messages: [{ role: "user", content: [...refs.map((x) => ({ type: "file" as const, data: x.data, mediaType: x.mediaType })), { type: "text" as const, text: prompt }] }],
-        providerOptions: { google: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: aspect } } },
+        providerOptions: { google: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: aspect, ...(model.includes("pro-image") ? { imageSize: "2K" as const } : {}) } } },
       });
       const f = r.files?.find((x) => x.mediaType?.startsWith("image/"));
       if (!f) throw new Error("no image in the response");

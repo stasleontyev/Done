@@ -23,3 +23,12 @@ export const ARCHETYPES = [
   { id: "emblem", label: "Wordmark + character mark", brief: "Wordmark plus a more characterful mark: a simple mascot, figure or object with personality, still flat and one or two colours." },
 ] as const;
 export type Archetype = (typeof ARCHETYPES)[number]["id"];
+
+/** Photographic realism for every photo the engine asks for: it must read as a real photograph, not an AI render. */
+export const PHOTO_CRAFT = `Photography standard: indistinguishable from a real photograph by a top editorial photographer.
+- Camera and optics: full-frame camera, 35 mm or 50 mm prime at f/2-f/4 for people and places, 85-100 mm for details; true depth of field, natural lens falloff, subtle grain like ISO 400 film.
+- Light: one motivated source (window light, late-afternoon sun, overcast sky, practical lamps); real shadows and highlights, no flat studio glow, no HDR, no rim-light halos.
+- Materials: honest textures (fabric weave, skin pores, wood grain, scuffs, dust, fingerprints); slight imperfections and lived-in details.
+- People, if any: natural candid poses, asymmetric real faces with real skin, correct hands with five fingers, ordinary clothes; never posed stock smiles.
+- Colour: one coherent grade pulled from the brand palette, muted and filmic rather than saturated.
+- Never: plastic or waxy skin, perfect symmetry, over-smoothed surfaces, glowing edges, surreal objects, extra limbs, warped text, CGI look, bokeh balls, lens flares, anything that reads as AI-generated.`;

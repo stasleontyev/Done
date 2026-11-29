@@ -7,7 +7,8 @@ import { fetchRefs, imageFrom, storeFile } from "./media";
 import { GEMINI_RETRIES, gemini, geminiDirect } from "./gemini";
 import { sanitizeSvg } from "./llm";
 import { canonText } from "./canon";
-import { LOGO_CRAFT } from "./craft";
+import { LOGO_CRAFT, PHOTO_CRAFT } from "./craft";
+import { brandContext } from "./context";
 import { loadFont, lockupSvg, markParts, wordmarkPath } from "./wordmark";
 
 // Visual engine: logo marks and mockups drawn by Nano Banana Pro from the approved direction and the founder's liked references.
@@ -148,7 +149,7 @@ export async function makeMockups(b: Brief, n: Narrative) {
   const mark = lockPng ? [{ data: new Uint8Array(lockPng), mediaType: "image/png" }] : n.markUrl ? await fetchRefs([n.markUrl], 1) : [];
   const style = await fetchRefs([...liked(b, "identity"), ...liked(b, "website")], 2);
   const world = await fetchRefs([...liked(b, "offline"), ...liked(b, "packaging")], 2);
-  const look = `Brand palette: ${n.palette.map((p) => `${p.name} ${p.hex} (${p.role})`).join(", ")}. Display type like ${n.fonts.display}, text type like ${n.fonts.text}. Mood: ${n.emotion}. ${n.howWeLook} Art direction: mostly neutral surfaces with the accent used sparingly; one consistent light and colour grade; real materials; no gradients, glow or generic 3D.`;
+  const look = `Brand palette: ${n.palette.map((p) => `${p.name} ${p.hex} (${p.role})`).join(", ")}. Display type like ${n.fonts.display}, text type like ${n.fonts.text}. Mood: ${n.emotion}. ${n.howWeLook} Art direction: the accent used sparingly; one consistent light and colour grade; real materials; no gradients, glow or generic 3D.\n${PHOTO_CRAFT}\n${brandContext(b, n)}`;
   const intro = [mark.length && "The first attached image is the brand's logo: reproduce it exactly as given (shapes, letters, colours), never redraw or restyle it.", style.length && "Other attached images are references the founder likes for the overall feel; do not copy them."].filter(Boolean).join(" ");
   const stamp = Date.now();
   const out = await Promise.allSettled(MOCKUPS.map(async (m) => {

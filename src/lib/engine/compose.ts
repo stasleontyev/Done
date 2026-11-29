@@ -5,6 +5,7 @@ import { frameCopy } from "./llm";
 import { loadFont, lockupSvg, markParts, wordmarkPath } from "./wordmark";
 import { SPECS, type Frame } from "./specs";
 import { imagePrompt } from "./context";
+import { PHOTO_CRAFT } from "./craft";
 
 // Spec'd image assets: exact frame sizes and counts, a text-free visual from the image model (fed with the brand's own
 // photo and mockups), then headline and logo rendered on top in the brand's real fonts. No text is ever drawn by the model.
@@ -66,9 +67,9 @@ export async function composeAsset(b: Brief, n: Narrative, id: string, name: str
   const refs = logoPng ? [{ data: new Uint8Array(logoPng), mediaType: "image/png" }, ...imagery] : imagery;
   const DRAW: Record<string, (c?: { headline: string; sub?: string }) => { draw: string; composition: string }> = {
     ui: (c) => ({ draw: `One mobile app screen of ${b.name}, flat UI seen straight on, no phone frame, no hands, that shows: ${c?.headline ?? "the main feature"}. Real-looking product UI built from cards, lists, imagery and icons in the brand palette.`, composition: "Full-bleed screen, clear hierarchy, one focal element, generous spacing, 8 px grid." }),
-    photo: (c) => ({ draw: `An editorial brand photograph that expresses: ${c?.headline ?? n.bigIdea}. Subjects, places and objects from the brand's world (${(n.keywords ?? []).slice(0, 5).join(", ")}).`, composition: "One clear subject, calm negative space in the upper third for a headline added later, natural light, shallow depth of field." }),
+    photo: (c) => ({ draw: `An editorial brand photograph that expresses: ${c?.headline ?? n.bigIdea}. Subjects, places and objects from the brand's world (${(n.keywords ?? []).slice(0, 5).join(", ")}).`, composition: `One clear subject, calm negative space in the upper third for a headline added later.\n${PHOTO_CRAFT}` }),
     art: () => ({ draw: `A spot illustration from the brand's world (${(n.keywords ?? []).slice(0, 5).join(", ")}), drawn in one consistent flat style that follows the design philosophy.`, composition: "Centred object on the brand background colour, 2 to 4 palette colours, simple shapes, generous margin." }),
-    scene: () => ({ draw: `${spec.brief} Photorealistic, the attached logo applied correctly on every branded surface.`, composition: "Product-photography framing, soft realistic light, believable materials and print, nothing cut off." }),
+    scene: () => ({ draw: `${spec.brief} Photorealistic, the attached logo applied correctly on every branded surface.`, composition: `Product-photography framing, believable materials and print, nothing cut off.\n${PHOTO_CRAFT}` }),
   };
   let model = "font render";
 
