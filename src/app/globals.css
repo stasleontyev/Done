@@ -64,14 +64,27 @@ body {
 .rise { animation: rise 0.5s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes pulse-dot { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
 .pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
-/* Landing v5: soft, slowly drifting gradient for the second half of two-tone headlines. */
-.grad-soft {
-  background-image: linear-gradient(100deg, #b7a4e6, #e9a99a, #e8c38f, #9ccbb8, #a3bde8, #b7a4e6);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: grad-drift 18s ease-in-out infinite alternate;
+/* Landing: the second half of two-tone headlines slowly moves through warm, muted colours (one colour at a time). */
+.grad-soft { color: #c07a5c; animation: warm-shift 60s ease-in-out infinite; }
+@keyframes warm-shift {
+  0.0% { color: #c07a5c; }
+  6.67% { color: #c98e8e; }
+  13.33% { color: #c9a066; }
+  20.0% { color: #9aa98c; }
+  26.67% { color: #c4ad8d; }
+  33.33% { color: #a39183; }
+  40.0% { color: #d4917a; }
+  46.67% { color: #b58063; }
+  53.33% { color: #a98a9a; }
+  60.0% { color: #a7a27a; }
+  66.67% { color: #d6a58a; }
+  73.33% { color: #b07a7a; }
+  80.0% { color: #c08f5f; }
+  86.67% { color: #8fa59a; }
+  93.33% { color: #cfa86a; }
+  100% { color: #c07a5c; }
 }
-@keyframes grad-drift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-@media (prefers-reduced-motion: reduce) { .grad-soft { animation: none; } }
+/* Landing: soft word swap for the "Brand is ..." heading. */
+.word-in { animation: word-in 0.9s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes word-in { from { opacity: 0; transform: translateY(0.18em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .grad-soft, .word-in { animation: none; } }
