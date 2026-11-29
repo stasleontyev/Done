@@ -31,6 +31,7 @@ export async function POST(req: Request) {
     ...arenaQ.map((q) => searchArena(q, 24)),
     ...saveeQ.map((q) => searchSavee(q, 24)),
     searchRefero(referoQ),
+    ...(!query && kin[0] ? [searchRefero(`${kin[0].name} website`)] : []), // second Refero pull: Are.na search is Premium only
   ]);
   const seen = new Set(exclude);
   const out: StyleRef[] = [];

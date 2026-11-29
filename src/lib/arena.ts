@@ -12,7 +12,11 @@ function imageOf(b: ArenaBlock): string | undefined {
   return pick("large") ?? pick("display") ?? pick("medium") ?? (typeof i.src === "string" ? i.src : undefined);
 }
 
+// Are.na search (/v3/search) is Premium only; a free account's token gets 403. Remember that and stop calling.
+let premiumMissing = false;
+
 export async function searchArena(query: string, per = 40): Promise<{ refs: StyleRef[]; error?: string }> {
+  if (premiumMissing) return { refs: [], error: "off: Are.na search needs a Premium account" };
   const q = encodeURIComponent(query);
   const tries = [
     `https://api.are.na/v3/search?query=${q}&type=Image&per=${per}`,
@@ -22,6 +26,7 @@ export async function searchArena(query: string, per = 40): Promise<{ refs: Styl
   for (const url of tries) {
     try {
       const r = await fetch(url, { headers: headers(), signal: AbortSignal.timeout(8000) });
+      if (r.status === 403 && url.includes("/v3/")) { premiumMissing = true; return { refs: [], error: "off: Are.na search needs a Premium account (403)" }; }
       if (!r.ok) { error += `${new URL(url).pathname} ${r.status}${process.env.ARENA_TOKEN ? " (with token)" : " (no token)"}; `; continue; }
       const j = (await r.json()) as { blocks?: ArenaBlock[]; data?: ArenaBlock[] };
       const blocks = j.blocks ?? j.data ?? [];
