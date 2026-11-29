@@ -23,6 +23,7 @@ export function madeFrom(b: Brief, n: Narrative): string[] {
     k("logo") && `${k("logo")} liked logos`,
     k("identity") && `${k("identity")} liked identity references`,
     k("website") && `${k("website")} liked websites`,
+    k("offline") && `${k("offline")} liked non-digital pieces`,
     b.matrix && `Values: ${b.matrix.values.join(", ")}`,
     n.keywords?.length && `Keywords: ${n.keywords.slice(0, 5).join(", ")}`,
     `Mood: ${n.emotion}`,
@@ -146,11 +147,12 @@ export async function makeMockups(b: Brief, n: Narrative) {
   const lockPng = n.lockupSvg ? await sharp(Buffer.from(n.lockupSvg.replace("<svg ", '<svg width="1600" '))).flatten({ background: "#ffffff" }).png().toBuffer().catch(() => null) : null;
   const mark = lockPng ? [{ data: new Uint8Array(lockPng), mediaType: "image/png" }] : n.markUrl ? await fetchRefs([n.markUrl], 1) : [];
   const style = await fetchRefs([...liked(b, "identity"), ...liked(b, "website")], 2);
+  const world = await fetchRefs([...liked(b, "offline"), ...liked(b, "packaging")], 2);
   const look = `Brand palette: ${n.palette.map((p) => `${p.name} ${p.hex} (${p.role})`).join(", ")}. Display type like ${n.fonts.display}, text type like ${n.fonts.text}. Mood: ${n.emotion}. ${n.howWeLook} Art direction: mostly neutral surfaces with the accent used sparingly; one consistent light and colour grade; real materials; no gradients, glow or generic 3D.`;
   const intro = [mark.length && "The first attached image is the brand's logo: reproduce it exactly as given (shapes, letters, colours), never redraw or restyle it.", style.length && "Other attached images are references the founder likes for the overall feel; do not copy them."].filter(Boolean).join(" ");
   const stamp = Date.now();
   const out = await Promise.allSettled(MOCKUPS.map(async (m) => {
-    const img = await imageFrom(`${m.ask(b, n)} ${look} ${intro} Spell every word exactly as given. No watermark.`, [...mark, ...style], m.aspect);
+    const img = await imageFrom(`${m.ask(b, n)} ${look} ${intro} Spell every word exactly as given. No watermark.`, [...mark, ...(m.kind === "poster" || m.kind === "stationery" ? (world.length ? world : style) : style)], m.aspect);
     return { kind: m.kind, label: m.label, url: await storeFile(`mockups/${b.id}-${n.id}-${m.kind}-${stamp}`, img.bytes, img.type), model: img.model };
   }));
   const mockups = out.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));

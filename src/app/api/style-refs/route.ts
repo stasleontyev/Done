@@ -18,13 +18,13 @@ const FILTER = process.env.FILTER_MODEL || "google/gemini-3.1-pro-preview";
  * so queries come from those answers plus moods and kindred brands. Three sources, blended:
  * Are.na (designers' channels), Savee (curated visual saves), Refero (real product and site screens).
  */
-type Kind = "logo" | "identity" | "website" | "packaging";
+type Kind = "logo" | "identity" | "website" | "offline";
 
 const WHAT: Record<Kind, string> = {
   logo: "an actual logo: a wordmark, logotype, monogram or symbol on a plain background, or a logo sheet. NOT a photo, poster, illustration, pattern, UI screen or random artwork",
   identity: "a brand identity system: logo applied on stationery, signage, posters or brand guideline pages",
   website: "a website or landing page design",
-  packaging: "product packaging design",
+  offline: "the brand applied in the physical world: a billboard, poster, signage, shop front, vehicle livery, tote bag, t-shirt, merch or packaging",
 };
 
 /**
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
     logo: { arena: [], savee: [`${mood} wordmark logotype`, `${moods[0]?.toLowerCase() ?? "minimal"} monogram logo`], refero: [], web: [`${category} logo wordmark ${mood}`, `${mood} logotype design brand`] },
     identity: { arena: [`${category} brand identity`], savee: [`${mood} brand identity guidelines`], refero: [], web: [`${category} brand identity ${mood}`, ...kin.slice(0, 1).map((r) => `${r.name} style brand identity`)] },
     website: { arena: [], savee: [`${mood} website design`], refero: [`${category} website`, `${mood} landing page`], web: [`${category} website design ${mood}`] },
-    packaging: { arena: [`${category} packaging design`], savee: [`${mood} packaging design`], refero: [], web: [`${category} packaging design ${mood}`] },
+    offline: { arena: [`${category} signage branding`], savee: [`${mood} poster billboard branding`, `${mood} merch tote bag branding`], refero: [], web: [`${category} brand billboard signage ${mood}`, `${category} branded merchandise packaging ${mood}`] },
   };
   const q = query ? { arena: kind === "logo" || kind === "website" ? [] : [query], savee: [query], refero: kind === "website" ? [query] : [], web: [`${query} ${kind === "logo" ? "logo" : kind}`] } : plan[kind];
 

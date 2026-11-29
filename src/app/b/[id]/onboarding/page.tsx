@@ -143,7 +143,7 @@ export default function Onboarding() {
               words={d.purposeWords} />
           )}
           {current === "naming" && <NamingStep b={brief} d={d} setInput={setInput} loading={loading} regen={() => load("names", true)} />}
-          {current === "materials" && <MaterialsStep b={brief} d={d} setInput={setInput} setDraft={setDraft} />}
+          {current === "materials" && <MaterialsStep b={brief} d={d} setInput={setInput} setDraft={setDraft} next={next} />}
           {error && <p className="mt-6 text-[15px] text-red-600">{error} <button className="underline cursor-pointer" onClick={() => setError(null)}>Retry</button></p>}
         </section>
 
@@ -332,7 +332,7 @@ const KINDS = [
   { k: "logo", label: "Logo", hint: "Marks and wordmarks. Your logo candidates are drawn from these picks." },
   { k: "identity", label: "Identity", hint: "Brand systems in use: stationery, posters, guidelines. They set the feel of your mockups." },
   { k: "website", label: "Website", hint: "Real sites from Refero. They shape your website and app mockups." },
-  { k: "packaging", label: "Packaging", hint: "Optional. Only if you sell a physical product." },
+  { k: "offline", label: "Non-digital", hint: "Your brand in the physical world: billboards, posters, signage, bags, t-shirts, merch, packaging. They shape your in-the-world mockups." },
 ] as const;
 type Kind = (typeof KINDS)[number]["k"];
 
@@ -379,7 +379,7 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
       </div>
       <p className="mb-5 text-[15px] text-muted">{meta.hint}</p>
       <form className="flex gap-2 mb-6" onSubmit={(e) => { e.preventDefault(); if (q.trim()) load(kind, q.trim()); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${meta.label.toLowerCase()} references, e.g. ${kind === "logo" ? "monogram, swiss" : kind === "website" ? "fintech dashboard" : "warm ceramics"}`} className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${meta.label.toLowerCase()} references, e.g. ${kind === "logo" ? "monogram, swiss" : kind === "website" ? "fintech dashboard" : kind === "offline" ? "billboard, tote bag" : "warm ceramics"}`} className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
         <button className="h-12 px-5 rounded-pill bg-white shadow-soft text-[15px] cursor-pointer">Search</button>
       </form>
       {busy === kind && !list.length ? <Thinking label={`Collecting ${meta.label.toLowerCase()} references and filtering out the noise…`} /> : (
@@ -401,7 +401,7 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
       <div className="mt-6 flex items-center gap-4 text-[14px] text-muted flex-wrap">
         <span className="tabular-nums">{liked.length} picked · {KINDS.filter((x) => count(x.k)).map((x) => `${count(x.k)} ${x.label.toLowerCase()}`).join(", ") || "none yet"}</span>
         {list.length > 0 && <Regen onClick={() => load(kind, q.trim() || undefined, true)} loading={busy === kind}>Show more</Regen>}
-        {kind !== "packaging" && <button type="button" onClick={() => setKind(KINDS[KINDS.findIndex((x) => x.k === kind) + 1].k)} className="ml-auto h-9 px-4 rounded-pill bg-white shadow-soft text-ink cursor-pointer">Next: {KINDS[KINDS.findIndex((x) => x.k === kind) + 1].label}</button>}
+        {kind !== "offline" && <button type="button" onClick={() => setKind(KINDS[KINDS.findIndex((x) => x.k === kind) + 1].k)} className="ml-auto h-9 px-4 rounded-pill bg-white shadow-soft text-ink cursor-pointer">Next: {KINDS[KINDS.findIndex((x) => x.k === kind) + 1].label}</button>}
       </div>
     </>
   );
@@ -620,7 +620,7 @@ function NamingStep({ b, d, setInput, loading, regen }: { b: Brief; d: Draft; se
   );
 }
 
-function MaterialsStep({ b, d, setInput, setDraft }: { b: Brief; d: Draft; setInput: SetInput; setDraft: SetDraft }) {
+function MaterialsStep({ b, d, setInput, setDraft, next }: { b: Brief; d: Draft; setInput: SetInput; setDraft: SetDraft; next: () => void }) {
   function add(files: File[]) {
     const all = [...b.input.files, ...files.map((f) => ({ name: f.name, size: f.size }))];
     setInput({ files: all });
@@ -634,6 +634,7 @@ function MaterialsStep({ b, d, setInput, setDraft }: { b: Brief; d: Draft; setIn
         <div className="mt-3 text-[17px]">Drop files or click to add</div>
         <input type="file" multiple className="hidden" onChange={(e) => add(Array.from(e.target.files ?? []))} />
       </label>
+      {!b.input.files.length && <div className="mt-3"><Toggle on={false} onClick={next}>I don&apos;t have any assets yet</Toggle></div>}
       {d.materialsFeedback.length > 0 && (
         <div className="mt-6 divide-y divide-line border-y border-line">
           {d.materialsFeedback.map((m) => (
