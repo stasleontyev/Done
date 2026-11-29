@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { assetCount } from "@/lib/tiers";
-import { Wordmark } from "@/components/ui";
 import { Plans } from "@/components/landing/Plans";
+import { Logos } from "@/components/landing/Logos";
+import { Gallery } from "@/components/landing/Gallery";
+import { FONTS } from "@/components/landing/samples";
+import { Wordmark, GoogleFonts } from "@/components/ui";
 
 // Landing v5. Reference lock: /mnt/project-files/landing-v5/reference-lock.md
 // Primary: Vercel (light #fafafa field, Geist, small capsules, demo + proof rail, one dark inset).
@@ -25,7 +28,7 @@ function Cta({ href, children, ghost, dark }: { href: string; children: ReactNod
 function H2({ ink, soft, className = "" }: { ink: ReactNode; soft?: ReactNode; className?: string }) {
   return (
     <h2 className={`headline text-[36px] sm:text-[52px] leading-[1.04] tracking-[-0.045em] [text-wrap:balance] ${className}`}>
-      {ink}{soft && <> <span className="text-[#a3a3a3]">{soft}</span></>}
+      {ink}{soft && <> <span className="grad-soft">{soft}</span></>}
     </h2>
   );
 }
@@ -52,7 +55,7 @@ function Window({ src, alt, caption, fade = true, className = "" }: { src: strin
 }
 
 const STEPS = [
-  { n: "01", t: "Answer ten questions", d: "Who you serve, what you believe, what only you do. Start from a sentence, your website or a folder of files. Every question comes with suggestions.", src: "onboarding.jpg", cap: "Onboarding · about 15 minutes" },
+  { n: "01", t: "Answer ten questions", d: "Who you serve, what you believe, what only you do. Start from a sentence, your website or a folder of files. Every question comes with suggestions.", src: "onboarding.jpg", cap: "Onboarding" },
   { n: "02", t: "Approve the strategy", d: "Done writes a Brand Commitment Matrix: six statements every later decision is checked against. Nothing is drawn until you approve it.", src: "strategy.jpg", cap: "Strategy review · before anything is drawn" },
   { n: "03", t: "Pick one of three directions", d: "One strategy, three ideas. Each has its own logo, palette, type and voice. Choose one, or take parts from each.", src: "directions.jpg", cap: "Directions · Northwind demo brand" },
   { n: "04", t: "Run the brand from the guidebook", d: "Every asset in one place with the reason it exists and the prompt that made it. Edit, regenerate, keep every version.", src: "logo.jpg", cap: "Guidebook · logo page" },
@@ -60,8 +63,7 @@ const STEPS = [
 
 const COMPARE = [
   { who: "Branding agency", price: "$15k to $50k", time: "2 to 4 months", get: "Real strategy, delivered as a PDF. Every new asset is another invoice." },
-  { who: "Logo maker", price: "$20 to $100", time: "10 minutes", get: "A logo and two fonts. No strategy, no voice, nothing your tools can follow." },
-  { who: "Done", price: "From $39 a month", time: "One evening", get: "Strategy, identity and a guidebook that checks every new asset against your brand.", us: true },
+  { who: "Done", price: "From $39 a month", time: "12 minutes", get: "Strategy, identity and a guidebook that checks every new asset against your brand.", us: true },
 ];
 
 const CHECKS = [
@@ -94,6 +96,7 @@ const FAQ = [
 export default function Home() {
   return (
     <main className="flex-1 min-h-screen bg-[#fafafa] text-[#171717] app-ui overflow-x-hidden">
+      <GoogleFonts families={FONTS} />
       <header className="sticky top-0 z-50 bg-[#fafafa]/85 backdrop-blur-md border-b border-black/[.06]">
         <div className={`${WRAP} h-16 flex items-center justify-between text-[14px]`}>
           <div className="flex items-center gap-8">
@@ -105,7 +108,6 @@ export default function Home() {
             </nav>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/quick" className="hidden sm:inline-flex h-8 px-3 items-center rounded-[6px] bg-white shadow-[0_0_0_1px_#ebebeb] font-medium">Quick start</Link>
             <Link href="/create" className="h-8 px-3 inline-flex items-center rounded-[6px] bg-[#171717] text-white font-medium">Start free</Link>
           </div>
         </div>
@@ -115,17 +117,13 @@ export default function Home() {
       <section className={`${WRAP} pt-16 sm:pt-[112px]`}>
         <div className="grid lg:grid-cols-[1fr_300px] gap-10 lg:gap-16 items-end">
           <div>
-            <Label>Brand as software</Label>
-            <h1 className="mt-5 headline text-[44px] sm:text-[72px] leading-[1] tracking-[-0.05em] [text-wrap:balance] max-w-[760px]">
+            <h1 className="headline text-[44px] sm:text-[72px] leading-[1] tracking-[-0.05em] [text-wrap:balance] max-w-[760px]">
               A brand your team and your agents can run on.
             </h1>
             <p className={`mt-6 max-w-[520px] text-[17px] sm:text-[18px] leading-[1.55] ${COPY} [text-wrap:pretty]`}>
-              Answer ten questions. Done writes the strategy, designs three directions and builds a guidebook that people read and AI tools follow.
+              Answer ten questions, about 12 minutes. Done writes the strategy, designs three directions and builds a guidebook that people read and AI tools follow.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Cta href="/create">Start free</Cta>
-              <Cta href="#how" ghost>See how it works</Cta>
-            </div>
+            <div className="mt-8"><Cta href="/create">Start free</Cta></div>
           </div>
           <ul className={`text-[15px] leading-[1.5] ${COPY} divide-y divide-black/[.07] border-y border-black/[.07]`}>
             <li className="py-3"><span className="text-[#171717]">Strategy before pixels.</span> Nothing is drawn until you approve it.</li>
@@ -133,7 +131,13 @@ export default function Home() {
             <li className="py-3"><span className="text-[#171717]">Agents check their work.</span> Over MCP, before it ships.</li>
           </ul>
         </div>
-        <Window className="mt-14 sm:mt-20" src="guidebook.jpg" alt="Done guidebook: brand platform assets for the Northwind demo brand" caption="Guidebook · Northwind, a demo brand made in Done" />
+        <figure className="mt-14 sm:mt-20">
+          <div className="relative max-h-[560px] sm:max-h-[760px] overflow-hidden">
+            <Gallery />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#fafafa] to-transparent" />
+          </div>
+          <figcaption className="mt-1"><Label>Directions generated by Done for sample companies</Label></figcaption>
+        </figure>
       </section>
 
       {/* Problem */}
@@ -141,16 +145,16 @@ export default function Home() {
         <div className="grid lg:grid-cols-[1fr_1fr] gap-6 lg:gap-16 items-end">
           <H2 ink="Agents make more of your brand every week." soft="Nobody gave them the rules." />
           <p className={`text-[17px] sm:text-[18px] leading-[1.55] ${COPY} max-w-[500px] [text-wrap:pretty]`}>
-            AI tools write your posts, decks and pages. A PDF guideline is read by nobody, and by no agent, so every new asset drifts a little further. Until now founders had two options.
+            AI tools write your posts, decks and pages. A PDF guideline is read by nobody, and by no agent, so every new asset drifts a little further. An agency fixes that, at a price most founders cannot pay.
           </p>
         </div>
-        <div className="mt-12 sm:mt-16 grid md:grid-cols-3 rounded-[2px] shadow-[0_0_0_1px_#e6e6e6]">
+        <div className="mt-12 sm:mt-16 grid md:grid-cols-2 rounded-[2px] bg-white shadow-[0_0_0_1px_#e6e6e6]">
           {COMPARE.map((c) => (
-            <div key={c.who} className={`p-7 sm:p-8 flex flex-col ${c.us ? "bg-white" : ""} border-b md:border-b-0 md:border-r last:border-0 border-[#e6e6e6]`}>
-              <div className="flex items-center justify-between"><span className="text-[15px] font-medium">{c.who}</span>{c.us && <Label>Third option</Label>}</div>
-              <div className="mt-10 headline text-[32px] leading-[1.05] tracking-[-0.04em]">{c.price}</div>
+            <div key={c.who} className={`p-7 sm:p-10 flex flex-col border-b md:border-b-0 md:border-r last:border-0 border-[#e6e6e6]`}>
+              <div className="headline text-[24px] leading-[1.2] tracking-[-0.03em]">{c.who}</div>
+              <div className="mt-10 headline text-[40px] leading-[1.05] tracking-[-0.045em]">{c.price}</div>
               <div className={`mt-1 text-[15px] ${MUTED}`}>{c.time}</div>
-              <p className={`mt-6 text-[15px] leading-[1.5] ${COPY}`}>{c.get}</p>
+              <p className={`mt-6 text-[16px] leading-[1.55] ${COPY} max-w-[420px]`}>{c.get}</p>
             </div>
           ))}
         </div>
@@ -159,7 +163,7 @@ export default function Home() {
       {/* How it works: broad screen beside a narrow proof rail, alternating */}
       <section id="how" className={`${WRAP} pt-28 sm:pt-[200px] scroll-mt-20`}>
         <div className="grid lg:grid-cols-[1fr_1fr] gap-6 lg:gap-16 items-end">
-          <H2 ink="How it works." soft="One evening, four steps." />
+          <H2 ink="How it works." soft="12 minutes, four steps." />
           <p className={`text-[17px] sm:text-[18px] leading-[1.55] ${COPY} max-w-[500px]`}>The method of a senior brand strategist, run by an agent. It does the research and drafts. You make the choices.</p>
         </div>
         <div className="mt-16 sm:mt-24 space-y-20 sm:space-y-32">
@@ -168,21 +172,22 @@ export default function Home() {
               <Window src={s.src} alt={s.t} caption={s.cap} className={`lg:col-span-8 ${i % 2 ? "lg:order-2" : ""}`} />
               <div className={`lg:col-span-4 ${i % 2 ? "lg:order-1 lg:pr-10" : "lg:pl-10"}`}>
                 <Label>{s.n}</Label>
-                <h3 className="mt-3 headline text-[26px] sm:text-[28px] leading-[1.15] tracking-[-0.035em]">{s.t}</h3>
+                <h3 className="mt-3 headline text-[24px] leading-[1.2] tracking-[-0.03em]">{s.t}</h3>
                 <p className={`mt-3 text-[16px] leading-[1.55] ${COPY} [text-wrap:pretty]`}>{s.d}</p>
               </div>
             </div>
           ))}
         </div>
+        <div className="mt-20 sm:mt-28"><Logos /></div>
       </section>
 
       {/* Agents: the one contained dark chapter */}
       <section id="agents" className={`${WRAP} pt-28 sm:pt-[200px] scroll-mt-20`}>
         <div className="rounded-[2px] bg-[#0a0a0a] text-[#ededed] shadow-[0_0_0_1px_#2e2e2e] px-6 py-14 sm:px-14 sm:py-[96px] grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div>
-            <Label dark>Model Context Protocol</Label>
+            <Label dark>Brand as software · Model Context Protocol</Label>
             <h2 className="mt-4 headline text-[36px] sm:text-[52px] leading-[1.04] tracking-[-0.045em] [text-wrap:balance]">
-              Your brand, as an API. <span className="text-[#6b6b6b]">Any agent can read it.</span>
+              Your brand, as an API. <span className="grad-soft">Any agent can read it.</span>
             </h2>
             <p className="mt-6 max-w-[460px] text-[17px] leading-[1.55] text-[#a1a1a1] [text-wrap:pretty]">
               Connect Claude, Cursor or any MCP client. The agent pulls your rules, tokens and files, then checks its own output before it ships.
@@ -230,7 +235,7 @@ export default function Home() {
             {CHECKS.map(([t, d], i) => (
               <div key={t} className={`p-6 sm:p-7 border-[#e6e6e6] ${i < 4 ? "border-b" : i === 4 ? "border-b sm:border-b-0" : ""} ${i % 2 === 0 ? "sm:border-r" : ""}`}>
                 <Label>{String(i + 1).padStart(2, "0")}</Label>
-                <div className="mt-6 text-[17px] font-medium tracking-[-0.01em]">{t}</div>
+                <div className="mt-6 headline text-[24px] leading-[1.2] tracking-[-0.03em]">{t}</div>
                 <p className={`mt-1.5 text-[15px] leading-[1.5] ${COPY}`}>{d}</p>
               </div>
             ))}
@@ -269,9 +274,9 @@ export default function Home() {
 
       {/* Close */}
       <section className="px-5 pt-36 pb-36 sm:pt-[260px] sm:pb-[260px] text-center">
-        <h2 className="headline text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.045em] [text-wrap:balance]">Your brand, ready tonight.</h2>
+        <h2 className="headline text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.045em] [text-wrap:balance]">Your brand in 12 minutes.</h2>
         <p className={`mt-5 text-[17px] ${COPY}`}>Strategy and three directions are free. No card needed.</p>
-        <div className="mt-8 flex justify-center gap-3"><Cta href="/create">Start free</Cta><Cta href="/quick" ghost>Quick start</Cta></div>
+        <div className="mt-8 flex justify-center"><Cta href="/create">Start free</Cta></div>
       </section>
 
       <footer className="border-t border-black/[.06]">

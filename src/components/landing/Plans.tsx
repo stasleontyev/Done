@@ -37,8 +37,8 @@ export function Plans() {
           const shown = year ? Math.round(m * 0.8) : m;
           return (
             <div key={p.id} className={`p-7 sm:p-8 flex flex-col border-[#e6e6e6] border-b md:border-b-0 md:border-r last:border-0 ${p.tag ? "bg-white" : ""}`}>
-              <div className="flex items-center justify-between h-6">
-                <span className="text-[15px] font-medium">{p.name}</span>
+              <div className="flex items-center justify-between">
+                <span className="headline text-[24px] leading-[1.2] tracking-[-0.03em]">{p.name}</span>
                 {p.tag && <span className="font-[family-name:var(--font-geist-mono),ui-monospace,monospace] text-[12px] text-[#8f8f8f]">{p.tag}</span>}
               </div>
               <p className="mt-2 text-[15px] leading-[1.5] text-[#4d4d4d] min-h-[45px]">{p.who}</p>
