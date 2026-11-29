@@ -3,7 +3,6 @@ import { RETAIL } from "@/lib/fonts";
 // Specimen image of a recommended retail face, taken from the foundry's own product page (its og:image / first specimen).
 // Only foundry pages from our RETAIL list are fetched. The image is shown with attribution and a link to buy; no font files are used.
 
-export const revalidate = 86400;
 const ALLOWED = new Set(Object.values(RETAIL).map((r) => r.url));
 
 export async function GET(req: Request) {
