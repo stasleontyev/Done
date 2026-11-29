@@ -1,4 +1,5 @@
-import { generateImage, generateSpeech, generateText, gateway } from "ai";
+import { experimental_generateVideo as generateVideo, generateImage, generateSpeech, generateText, gateway } from "ai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { put } from "@vercel/blob";
 import { GEMINI_IMAGE_MODELS, GEMINI_RETRIES, gemini, geminiDirect } from "./gemini";
 
@@ -94,4 +95,31 @@ export async function makeBrandVoice(description: string, text: string, path: st
   if (!t.ok) throw new Error(`gradium tts ${t.status}: ${(await t.text()).slice(0, 160)}`);
   const bytes = new Uint8Array(await t.arrayBuffer());
   return { url: await storeFile(path, bytes, t.headers.get("content-type") || "audio/wav"), model: "gradium", voiceId };
+}
+
+/* ---------- Video: Veo via AI Studio (GEMINI_API_KEY only; the gateway path is not wired) ---------- */
+const VEO_MODELS = (process.env.VEO_MODELS || "veo-3.1-fast-generate-preview,veo-3.1-lite-generate-preview,veo-3.1-generate-preview").split(",").map((s) => s.trim()).filter(Boolean);
+
+/** A short 16:9 clip (logo sting, intro). Needs GEMINI_API_KEY. Tries each Veo model in turn. */
+export async function makeVideo(prompt: string, path: string, seconds = 4): Promise<Media> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("Video needs GEMINI_API_KEY (Veo on AI Studio).");
+  const google = createGoogleGenerativeAI({ apiKey: key });
+  const errors: string[] = [];
+  for (const model of VEO_MODELS) {
+    try {
+      const { video } = await generateVideo({
+        model: google.video(model), prompt, aspectRatio: "16:9", duration: seconds, generateAudio: false, maxRetries: GEMINI_RETRIES,
+        // Google's file URIs need the key to download.
+        download: async ({ url, abortSignal }) => {
+          const u = new URL(url); if (!u.searchParams.has("key")) u.searchParams.set("key", key);
+          const r = await fetch(u, { headers: { "x-goog-api-key": key }, signal: abortSignal });
+          if (!r.ok) throw new Error(`download ${r.status}`);
+          return { data: new Uint8Array(await r.arrayBuffer()), mediaType: r.headers.get("content-type") ?? "video/mp4" };
+        },
+      });
+      return { url: await storeFile(path, video.uint8Array, video.mediaType || "video/mp4"), model };
+    } catch (e) { errors.push(`${model}: ${e instanceof Error ? e.message.slice(0, 160) : String(e)}`); }
+  }
+  throw new Error(errors.join(" | "));
 }

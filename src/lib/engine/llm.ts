@@ -182,8 +182,11 @@ Current: ${JSON.stringify({ tagline: n.tagline, bigIdea: n.bigIdea, story: n.sto
 /** A catalog text asset (mission, manifesto, templates…) written from the approved strategy and direction, as markdown. */
 export async function writeAsset(b: Brief, n: Narrative, name: string, ask: string, note?: string): Promise<{ md: string; model: string }> {
   const m = b.matrix;
-  const { text } = await generateText({
-    model: MODEL,
+  // Gemini 3.1 Pro straight from AI Studio when the hackathon key is set; Claude otherwise or if Gemini fails.
+  const model = process.env.GEMINI_API_KEY ? (process.env.GEMINI_TEXT_MODEL || "google/gemini-3.1-pro-preview") : MODEL;
+  const call = (mdl: string) => generateText({
+    model: mdl.startsWith("google/") ? gemini(mdl) : mdl,
+    maxRetries: 4,
     system: `${METHOD}\nYou write one asset of the brand guidebook. Output clean markdown only: short headings, short paragraphs, lists where useful. No preamble, no closing remarks, no em dashes.`,
     prompt: [
       inputBlock(b),
@@ -194,5 +197,6 @@ export async function writeAsset(b: Brief, n: Narrative, name: string, ask: stri
       note && `Notes from the founder: ${note}`,
     ].filter(Boolean).join("\n\n"),
   });
-  return { md: text.trim(), model: MODEL };
+  try { return { md: (await call(model)).text.trim(), model }; }
+  catch (e) { if (model === MODEL) throw e; return { md: (await call(MODEL)).text.trim(), model: MODEL }; }
 }

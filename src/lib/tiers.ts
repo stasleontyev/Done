@@ -15,7 +15,7 @@ export const planName = (p: Tier) => (p === "soon" ? "Soon" : PLANS.find((x) => 
  * kind: section = an existing guidebook page; text / image / sound = generated on demand by /api/catalog;
  * planned = in the plan, generator not live yet.
  */
-export type Kind = "section" | "text" | "image" | "sound" | "planned";
+export type Kind = "section" | "text" | "image" | "sound" | "video" | "planned";
 export type CatalogItem = {
   id: string; name: string; group: Group; tier: Tier; kind: Kind;
   section?: string; // AssetSection for kind "section"
@@ -84,7 +84,8 @@ export const CATALOG: CatalogItem[] = [
     "Subject: Your [month] plan is ready. Hi [name], here is where you stand…"),
   I("illustration", "Illustrations", "Visual identity", "extended", "An illustration style with examples.",
     "Three spot illustrations in one consistent flat style, brand palette only, simple shapes, about the product's world.", "Three spot illustrations in the Dawn palette."),
-  P("logo-motion", "Logo animation", "Visual identity", "extended", "An animated SVG of your mark.", "Mark draws in over 1.2 s, dot lands last."),
+  { id: "logo-motion", name: "Logo animation", group: "Visual identity", tier: "extended", kind: "video", what: "A 4 second logo sting made with Veo.", example: "Mark draws in over 1.2 s, dot lands last.",
+    ask: "A 4 second logo animation sting for a brand: the logo mark builds itself from simple geometric shapes on a plain background in the brand colours, then settles in the centre with the company name. Smooth, minimal motion design, no other text." },
   P("dataviz", "Data visualisation", "Visual identity", "extended", "A chart theme from your tokens.", "Series colours: Dawn, Night, Haze."),
   P("presskit", "Press kit", "Partners", "extended", "Logo, photos, boilerplate and contacts in one zip.", "northwind-press-kit.zip"),
   T("cobrand", "Co-branding rules", "Partners", "extended", "How your logo sits next to a partner's.",
@@ -107,7 +108,8 @@ export const CATALOG: CatalogItem[] = [
   { ...S("voice-tts", "Brand voice", "Sound and video", "Sound & Voice", "A synthetic voice that reads your copy."), tier: "full", example: "Warm, low, unhurried. Reads the manifesto." },
   { id: "jingle", name: "Jingle", group: "Sound and video", tier: "full", kind: "sound", what: "A short brand melody in a few styles.", ask: "A 15 second instrumental brand jingle", example: "15 s, piano and soft synth." },
   { id: "music", name: "Background music", group: "Sound and video", tier: "full", kind: "sound", what: "Loops for videos and podcasts.", ask: "A 30 second calm instrumental background loop for product videos and podcasts", example: "30 s loop, 84 bpm." },
-  P("intro", "Video intro and outro", "Sound and video", "full", "5 to 8 s clips that open and close your videos.", "Logo first frame, Dawn light sweep."),
+  { id: "intro", name: "Video intro", group: "Sound and video", tier: "full", kind: "video", what: "An 8 second clip that opens your videos, made with Veo.", example: "Logo first frame, Dawn light sweep.",
+    ask: "An 8 second cinematic intro for a brand video: a calm scene from the company's world in the brand palette, slow camera move, ending on a clean frame of plain background colour ready for the logo. No text." },
   P("promo", "Promo video", "Sound and video", "full", "A 15 to 30 s promo from a script.", "Script: 'Your month, planned in one screen.'"),
   P("demo-video", "Product demo video", "Sound and video", "full", "A walkthrough of your product.", "60 s screen recording with captions."),
   P("explainer", "Explainer", "Sound and video", "full", "An animated explainer.", "45 s, three scenes."),

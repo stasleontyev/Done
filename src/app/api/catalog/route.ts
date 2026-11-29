@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { BriefSchema } from "@/lib/brief";
 import { hasLLM, writeAsset } from "@/lib/engine/llm";
-import { makeImage, makeSound } from "@/lib/engine/media";
+import { makeImage, makeSound, makeVideo } from "@/lib/engine/media";
 import { catalogItem, statusOf } from "@/lib/tiers";
 
-export const maxDuration = 120;
+export const maxDuration = 300; // Veo clips take one to three minutes
 
 /** Generates one catalog asset on demand: text (markdown), image (mockup) or sound (music). Plan-gated. */
 export async function POST(req: Request) {
@@ -29,6 +29,10 @@ export async function POST(req: Request) {
     }
     if (item.kind === "sound") {
       const r = await makeSound(`${item.ask}. Feeling: ${n.emotion}. ${note ?? ""}`, `catalog/${b.id}-${item.id}-${Date.now()}`, "music", item.id === "music" ? 30 : 15);
+      return Response.json({ url: r.url, model: r.model, at });
+    }
+    if (item.kind === "video") {
+      const r = await makeVideo(`${item.ask} ${look} ${note ?? ""}`, `catalog/${b.id}-${item.id}-${Date.now()}`, item.id === "intro" ? 8 : 4);
       return Response.json({ url: r.url, model: r.model, at });
     }
     return Response.json({ error: "No generator for this asset yet." }, { status: 400 });
