@@ -1,4 +1,5 @@
 "use client";
+import { Mic } from "@/components/Mic";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, FileUp, Pencil, Plus, RefreshCw } from "lucide-react";
@@ -283,6 +284,7 @@ function StartStep({ b, setInput, setDraft }: { b: Brief; setInput: SetInput; se
         <Field label="What do you do?" hint="A sentence or two: what you make, for whom, what changes for them.">
           <textarea value={b.input.describe} onChange={(e) => setInput({ describe: e.target.value })} rows={3}
             placeholder="We bake sourdough for offices in Berlin and deliver it before 9am…" className={cx(field, "text-[17px] resize-none leading-relaxed")} />
+          <div className="mt-2"><Mic label="Say it instead" onText={(t) => setInput({ describe: [b.input.describe, t].filter(Boolean).join(" ") })} /></div>
         </Field>
         {src !== "website" && (
           <Field label="Website" hint="Optional">
@@ -561,6 +563,7 @@ function PickText({ title, lead, sub, options, value, onChange, loading, regen, 
         <div className="mt-8">
           <div className="text-[13px] text-muted mb-1">Your version</div>
           <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={2} placeholder="Pick one above or write your own" className={cx(field, "text-[18px] resize-none")} />
+          <div className="mt-2"><Mic onText={(t) => onChange(value ? `${value} ${t}` : t)} /></div>
         </div>
       )}
       {!!words?.length && (
