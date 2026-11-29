@@ -93,9 +93,33 @@ export function auditSvg(svg: string, palette: string[] = []): Check[] {
 }
 
 /** Repairs what code can repair without taste: unreadable text colour, an accent too weak for buttons. Returns the palette and what changed. */
+/* OKLCH, for chroma limits (Björn Ottosson's OKLab). */
+const linOk = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const delin = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+export function toOklch(hex: string): [number, number, number] {
+  const [r, g, b] = hexRgb(hex).map(linOk);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s2 = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s2, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s2, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s2;
+  return [L, Math.hypot(A, B), Math.atan2(B, A)];
+}
+export function fromOklch(L: number, C: number, h: number): string {
+  const A = C * Math.cos(h), B = C * Math.sin(h);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s2 = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s2, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s2, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s2];
+  return "#" + rgb.map((v) => Math.round(255 * Math.min(1, Math.max(0, delin(v)))).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+/** Chroma caps: neutrals stay near-neutral, the accent stays rich but not neon. */
+export const CHROMA_CAP: Record<string, number> = { background: 0.02, surface: 0.035, text: 0.03, accent: 0.16 };
+
 export function repairPalette(n: Narrative): { palette: Narrative["palette"]; changes: string[] } {
   const pal = n.palette.map((p) => ({ ...p }));
   const changes: string[] = [];
+  for (const p of pal) {
+    const cap = CHROMA_CAP[p.role] ?? 0.16;
+    if (!isHex(p.hex)) continue;
+    const [L, C, h] = toOklch(p.hex);
+    if (C > cap + 0.005) { const to = fromOklch(L, cap, h); changes.push(`${p.role} ${p.hex} → ${to}: calmer chroma`); p.hex = to; }
+  }
   const get = (r: string) => pal.find((p) => p.role === r);
   const bg = get("background"), text = get("text"), accent = get("accent");
   if (bg && text && isHex(bg.hex) && isHex(text.hex) && contrast(text.hex, bg.hex) < 4.5) {

@@ -1,10 +1,14 @@
 import { generateObject } from "ai";
 import { z } from "zod";
 import potrace from "potrace";
+import sharp from "sharp";
 import type { Brief, Narrative } from "../brief";
 import { fetchRefs, imageFrom, storeFile } from "./media";
 import { GEMINI_RETRIES, gemini, geminiDirect } from "./gemini";
 import { sanitizeSvg } from "./llm";
+import { canonText } from "./canon";
+import { LOGO_CRAFT } from "./craft";
+import { loadFont, lockupSvg, markParts, wordmarkPath } from "./wordmark";
 
 // Visual engine: logo marks and mockups drawn by Nano Banana Pro from the approved direction and the founder's liked references.
 
@@ -26,11 +30,18 @@ export function madeFrom(b: Brief, n: Narrative): string[] {
   ].filter(Boolean) as string[];
 }
 
-const MARK_STYLES = [
-  "a bold geometric symbol built from 2 to 3 simple shapes",
-  "a confident abstract mark with one clever negative-space idea",
-  "a lettermark from the first letter of the name, custom-drawn, not a font",
-];
+const MARK_STYLES: Record<"monogram" | "emblem", string[]> = {
+  monogram: [
+    "a lettermark: the first letter of the name, custom-drawn with one distinctive cut or ligature, not a stock font",
+    "one simple geometric shape with a single twist (a notch, a fold, a negative-space cut), like Zalando's or Stripe's restraint",
+    "a minimal abstract mark from at most two shapes that echoes the brand idea without illustrating the business",
+  ],
+  emblem: [
+    "a simple friendly mascot character drawn with very few bold flat shapes, like a modern pictogram",
+    "a characterful emblem: one object or creature from the brand idea, reduced to a bold flat silhouette",
+    "a lettermark that turns into a small character (eyes, posture, a gesture) while staying simple",
+  ],
+};
 
 /** Black-on-white raster mark → vector SVG filled with the accent colour. */
 function trace(png: Uint8Array, color: string): Promise<string | undefined> {
@@ -46,47 +57,81 @@ const Verdict = z.object({
   scores: z.array(z.object({ index: z.number(), score: z.number().min(0).max(10), note: z.string().describe("One short sentence a designer would say") })),
 });
 
-/** Three candidates, a Gemini art-director pass, the best one traced to vector. Weak sets (best < 6) keep the previous mark. */
-export async function makeMarks(b: Brief, n: Narrative) {
-  const refs = await fetchRefs(liked(b, "logo"), 3);
-  const idea = n.markIdea ?? n.bigIdea;
-  const base = (style: string) => [
-    `Design a logo mark for "${b.name}" (${b.input.describe}).`,
-    `Brand idea: ${idea}. Direction "${n.title}": ${n.howWeLook}. Feeling: ${n.emotion}.`,
-    `Make it ${style}.`,
-    refs.length ? "The attached images are logos the founder likes: match their level of craft and restraint, never copy their shapes." : "",
-    "Output: one solid black mark, perfectly flat vector style, centred on a pure white background, generous margin.",
-    "No text or words unless the mark is a letter, no gradients, no shadows, no outlines of a box, no mockup, no photo. Must read clearly at 16 px.",
-  ].filter(Boolean).join(" ");
-  const shots = await Promise.allSettled(MARK_STYLES.map((st) => imageFrom(base(st), refs, "1:1")));
-  const ok = shots.map((s) => (s.status === "fulfilled" ? s.value : null));
-  const imgs = ok.filter(Boolean) as NonNullable<(typeof ok)[number]>[];
-  if (!imgs.length) throw new Error(shots.map((s) => (s.status === "rejected" ? String(s.reason).slice(0, 160) : "")).join(" | "));
+const textOf = (n: Narrative) => n.palette.find((p) => p.role === "text")?.hex ?? "#111111";
 
-  // Art director: score each candidate on its own merits.
-  let scores = imgs.map((_, i) => ({ index: i, score: 6, note: "" }));
+/** Wordmark set in the direction's display font, outlined. */
+async function setWordmark(b: Brief, n: Narrative) {
+  const f = (await loadFont(n.fonts.display)) ?? (await loadFont("Inter"));
+  if (!f) return null;
+  const tracking = b.name.length <= 5 ? -0.01 : -0.025;
+  return wordmarkPath(f.font, b.name, tracking);
+}
+
+async function judgeMarks(b: Brief, n: Narrative, imgs: { bytes: Uint8Array; type: string }[]) {
+  const run = (model: Parameters<typeof generateObject>[0]["model"]) => generateObject({
+    model, schema: Verdict, maxRetries: GEMINI_RETRIES,
+    messages: [{ role: "user", content: [
+      ...imgs.map((x) => ({ type: "file" as const, data: x.bytes, mediaType: x.type })),
+      { type: "text" as const, text: `You are a strict identity art director at a top studio. Score each of the ${imgs.length} logo marks (index from 0, in order) 0-10 for "${b.name}": ${n.markIdea ?? n.bigIdea}. Direction: ${n.title}, ${n.emotion}.
+Grade against this canon:
+${canonText(["logo"])}
+${LOGO_CRAFT}
+Punish hard: illustrating the business, clichés, clip-art, more than 3 shapes, detail lost at 16 px, unintended text, anything that looks AI-generated. 8+ only for marks Pentagram would present. In "note", name the principle it follows or breaks.` },
+    ] }],
+  });
   try {
-    const run = (model: Parameters<typeof generateObject>[0]["model"]) => generateObject({
-      model, schema: Verdict, maxRetries: GEMINI_RETRIES,
-      messages: [{ role: "user", content: [
-        ...imgs.map((x) => ({ type: "file" as const, data: x.bytes, mediaType: x.type })),
-        { type: "text" as const, text: `You are a strict identity art director. Score each of the ${imgs.length} logo marks (index from 0, in order) 0-10 for "${b.name}": ${idea}. Reward: a single memorable idea, clean silhouette, works at 16 px, fits "${n.emotion}". Punish: clichés (lightbulbs, swooshes, generic globes, shields with checkmarks), clip-art, too many details, text that isn't intended, anything that looks AI-generated. Be harsh: 8+ only for marks a top studio would present.` },
-      ] }],
-    });
     const { object } = await run(gemini(JUDGE)).catch((e) => { if (!geminiDirect()) throw e; return run(JUDGE); });
-    scores = object.scores.filter((s) => s.index >= 0 && s.index < imgs.length);
-  } catch { /* judge down: keep the first */ }
+    return object.scores.filter((s) => s.index >= 0 && s.index < imgs.length);
+  } catch { return imgs.map((_, i) => ({ index: i, score: 6, note: "" })); }
+}
 
+/**
+ * Logo by archetype. Wordmark: the name in the display font only. Monogram / emblem: three image-model candidates under the logo canon,
+ * an art-director pass, one regeneration round if the best scores under 6, the winner traced to vector and locked up with the wordmark.
+ */
+export async function makeMarks(b: Brief, n: Narrative) {
+  const archetype = n.archetype ?? "monogram";
+  const word = await setWordmark(b, n);
+  const wordmarkSvg = word ? lockupSvg({ word, wordColor: textOf(n) }) : undefined;
+  if (archetype === "wordmark") return { wordmarkSvg, lockupSvg: wordmarkSvg, candidates: [], model: "font" };
+
+  const refs = await fetchRefs(liked(b, "logo"), 3);
+  const prompt = (style: string, critique = "") => [
+    `Design a logo mark (symbol only, no name) for "${b.name}" (${b.input.describe}).`,
+    `Brand idea: ${n.markIdea ?? n.bigIdea}. Direction "${n.title}" (${n.philosophy ?? ""}): ${n.howWeLook}. Feeling: ${n.emotion}.`,
+    `Make it ${style}.`,
+    LOGO_CRAFT,
+    refs.length ? "The attached images are logos the founder likes: match their level of craft and restraint, never copy their shapes." : "",
+    critique && `A previous attempt was rejected by the art director: ${critique}. Fix that.`,
+    "Output: one solid black mark, perfectly flat vector style, centred on a pure white background, generous margin.",
+    "No words, no gradients, no shadows, no box or frame, no mockup, no photo. It must read clearly at 16 px.",
+  ].filter(Boolean).join(" ");
+
+  const round = async (critique = "") => {
+    const shots = await Promise.allSettled(MARK_STYLES[archetype].map((st) => imageFrom(prompt(st, critique), refs, "1:1")));
+    const imgs = shots.flatMap((s) => (s.status === "fulfilled" ? [s.value] : []));
+    if (!imgs.length) throw new Error(shots.map((s) => (s.status === "rejected" ? String(s.reason).slice(0, 160) : "")).join(" | "));
+    return { imgs, scores: await judgeMarks(b, n, imgs) };
+  };
+  const top = (r: Awaited<ReturnType<typeof round>>) => [...r.scores].sort((a, c) => c.score - a.score)[0] ?? { index: 0, score: 6, note: "" };
+
+  let r = await round();
+  if (top(r).score < 6) {
+    const again = await round(r.scores.map((s) => s.note).filter(Boolean).join(" ")).catch(() => null);
+    if (again && top(again).score > top(r).score) r = again;
+  }
+  const best = top(r);
   const stamp = Date.now();
-  const urls = await Promise.all(imgs.map((x, i) => storeFile(`marks/${b.id}-${n.id}-${stamp}-${i}`, x.bytes, x.type)));
-  const best = [...scores].sort((a, c) => c.score - a.score)[0] ?? { index: 0, score: 6, note: "" };
-  const candidates = imgs.map((_, i) => {
-    const s = scores.find((x) => x.index === i);
+  const urls = await Promise.all(r.imgs.map((x, i) => storeFile(`marks/${b.id}-${n.id}-${stamp}-${i}`, x.bytes, x.type)));
+  const candidates = r.imgs.map((_, i) => {
+    const s = r.scores.find((x) => x.index === i);
     return { url: urls[i], score: s?.score ?? 0, note: s?.note ?? "", chosen: i === best.index };
   });
-  if (best.score < 5) return { candidates, model: imgs[0].model }; // all weak: keep the current mark, show the attempts
-  const svg = await trace(imgs[best.index].bytes, accentOf(n));
-  return { markUrl: urls[best.index], markSvg: svg, candidates, model: imgs[best.index].model };
+  if (best.score < 5) return { wordmarkSvg, lockupSvg: wordmarkSvg, candidates, model: r.imgs[0].model }; // all weak: fall back to the wordmark
+  const markSvg = await trace(r.imgs[best.index].bytes, accentOf(n));
+  const parts = markParts(markSvg);
+  const lockup = word ? lockupSvg({ word, wordColor: textOf(n), mark: parts }) : undefined;
+  return { markUrl: urls[best.index], markSvg, wordmarkSvg, lockupSvg: lockup, candidates, model: r.imgs[best.index].model };
 }
 
 const MOCKUPS: { kind: string; label: string; aspect: "16:9" | "4:3" | "3:4" | "1:1"; ask: (b: Brief, n: Narrative) => string }[] = [
@@ -98,10 +143,11 @@ const MOCKUPS: { kind: string; label: string; aspect: "16:9" | "4:3" | "3:4" | "
 
 /** Four lifelike mockups, each given the chosen mark and the founder's liked identity/website references. */
 export async function makeMockups(b: Brief, n: Narrative) {
-  const mark = n.markUrl ? await fetchRefs([n.markUrl], 1) : [];
+  const lockPng = n.lockupSvg ? await sharp(Buffer.from(n.lockupSvg.replace("<svg ", '<svg width="1600" '))).flatten({ background: "#ffffff" }).png().toBuffer().catch(() => null) : null;
+  const mark = lockPng ? [{ data: new Uint8Array(lockPng), mediaType: "image/png" }] : n.markUrl ? await fetchRefs([n.markUrl], 1) : [];
   const style = await fetchRefs([...liked(b, "identity"), ...liked(b, "website")], 2);
-  const look = `Brand palette: ${n.palette.map((p) => `${p.name} ${p.hex} (${p.role})`).join(", ")}. Display type like ${n.fonts.display}, text type like ${n.fonts.text}. Mood: ${n.emotion}. ${n.howWeLook}`;
-  const intro = [mark.length && "The first attached image is the brand's logo mark: reproduce it exactly, in the brand accent colour or white, never redraw it.", style.length && "Other attached images are references the founder likes for the overall feel; do not copy them."].filter(Boolean).join(" ");
+  const look = `Brand palette: ${n.palette.map((p) => `${p.name} ${p.hex} (${p.role})`).join(", ")}. Display type like ${n.fonts.display}, text type like ${n.fonts.text}. Mood: ${n.emotion}. ${n.howWeLook} Art direction: mostly neutral surfaces with the accent used sparingly; one consistent light and colour grade; real materials; no gradients, glow or generic 3D.`;
+  const intro = [mark.length && "The first attached image is the brand's logo: reproduce it exactly as given (shapes, letters, colours), never redraw or restyle it.", style.length && "Other attached images are references the founder likes for the overall feel; do not copy them."].filter(Boolean).join(" ");
   const stamp = Date.now();
   const out = await Promise.allSettled(MOCKUPS.map(async (m) => {
     const img = await imageFrom(`${m.ask(b, n)} ${look} ${intro} Spell every word exactly as given. No watermark.`, [...mark, ...style], m.aspect);

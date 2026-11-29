@@ -1,0 +1,25 @@
+// Design knowledge the visual engine works from. Distilled from identity practice (Pentagram, Wolff Olins, Koto case studies),
+// Paul Rand / Sagi Haviv on logo craft, and the Refero anti-slop guide. Every logo, palette and mockup prompt includes it.
+
+export const LOGO_CRAFT = `Logo craft principles:
+- Restraint first. Most great identities are a wordmark, or a wordmark with one simple mark. Think Zalando, Stripe, Aesop, Linear, Muji.
+- A logo is not an illustration of what the company does. Never draw gears, documents, lightbulbs, rockets, globes, shields, checkmarks, circuit lines, brains, handshakes, leaves, chat bubbles or dots for "AI".
+- A mark is either typographic (a letter, ligature or cut in the letterform) or a single geometric idea (one shape with one twist), or, only when the brand is playful, a simple character/mascot.
+- One or two colours. Flat. No gradients, no shadows, no 3D, no outlines around a box, no tiny details: it must read at 16 px and in one colour.
+- Negative space and proportion do the work. Fewer shapes beat more shapes.
+- The wordmark is set in a real typeface with careful tracking; it carries the personality more than any symbol.`;
+
+export const COLOR_CRAFT = `Colour principles:
+- Mostly neutrals: background, surface and text are near-neutral (warm or cool greys, off-whites, near-blacks), chroma very low.
+- One accent, used sparingly for the single most important action or element. A second accent only if the brand is loud by nature.
+- Avoid oversaturated, neon or "default AI" colours (electric violet, indigo, cyan-on-black, lime on black) unless the strategy demands loudness.
+- Prefer colours with a material or place behind them (clay, ink, stone, moss, paper) over pure hues.
+- Text on background must pass WCAG AA; the accent must hold 3:1 against the background.`;
+
+/** Logo archetype per direction, so the three directions differ in kind, not just in colour. */
+export const ARCHETYPES = [
+  { id: "wordmark", label: "Wordmark", brief: "Wordmark only: the name set in the display typeface, tuned tracking, no symbol." },
+  { id: "monogram", label: "Wordmark + minimal mark", brief: "Wordmark plus a minimal mark: one letter or one geometric idea, as restrained as Zalando's or Stripe's." },
+  { id: "emblem", label: "Wordmark + character mark", brief: "Wordmark plus a more characterful mark: a simple mascot, figure or object with personality, still flat and one or two colours." },
+] as const;
+export type Archetype = (typeof ARCHETYPES)[number]["id"];

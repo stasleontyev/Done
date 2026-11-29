@@ -10,6 +10,8 @@ const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.
 
 import { FONT_CATALOG } from "../fonts";
 import { gemini } from "./gemini";
+import { canonText } from "./canon";
+import { ARCHETYPES, COLOR_CRAFT, LOGO_CRAFT } from "./craft";
 export { FONT_CATALOG };
 
 const METHOD = `You are the strategy engine of Done, a brand platform. You work by the method of a senior brand strategist:
@@ -98,7 +100,13 @@ export async function strategy(b: Brief): Promise<Strategy> {
   return object;
 }
 
-const NarrativesSchema = z.object({ narratives: z.array(NarrativeSchema.omit({ id: true, markSvg: true, markIdea: true })).length(3) });
+const NarrativeDraft = NarrativeSchema.pick({ title: true, tagline: true, bigIdea: true, story: true, emotion: true, values: true, howWeSpeak: true, howWeLook: true, howWeAct: true, axes: true, palette: true, fonts: true, why: true, keywords: true }).extend({
+  philosophy: z.string().describe("The design school this direction follows, named with its master, e.g. 'Swiss rationalism (Müller-Brockmann)', 'Rams-style functionalism', 'Warm editorial (Aesop)'"),
+  principles: z.array(z.object({ id: z.string().describe("A principle id from the design canon"), how: z.string().describe("One sentence: how this direction applies it") })).min(3).max(5),
+  markIdea: z.string().describe("The idea of the logo for this direction's logo type, in one sentence; for a wordmark, the typographic idea"),
+  designBrief: z.string().describe("Markdown brief for the identity designer: ## Logo (type, idea, what to avoid), ## Typography (faces, weights, scale ratio, tracking), ## Colour (roles, proportions, e.g. 80% neutrals), ## Layout (grid, whitespace), ## Imagery (subject, light, grade). 120-220 words, concrete and checkable."),
+});
+const NarrativesSchema = z.object({ narratives: z.array(NarrativeDraft).length(3) });
 
 export async function narratives(b: Brief, axes: Strategy["axes"], model: string = NARRATIVE_MODEL): Promise<Narrative[]> {
   const { object } = await generateObject({
@@ -117,9 +125,20 @@ Write 3 brand narratives that grow from the same matrix but are clearly differen
 Each: a metaphor title (1-2 words), tagline (max 6 words), Big Idea (one sentence naming the company), a short story (3 sentences), emotion, 5 values,
 how we speak / look / act (one sentence each, specific enough to check content against), 5-8 keywords (concrete words and images this direction owns), axes, a 4-color palette with roles exactly: accent, background, surface, text
 (hex, readable text on background), and fonts picked ONLY from: ${FONT_CATALOG.join(", ")}.
-"why" = one sentence linking the narrative to a named matrix cell.` }] }],
+"why" = one sentence linking the narrative to a named matrix cell.
+
+You are also the art director. Ground every visual decision in the design canon below, not in taste or trends.
+Each direction follows a different design philosophy and cites 3-5 canon principle ids it applies.
+Logo types are fixed by position, so the three directions differ in kind:
+${ARCHETYPES.map((a, i) => `${i + 1}. ${a.label}: ${a.brief}`).join("\n")}
+
+${LOGO_CRAFT}
+
+${COLOR_CRAFT}
+
+${canonText(["general", "logo", "type", "colour", "layout", "identity", "imagery"], true)}` }] }],
   });
-  return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}` }));
+  return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id }));
 }
 
 const RulesSchema = z.object({ rules: z.array(RuleSchema).min(6).max(12) });

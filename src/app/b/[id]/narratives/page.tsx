@@ -8,6 +8,9 @@ import { useBrief } from "@/lib/useBrief";
 import { QualityCheck } from "@/components/brand/QualityCheck";
 import { mockRules } from "@/lib/mock";
 import type { Brief } from "@/lib/brief";
+import { Md } from "@/components/cabinet/Catalog";
+import { principleById } from "@/lib/engine/canon";
+import { ARCHETYPES } from "@/lib/engine/craft";
 
 export default function Narratives() {
   const { id } = useParams<{ id: string }>();
@@ -37,10 +40,10 @@ export default function Narratives() {
         };
         const save = (patch: Partial<typeof n>) => { n = { ...n, ...patch }; update((b) => ({ ...b, narratives: b.narratives.map((x) => (x.id === n.id ? { ...x, ...patch } : x)) })); };
         try {
-          if (!n.markUrl) {
+          if (!n.lockupSvg) {
             setVisual((v) => ({ ...v, [n.id]: "mark" }));
             const m = await post("/api/mark", n);
-            save({ ...(m.markUrl ? { markUrl: m.markUrl } : {}), ...(m.markSvg ? { markSvg: m.markSvg } : {}), markCandidates: m.candidates, madeFrom: m.madeFrom });
+            save({ ...(m.markUrl ? { markUrl: m.markUrl } : {}), ...(m.markSvg ? { markSvg: m.markSvg } : {}), ...(m.wordmarkSvg ? { wordmarkSvg: m.wordmarkSvg } : {}), ...(m.lockupSvg ? { lockupSvg: m.lockupSvg } : {}), markCandidates: m.candidates, madeFrom: m.madeFrom });
           }
           setVisual((v) => ({ ...v, [n.id]: "mockups" }));
           const k = await post("/api/mockups", n);
@@ -120,29 +123,52 @@ export default function Narratives() {
               <p className="mt-5 text-[15px] leading-[1.5] text-muted max-w-[720px]"><span className="text-ink">Why it fits: </span>{n.why}</p>
             </Section>
 
+            {(n.philosophy || !!n.principles?.length) && (
+              <Section label="Design principles">
+                {n.philosophy && <p className="text-[22px] sm:text-[26px] leading-[1.3] tracking-[-0.01em] max-w-[820px]">{n.philosophy}</p>}
+                <ul className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-4 max-w-[960px]">
+                  {(n.principles ?? []).map((p) => {
+                    const c0 = principleById(p.id);
+                    return (
+                      <li key={p.id} className="text-[15px] leading-[1.5]">
+                        <div className="text-ink">{c0?.name ?? p.id}<span className="text-muted"> · {c0?.source ?? "Canon"}</span></div>
+                        <div className="text-[#404040]">{p.how}</div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Section>
+            )}
+
             <Section label="Logo">
-              <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 items-start">
-                <div className="aspect-square max-w-[360px] w-full rounded-[24px] grid place-items-center ring-1 ring-black/5" style={{ background: c.bg }}>
-                  <BrandMark n={n} name={brief.name} size={132} />
+              <div className="text-[13px] text-muted mb-3">{ARCHETYPES.find((a) => a.id === n.archetype)?.label ?? "Logo"}</div>
+              <div className="grid sm:grid-cols-2 gap-3 max-w-[960px]">
+                <div className="aspect-[16/9] rounded-[24px] grid place-items-center ring-1 ring-black/5 p-10" style={{ background: c.bg }}>
+                  {n.lockupSvg
+                    ? <div className="w-full max-w-[420px] [&_svg]:w-full [&_svg]:h-auto" dangerouslySetInnerHTML={{ __html: n.lockupSvg }} />
+                    : <BrandMark n={n} name={brief.name} size={132} />}
                 </div>
-                <div>
-                  {n.markIdea && <p className="text-[19px] leading-[1.45]">{n.markIdea}</p>}
-                  {!!n.markCandidates?.length && (
-                    <>
-                      <div className="mt-6 text-[13px] text-muted">Candidates, scored by the art director {n.markUrl ? "· picked one" : "· none passed, keeping the draft"}</div>
-                      <div className="mt-3 grid grid-cols-3 gap-2.5">
-                        {n.markCandidates.map((m) => (
-                          <figure key={m.url}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={m.url} alt="Logo candidate" className={cx("w-full aspect-square object-contain p-3 rounded-[16px] bg-white ring-1", m.chosen && n.markUrl ? "ring-2 ring-ink" : "ring-black/5")} />
-                            <figcaption className="mt-2 text-[12px] leading-snug"><b className="tabular-nums">{m.score}/10</b> <span className="text-muted">{m.note}</span></figcaption>
-                          </figure>
-                        ))}
-                      </div>
-                    </>
-                  )}
+                <div className="aspect-[16/9] rounded-[24px] grid place-items-center p-10" style={{ background: c.text }}>
+                  {n.lockupSvg
+                    ? <div className="w-full max-w-[420px] [&_svg]:w-full [&_svg]:h-auto" dangerouslySetInnerHTML={{ __html: n.lockupSvg.replaceAll(`fill="${c.text}"`, 'fill="#ffffff"') }} />
+                    : <BrandMark n={n} name={brief.name} size={132} />}
                 </div>
               </div>
+              {n.markIdea && <p className="mt-6 text-[19px] leading-[1.45] max-w-[820px]">{n.markIdea}</p>}
+              {!!n.markCandidates?.length && (
+                <>
+                  <div className="mt-6 text-[13px] text-muted">Mark candidates, graded by the art director against the logo canon {n.markUrl ? "· the best one is in the logo" : "· none passed, the wordmark stands alone"}</div>
+                  <div className="mt-3 grid grid-cols-3 gap-2.5 max-w-[720px]">
+                    {n.markCandidates.map((m) => (
+                      <figure key={m.url}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={m.url} alt="Logo candidate" className={cx("w-full aspect-square object-contain p-3 rounded-[16px] bg-white ring-1", m.chosen && n.markUrl ? "ring-2 ring-ink" : "ring-black/5")} />
+                        <figcaption className="mt-2 text-[12px] leading-snug"><b className="tabular-nums">{m.score}/10</b> <span className="text-muted">{m.note}</span></figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </>
+              )}
             </Section>
 
             <Section label="Colour">
@@ -180,6 +206,12 @@ export default function Narratives() {
             <Section label="Character">
               <div className="max-w-[720px]"><AxesBars axes={n.axes} /></div>
             </Section>
+
+            {n.designBrief && (
+              <Section label="Design brief">
+                <div className="max-w-[760px] text-[15px] leading-[1.6]"><Md text={n.designBrief} /></div>
+              </Section>
+            )}
 
             {!!n.madeFrom?.length && (
               <Section label="Made from">

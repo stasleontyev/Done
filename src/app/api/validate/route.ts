@@ -1,6 +1,7 @@
 import { generateObject } from "ai";
 import { GEMINI_RETRIES, gemini, geminiDirect } from "@/lib/engine/gemini";
 import { z } from "zod";
+import { canonText } from "@/lib/engine/canon";
 import { BriefSchema } from "@/lib/brief";
 import { hasLLM } from "@/lib/engine/llm";
 import { checkDirection } from "@/lib/validate";
@@ -14,7 +15,7 @@ const JUDGE = process.env.JUDGE_MODEL || "google/gemini-3.1-pro-preview";
 const Out = z.object({
   checks: z.array(z.object({
     id: z.string(),
-    area: z.enum(["Voice", "Strategy", "Logo", "Imagery"]),
+    area: z.enum(["Voice", "Strategy", "Logo", "Imagery", "Design"]),
     level: z.enum(["pass", "tip", "warn", "critical", "blocker"]),
     msg: z.string().describe("One sentence, specific, quoting the exact words or element"),
     fix: z.string().optional().describe("A concrete rewrite or change"),
@@ -28,7 +29,10 @@ Score each item; use "pass" only when it truly holds. Use "critical" for things 
 3. Strategy: does the direction grow from the matrix (purpose, onlyness, values) or could it belong to any company in the category?
 4. Distinctness: is the idea, metaphor and mark idea ownable, or a category cliché (e.g. rockets for startups, leaves for eco)?
 5. Imagery (only if an image is attached): any text, letters, watermark, logos, distorted hands or faces, AI artefacts? Does it carry the direction's mood and palette?
-Keep ids short (judge-voice, judge-fit, judge-strategy, judge-cliche, judge-image).`;
+6. Design canon: does the palette, type and logo idea follow the canon below and the principles the direction claims? Name the principle id it breaks.
+Keep ids short (judge-voice, judge-fit, judge-strategy, judge-cliche, judge-image, judge-canon).
+
+${canonText(["general", "logo", "type", "colour"])}`;
 
 export async function POST(req: Request) {
   const p = z.object({ brief: BriefSchema, narrativeId: z.string() }).safeParse(await req.json());
@@ -50,7 +54,8 @@ Emotion: ${n.emotion}. Values: ${n.values.join(", ")}. Keywords: ${(n.keywords ?
 How we sound: ${n.howWeSpeak}
 How we look: ${n.howWeLook}
 How we act: ${n.howWeAct}
-Mark idea: ${n.markIdea ?? "-"}
+Mark idea: ${n.markIdea ?? "-"} (logo type: ${n.archetype ?? "-"})
+Design philosophy: ${n.philosophy ?? "-"}. Claimed principles: ${(n.principles ?? []).map((x) => `${x.id} (${x.how})`).join("; ") || "-"}
 Palette: ${n.palette.map((x) => `${x.name} ${x.hex} ${x.role}`).join(", ")}. Fonts: ${n.fonts.display} / ${n.fonts.text}
 Already measured by code (don't repeat): ${code.checks.map((c) => `${c.level}: ${c.msg}`).join(" | ")}`;
   const photo = n.photo?.startsWith("https://") ? n.photo : undefined;

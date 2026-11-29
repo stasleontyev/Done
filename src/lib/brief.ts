@@ -122,6 +122,12 @@ export const NarrativeSchema = z.object({
   mockups: z.array(z.object({ kind: z.string(), label: z.string(), url: z.string(), model: z.string().optional() })).optional(),
   madeFrom: z.array(z.string()).optional(), // human-readable inputs the visuals used
   keywords: z.array(z.string()).optional(), // 5-8 words and images this direction owns
+  philosophy: z.string().optional(), // the design school this direction follows, e.g. "Swiss rationalism (Müller-Brockmann)"
+  principles: z.array(z.object({ id: z.string(), how: z.string() })).optional(), // canon principles it follows and how
+  archetype: z.enum(["wordmark", "monogram", "emblem"]).optional(), // logo type
+  wordmarkSvg: z.string().optional(), // the name set in the display font, outlined
+  lockupSvg: z.string().optional(), // mark + wordmark, two colours
+  designBrief: z.string().optional(), // markdown brief for the identity designer
   photo: z.string().optional(),
   sounds: z.array(z.object({ id: z.string(), kind: z.enum(["logo", "ui", "voice"]), name: z.string(), url: z.string(), prompt: z.string().optional(), model: z.string().optional() })).optional(),
 });
