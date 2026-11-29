@@ -99,7 +99,7 @@ export default function Home() {
       {/* Hero */}
       <section className="pt-16 sm:pt-[120px] text-center px-5">
         <h1 className="headline text-[48px] sm:text-[100px] leading-[1.0] sm:leading-[1.0] tracking-[-0.045em] [text-wrap:balance] max-w-[1200px] mx-auto">
-          A brand you can explain, <span className="grad-soft">built in 12 minutes.</span>
+          A brand you can feel, <span className="grad-soft">built in 12 minutes.</span>
         </h1>
         <p className={`mt-7 sm:mt-10 max-w-[640px] mx-auto ${SUB}`}>
           Answer ten questions about your company. Done writes the strategy, designs three directions and builds a guidebook your team and AI tools follow.
