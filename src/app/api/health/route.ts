@@ -18,6 +18,7 @@ export async function GET() {
     } catch (e) { llm = `error: ${e instanceof Error ? e.message.slice(0, 300) : String(e)}`; }
   }
   return Response.json({
+    commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7), env: process.env.VERCEL_ENV ?? "local",
     llm,
     auth: process.env.AI_GATEWAY_API_KEY ? "api key" : process.env.VERCEL === "1" ? "vercel oidc" : "none",
     blob: !!process.env.BLOB_READ_WRITE_TOKEN ? await blobCheck() : false,
