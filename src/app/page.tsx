@@ -54,6 +54,14 @@ function Window({ src, alt, caption, fade = true, className = "" }: { src: strin
   );
 }
 
+const MATRIX = [
+  ["Identity", "Who your customers are", "Purpose", "Why the company exists"],
+  ["Aims", "What they want to achieve", "Onlyness", "What only you do"],
+  ["Mores", "How they belong", "Values", "How you behave"],
+];
+
+const FOLLOWS = ["Mission and values", "Voice and tone", "Logo", "Colour", "Typography", "Imagery", "Sound"];
+
 const STEPS = [
   { n: "01", t: "Answer ten questions", d: "Who you serve, what you believe, what only you do. Start from a sentence, your website or a folder of files. Every question comes with suggestions.", src: "onboarding.jpg", cap: "Onboarding" },
   { n: "02", t: "Approve the strategy", d: "Done writes a Brand Commitment Matrix: six statements every later decision is checked against. Nothing is drawn until you approve it.", src: "strategy.jpg", cap: "Strategy review · before anything is drawn" },
@@ -140,6 +148,38 @@ export default function Home() {
         </figure>
       </section>
 
+      {/* Meaning: brand as a commitment, not a look */}
+      <section className={`${WRAP} pt-28 sm:pt-[200px]`}>
+        <div className="grid lg:grid-cols-[1fr_1fr] gap-6 lg:gap-16 items-end">
+          <div>
+            <Label>Brand as software</Label>
+            <H2 className="mt-4" ink="A brand is not how you look." soft="It's what you commit to." />
+          </div>
+          <p className={`text-[17px] sm:text-[18px] leading-[1.55] ${COPY} max-w-[500px] [text-wrap:pretty]`}>
+            Logo makers stop at the picture. Done starts from your values, the way a brand strategist would, and turns them into rules that every asset, person and agent follows.
+          </p>
+        </div>
+        <div className="mt-12 sm:mt-16 rounded-[2px] bg-white shadow-[0_0_0_1px_#e6e6e6]">
+          <div className="grid grid-cols-2 border-b border-[#e6e6e6]">
+            <div className="px-6 sm:px-10 py-4"><Label>Your customers</Label></div>
+            <div className="px-6 sm:px-10 py-4 border-l border-[#e6e6e6]"><Label>Your company</Label></div>
+          </div>
+          {MATRIX.map(([a, ad, b, bd]) => (
+            <div key={a} className="grid grid-cols-2 border-b border-[#e6e6e6]">
+              <div className="px-6 sm:px-10 py-6 sm:py-8"><div className="headline text-[24px] leading-[1.2] tracking-[-0.03em]">{a}</div><div className={`mt-1 text-[15px] ${COPY}`}>{ad}</div></div>
+              <div className="px-6 sm:px-10 py-6 sm:py-8 border-l border-[#e6e6e6]"><div className="headline text-[24px] leading-[1.2] tracking-[-0.03em]">{b}</div><div className={`mt-1 text-[15px] ${COPY}`}>{bd}</div></div>
+            </div>
+          ))}
+          <div className="px-6 sm:px-10 py-6 grid lg:grid-cols-[200px_1fr] gap-3 lg:gap-8 items-baseline">
+            <Label>Then everything follows</Label>
+            <ul className="flex flex-wrap gap-x-2 gap-y-2 text-[15px]">
+              {FOLLOWS.map((f, i) => <li key={f} className="flex items-center gap-2">{f}{i < FOLLOWS.length - 1 && <span className="text-[#c9c9c9]">/</span>}</li>)}
+            </ul>
+          </div>
+        </div>
+        <p className={`mt-5 text-[14px] ${MUTED}`}>Based on Marty Neumeier&apos;s Brand Commitment Matrix. Six statements you approve before anything is drawn.</p>
+      </section>
+
       {/* Problem */}
       <section className={`${WRAP} pt-28 sm:pt-[200px]`}>
         <div className="grid lg:grid-cols-[1fr_1fr] gap-6 lg:gap-16 items-end">
@@ -185,7 +225,7 @@ export default function Home() {
       <section id="agents" className={`${WRAP} pt-28 sm:pt-[200px] scroll-mt-20`}>
         <div className="rounded-[2px] bg-[#0a0a0a] text-[#ededed] shadow-[0_0_0_1px_#2e2e2e] px-6 py-14 sm:px-14 sm:py-[96px] grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div>
-            <Label dark>Brand as software · Model Context Protocol</Label>
+            <Label dark>Model Context Protocol</Label>
             <h2 className="mt-4 headline text-[36px] sm:text-[52px] leading-[1.04] tracking-[-0.045em] [text-wrap:balance]">
               Your brand, as an API. <span className="grad-soft">Any agent can read it.</span>
             </h2>
