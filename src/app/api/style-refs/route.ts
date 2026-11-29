@@ -7,6 +7,8 @@ import { hasLLM } from "@/lib/engine/llm";
 import { searchArena, type StyleRef } from "@/lib/arena";
 import { searchSavee } from "@/lib/refs/savee";
 import { searchRefero } from "@/lib/refs/refero";
+import { searchTavilyImages } from "@/lib/refs/tavily";
+import sharp from "sharp";
 
 export const maxDuration = 90;
 const FILTER = process.env.FILTER_MODEL || "google/gemini-3.1-pro-preview";
@@ -32,7 +34,16 @@ const WHAT: Record<Kind, string> = {
 async function relevant(refs: StyleRef[], kind: Kind, strategy: string): Promise<StyleRef[]> {
   if (!refs.length || (!process.env.GEMINI_API_KEY && !hasLLM())) return refs;
   try {
-    const pairs = (await Promise.all(refs.slice(0, 24).map(async (r) => ({ r, img: (await fetchRefs([r.url], 1))[0] })))).filter((p) => p.img);
+    const all = (await Promise.all(refs.slice(0, 30).map(async (r) => ({ r, img: (await fetchRefs([r.url], 1))[0] })))).filter((p) => p.img);
+    // Perceptual dedupe: the same screen or logo at another size, crop or URL counts once.
+    const hashes: number[][] = [];
+    const pairs: typeof all = [];
+    for (const p of all) {
+      const h = await dhash(p.img.data);
+      if (h !== null && hashes.some((x) => hamming(x, h) <= 32)) continue;
+      if (h !== null) hashes.push(h);
+      pairs.push(p);
+    }
     if (!pairs.length) return refs;
     const run = (model: Parameters<typeof generateObject>[0]["model"]) => generateObject({
       model, maxRetries: 2,
@@ -46,6 +57,18 @@ Score each image 0-10: 0-3 if it is not ${kind === "logo" ? "a logo" : "the righ
     return object.scores.filter((x) => x.index >= 0 && x.index < pairs.length && x.score >= 6).sort((x, y) => y.score - x.score).map((x) => pairs[x.index].r);
   } catch (e) { console.error("style-refs filter", e); return refs; }
 }
+
+/** 256-bit difference hash (17x16 greyscale, small tolerance so flat backgrounds don't flip bits), for near-duplicate detection. */
+async function dhash(data: Uint8Array): Promise<number[] | null> {
+  try {
+    const W = 17, H = 16;
+    const px = await sharp(Buffer.from(data)).flatten({ background: "#ffffff" }).greyscale().resize(W, H, { fit: "fill" }).raw().toBuffer();
+    const bits: number[] = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W - 1; x++) bits.push(px[y * W + x] > px[y * W + x + 1] + 4 ? 1 : 0);
+    return bits;
+  } catch { return null; }
+}
+const hamming = (a: number[], b: number[]) => a.reduce((n, v, i) => n + (v !== b[i] ? 1 : 0), 0);
 
 /** One image per source page, and no repeats of the same file or the same site screen. */
 function dedupe(refs: StyleRef[], exclude: string[], perSite: number): StyleRef[] {
@@ -84,25 +107,26 @@ export async function POST(req: Request) {
   ].filter(Boolean).join(". ");
 
   // Queries per category, from the strategy. Logos never come from Are.na (its "logo" channels are mostly artwork).
-  const plan: Record<Kind, { arena: string[]; savee: string[]; refero: string[] }> = {
-    logo: { arena: [], savee: [`${mood} wordmark logotype`, `${moods[0]?.toLowerCase() ?? "minimal"} monogram logo`, `${category} logo design`], refero: [] },
-    identity: { arena: [`${category} brand identity`], savee: [`${mood} brand identity guidelines`, ...kin.slice(0, 1).map((r) => `${r.name} branding`)], refero: [] },
-    website: { arena: [], savee: [`${mood} website design`], refero: [`${category} website`, `${mood} landing page`, ...kin.slice(0, 1).map((r) => `${r.name} website`)] },
-    packaging: { arena: [`${category} packaging design`], savee: [`${mood} packaging design`], refero: [] },
+  const plan: Record<Kind, { arena: string[]; savee: string[]; refero: string[]; web: string[] }> = {
+    logo: { arena: [], savee: [`${mood} wordmark logotype`, `${moods[0]?.toLowerCase() ?? "minimal"} monogram logo`], refero: [], web: [`${category} logo wordmark ${mood}`, `${mood} logotype design brand`] },
+    identity: { arena: [`${category} brand identity`], savee: [`${mood} brand identity guidelines`], refero: [], web: [`${category} brand identity ${mood}`, ...kin.slice(0, 1).map((r) => `${r.name} style brand identity`)] },
+    website: { arena: [], savee: [`${mood} website design`], refero: [`${category} website`, `${mood} landing page`], web: [`${category} website design ${mood}`] },
+    packaging: { arena: [`${category} packaging design`], savee: [`${mood} packaging design`], refero: [], web: [`${category} packaging design ${mood}`] },
   };
-  const q = query ? { arena: kind === "logo" || kind === "website" ? [] : [query], savee: [query], refero: kind === "website" ? [query] : [] } : plan[kind];
+  const q = query ? { arena: kind === "logo" || kind === "website" ? [] : [query], savee: [query], refero: kind === "website" ? [query] : [], web: [`${query} ${kind === "logo" ? "logo" : kind}`] } : plan[kind];
 
   const groups = await Promise.all([
     ...q.refero.map((x) => searchRefero(x)),
     ...q.arena.map((x) => searchArena(x, 20)),
     ...q.savee.map((x) => searchSavee(x, 20)),
+    ...q.web.map((x) => searchTavilyImages(x)),
   ]);
   // Savee down or empty for logos: fall back to Are.na with tight typographic terms; the strict filter still has to pass them.
   if (kind === "logo" && groups.every((g) => !g.refs.length)) groups.push(...(await Promise.all(["wordmark logotype", `${mood} logotype`].map((x) => searchArena(x, 20)))));
   // Interleave sources, then drop repeats (same file, same title, more than one screen per site).
   const mixed: StyleRef[] = [];
   for (let i = 0; i < 30; i++) for (const g of groups) if (g.refs[i]) mixed.push({ ...g.refs[i], kind } as StyleRef);
-  const pool = dedupe(mixed, exclude, kind === "website" ? 1 : 2).slice(0, 24);
+  const pool = dedupe(mixed, exclude, kind === "website" ? 1 : 2).slice(0, 30);
   const out = (await relevant(pool, kind, strategy)).slice(0, 12);
   const errors = groups.map((g) => g.error).filter(Boolean);
   return Response.json({ refs: out, kind, queries: q, error: out.length ? undefined : errors.length ? errors.join("; ") : "Nothing good enough for this brand yet. Try a search of your own.", sources: errors });

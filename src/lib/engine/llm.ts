@@ -10,6 +10,7 @@ const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.
 
 import { FONT_CATALOG } from "../fonts";
 import { gemini } from "./gemini";
+import { fetchRefs } from "./media";
 import { canonText } from "./canon";
 import { libraryEntry } from "../kindred";
 import { ARCHETYPES, COLOR_CRAFT, LOGO_CRAFT } from "./craft";
@@ -23,9 +24,29 @@ Character axes run from -2 (left pole) to +2 (right pole): modern(Modern↔Class
 Write in plain, specific English. No marketing clichés (revolutionary, game-changing, unleash, synergy, cutting-edge). Be concrete about this company, never generic.`;
 
 /** Up to 6 liked style references as image parts for multimodal prompts. */
-function refImages(b: Brief) {
-  return (b.input.styleRefs ?? []).filter((r) => r.url.startsWith("https://")).slice(0, 6).map((r) => ({ type: "image" as const, image: new URL(r.url) }));
+/** Liked references downloaded here (never handed to the model as URLs: a provider that can't fetch one fails the whole call). */
+async function refImages(b: Brief) {
+  const refs = await fetchRefs((b.input.styleRefs ?? []).filter((r) => r.url.startsWith("https://")).map((r) => r.url), 6).catch(() => []);
+  return refs.map((r) => ({ type: "file" as const, data: r.data, mediaType: r.mediaType }));
 }
+
+/**
+ * Runs a structured call down a chain of models, each with its own time budget, so one slow or failing provider
+ * never sinks a run. Throws with every model's reason when all fail (callers surface it; no silent stubs).
+ */
+async function chain<T>(models: string[], budgetMs: number, totalMs: number, call: (model: Parameters<typeof generateObject>[0]["model"], signal: AbortSignal) => Promise<T>): Promise<T> {
+  const errors: string[] = [];
+  const end = Date.now() + totalMs;
+  for (const m of [...new Set(models.filter(Boolean))]) {
+    const left = end - Date.now();
+    if (left < 20_000) { errors.push(`${m}: skipped, out of time`); break; }
+    if (m.startsWith("google/") && !process.env.GEMINI_API_KEY && !process.env.AI_GATEWAY_API_KEY && process.env.VERCEL !== "1") continue;
+    try { return await call(m.startsWith("google/") ? gemini(m) : m, AbortSignal.timeout(Math.min(budgetMs, left))); }
+    catch (e) { const msg = `${m}: ${e instanceof Error ? e.message.slice(0, 200) : String(e)}`; console.error("engine chain", msg); errors.push(msg); }
+  }
+  throw new Error(errors.join(" | ") || "no model available");
+}
+const FALLBACKS = ["google/gemini-3.1-pro-preview", "anthropic/claude-sonnet-5.5"];
 
 function inputBlock(b: Brief) {
   const i = b.input;
@@ -92,12 +113,12 @@ const StrategySchema = z.object({
 export type Strategy = z.infer<typeof StrategySchema>;
 
 export async function strategy(b: Brief): Promise<Strategy> {
-  const { object } = await generateObject({
-    model: MODEL,
+  const { object } = await chain([MODEL, ...FALLBACKS], 110_000, 230_000, (model, abortSignal) => generateObject({
+    model, abortSignal, maxRetries: 1,
     schema: StrategySchema,
     system: METHOD,
     prompt: `${inputBlock(b)}\n\nThe user confirmed some cells: keep them word for word, and derive the rest (Identity, Aims, Mores, axes, keywords) so each customer cell pairs with its brand cell.\nBuild the strategy: 3 personas (with a real-sounding quote each), the full commitment matrix, the brand's position on the 6 axes, and mindmap keywords.`,
-  });
+  }));
   return object;
 }
 
@@ -116,12 +137,12 @@ const NarrativeDraft = NarrativeSchema.pick({ title: true, tagline: true, bigIde
 const NarrativesSchema = z.object({ narratives: z.array(NarrativeDraft).length(3) });
 
 export async function narratives(b: Brief, axes: Strategy["axes"], model: string = NARRATIVE_MODEL): Promise<Narrative[]> {
-  const { object } = await generateObject({
-    model: model.startsWith("google/") ? gemini(model) : model,
-    maxRetries: 4,
+  const imgs = await refImages(b);
+  const { object } = await chain([model, ...FALLBACKS], 140_000, 250_000, (m, abortSignal) => generateObject({
+    model: m, abortSignal, maxRetries: 1,
     schema: NarrativesSchema,
     system: METHOD,
-    messages: [{ role: "user", content: [...refImages(b), { type: "text", text: `${inputBlock(b)}
+    messages: [{ role: "user", content: [...imgs, { type: "text", text: `${inputBlock(b)}
 ${b.input.styleRefs?.length ? "\nThe attached images are style references the user liked. Let palette, type and 'how we look' answer to them: name what you take from them, never copy." : ""}
 Matrix: ${JSON.stringify(b.matrix)}
 Personas: ${b.personas.map((p) => `${p.name}: ${p.pain}`).join("; ")}
@@ -145,7 +166,7 @@ ${COLOR_CRAFT}
 
 ${canonText(["general", "logo", "type", "colour", "layout", "identity", "imagery"], true)}
 ${kinRules(b)}` }] }],
-  });
+  }));
   return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id }));
 }
 

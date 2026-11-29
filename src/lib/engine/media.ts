@@ -11,7 +11,7 @@ const SFX_MODEL = process.env.SFX_MODEL || "elevenlabs/sound-effects-v2";
 
 export type Media = { url: string; model: string };
 
-const ext = (type: string) => (type.split("/")[1] ?? "bin").replace("mpeg", "mp3").replace("jpeg", "jpg");
+const ext = (type: string) => (type.split("/")[1] ?? "bin").replace("mpeg", "mp3").replace("jpeg", "jpg").replace("svg+xml", "svg");
 
 /** Public Blob URL when storage is on, otherwise a data URL. */
 export async function storeFile(path: string, bytes: Uint8Array, type: string): Promise<string> {

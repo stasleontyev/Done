@@ -38,6 +38,7 @@ export default function Generate() {
     const next = ph === "strategy" ? `/b/${id}/overview` : `/b/${id}/narratives`;
     let gotFinal = false;
     let lastByte = Date.now();
+    let saved = false; // a checkpoint from THIS run reached the browser
     let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
     // Hard navigation fallback: if the client router doesn't move within 2.5 s, load the page directly.
     const go = () => { router.replace(next); setTimeout(() => { if (location.pathname.endsWith("/generate")) location.assign(next); }, 2500); };
@@ -53,8 +54,8 @@ export default function Generate() {
       clearInterval(watch);
       console.error("generate:", e);
       const cur = loadBrief(id);
-      if (ph === "directions" && cur?.narratives.length) { saveBrief({ ...cur, status: "narratives" }); go(); return; }
-      if (ph === "strategy" && cur?.matrix && cur.axes) { saveBrief({ ...cur, status: "review" }); go(); return; }
+      if (saved && ph === "directions" && cur?.narratives.length) { saveBrief({ ...cur, status: "narratives" }); go(); return; }
+      if (saved && ph === "strategy" && cur?.matrix && cur.axes) { saveBrief({ ...cur, status: "review" }); go(); return; }
       setError(`Generation stopped: ${String(e).replace(/^(TypeError|Error): /, "").slice(0, 300)}. Your progress is saved.`);
     };
 
@@ -77,7 +78,7 @@ export default function Generate() {
           let ev: EngineEvent;
           try { ev = JSON.parse(line) as EngineEvent; } catch { console.error("generate: bad line", line.slice(0, 200)); continue; }
           if (ev.type === "ping") continue;
-          if (ev.type === "checkpoint") { try { saveBrief({ ...ev.brief, status: "generating" }); } catch (e) { console.error("generate: checkpoint save", e); } continue; }
+          if (ev.type === "checkpoint") { try { saveBrief({ ...ev.brief, status: "generating" }); saved = true; } catch (e) { console.error("generate: checkpoint save", e); } continue; }
           if (ev.type === "step") setState((s) => ({ ...s, [ev.step]: ev.status }));
           else if (ev.type === "brief") { gotFinal = true; clearInterval(watch); try { saveBrief(ev.brief); } catch (e) { console.error("generate: final save", e); } finally { go(); } return; }
           else if (ev.type === "error") throw new Error(ev.message);

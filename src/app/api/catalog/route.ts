@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { BriefSchema } from "@/lib/brief";
 import { hasLLM, writeAsset } from "@/lib/engine/llm";
-import { makeImage, makeSound, makeVideo } from "@/lib/engine/media";
+import { makeImage, makeSound, makeVideo, storeFile } from "@/lib/engine/media";
+import { logoMotionSvg } from "@/lib/engine/motion";
 import { catalogItem, statusOf } from "@/lib/tiers";
 
 export const maxDuration = 300; // Veo clips take one to three minutes
@@ -32,8 +33,18 @@ export async function POST(req: Request) {
       return Response.json({ url: r.url, model: r.model, at });
     }
     if (item.kind === "video") {
-      const r = await makeVideo(`${item.ask} ${look} ${note ?? ""}`, `catalog/${b.id}-${item.id}-${Date.now()}`, item.id === "intro" ? 8 : 4);
-      return Response.json({ url: r.url, model: r.model, at });
+      const path = `catalog/${b.id}-${item.id}-${Date.now()}`;
+      const secs = item.id === "intro" ? 8 : 4;
+      try {
+        const r = await makeVideo(`${item.ask} ${look} ${note ?? ""}`, path, secs);
+        return Response.json({ url: r.url, model: r.model, at });
+      } catch (e) {
+        // No Veo on this key (or it failed): animate the real lockup as SVG so the asset is never broken.
+        console.error("veo unavailable, svg motion fallback", e instanceof Error ? e.message.slice(0, 200) : e);
+        const svg = await logoMotionSvg(b, n, secs);
+        const url = await storeFile(path, new TextEncoder().encode(svg), "image/svg+xml");
+        return Response.json({ url, model: "SVG motion from your logo (video model unavailable)", at });
+      }
     }
     return Response.json({ error: "No generator for this asset yet." }, { status: 400 });
   } catch (e) {

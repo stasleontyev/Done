@@ -134,9 +134,10 @@ export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrat
             {cur?.md && <Md text={cur.md} />}
             {cur?.url && item.kind === "image" && <img src={cur.url} alt={item.name} className="rounded-[18px] w-full" />}
             {cur?.url && item.kind === "sound" && <audio controls src={cur.url} className="w-full" />}
-            {cur?.url && item.kind === "video" && <video controls autoPlay muted loop playsInline src={cur.url} className="rounded-[18px] w-full" />}
+            {cur?.url && item.kind === "video" && /\.svg($|\?)|^data:image\/svg/.test(cur.url) && <img src={cur.url} alt={item.name} className="rounded-[18px] w-full" />}
+            {cur?.url && item.kind === "video" && !/\.svg($|\?)|^data:image\/svg/.test(cur.url) && <video controls autoPlay muted loop playsInline src={cur.url} className="rounded-[18px] w-full" />}
             {!cur && !busy && <p className="text-muted text-[16px]">Not generated yet. Done writes it from your approved strategy and the {n.title} direction.</p>}
-            {busy && <p className="text-muted text-[16px] inline-flex items-center gap-2"><RefreshCw size={15} className="animate-spin" /> {item.kind === "video" ? "Veo is rendering the clip, usually one to three minutes…" : "Generating, usually 10 to 40 seconds…"}</p>}
+            {busy && <p className="text-muted text-[16px] inline-flex items-center gap-2"><RefreshCw size={15} className="animate-spin" /> {item.kind === "video" ? "Animating your logo, up to a minute…" : "Generating, usually 10 to 40 seconds…"}</p>}
             {cur?.model && <p className="mt-5 text-[12px] text-muted">{cur.model} · {new Date(cur.at).toLocaleString()}</p>}
           </div>
           <div className="mt-4 rounded-[28px] bg-white shadow-soft p-7">

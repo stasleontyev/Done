@@ -23,6 +23,18 @@ export async function loadFont(family: string, weights = [600, 500, 700, 400]): 
   return null;
 }
 
+type Cmd = { type: string; x?: number; y?: number; x1?: number; y1?: number; x2?: number; y2?: number };
+/** Glyph outline to SVG path data from the raw commands (opentype's getPath can emit NaN control points for some fonts). */
+function glyphPath(g: { path?: { commands: Cmd[] } }, ox: number, base: number, k: number) {
+  const X = (v = 0) => (ox + v * k).toFixed(2), Y = (v = 0) => (base - v * k).toFixed(2);
+  return (g.path?.commands ?? []).map((c) => {
+    if (c.type === "M" || c.type === "L") return `${c.type}${X(c.x)} ${Y(c.y)}`;
+    if (c.type === "Q") return `Q${X(c.x1)} ${Y(c.y1)} ${X(c.x)} ${Y(c.y)}`;
+    if (c.type === "C") return `C${X(c.x1)} ${Y(c.y1)} ${X(c.x2)} ${Y(c.y2)} ${X(c.x)} ${Y(c.y)}`;
+    return c.type === "Z" ? "Z" : "";
+  }).join("");
+}
+
 /** The name as outlined SVG paths. Tracking in em (negative tightens). Returns viewBox-ready geometry. */
 export function wordmarkPath(font: Font, text: string, tracking = -0.02, size = 200) {
   const scale = size / font.unitsPerEm;
@@ -31,7 +43,7 @@ export function wordmarkPath(font: Font, text: string, tracking = -0.02, size = 
   let glyphs;
   try { glyphs = font.stringToGlyphs(text); } catch { glyphs = [...text].map((ch) => font.charToGlyph(ch)); } // some GSUB tables are unsupported
   glyphs.forEach((g, i) => {
-    parts.push(g.getPath(x, size, size).toPathData(2));
+    parts.push(glyphPath(g, x, size, scale));
     const kern = i < glyphs.length - 1 ? font.getKerningValue(g, glyphs[i + 1]) * scale : 0;
     x += (g.advanceWidth ?? 0) * scale + kern + tracking * size;
   });

@@ -32,7 +32,8 @@ export async function* runEngine(brief: Brief, phase: Phase = "all"): AsyncGener
   yield done("research", { detail: b.research });
 
   yield start("personas");
-  const s = live ? await llm.strategy(b).catch((e) => (console.error("strategy", e), null)) : (await sleep(900), null);
+  // Live runs never fall back to stub strategy: a failure is reported with its reason and can be retried.
+  const s = live ? await llm.strategy(b).catch((e) => { throw new Error(`Strategy failed: ${e instanceof Error ? e.message : e}`); }) : (await sleep(900), null);
   const d = b.draft;
   b.personas = d?.chosenAudiences.length ? d.chosenAudiences : s?.personas ?? mockPersonas();
   yield done("personas", { data: b.personas });
@@ -68,7 +69,7 @@ export async function* runEngine(brief: Brief, phase: Phase = "all"): AsyncGener
 
   yield start("narratives");
   b.narratives = live
-    ? await llm.narratives(b, b.axes!).catch((e) => (console.error("narratives", e), mockNarratives(b.name)))
+    ? await llm.narratives(b, b.axes!).catch((e) => { throw new Error(`Directions failed: ${e instanceof Error ? e.message : e}`); })
     : (await sleep(1200), mockNarratives(b.name));
   yield done("narratives", { data: b.narratives.map((n) => n.title) });
   b.rules = mockRules(b.narratives[0]);
