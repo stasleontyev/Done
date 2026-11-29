@@ -19,3 +19,21 @@ export function HeroTitle() {
     </h1>
   );
 }
+
+const BRAND_IS = ["a commitment.", "a promise.", "a belief.", "a voice.", "a point of view.", "software."];
+
+/** Landing meaning block: "Brand is" + a slowly cycling word in the soft gradient. Same size as the section H2. */
+export function BrandIs() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((x) => (x + 1) % BRAND_IS.length), 2400);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <h2 className="headline text-[40px] sm:text-[68px] leading-[1.03] tracking-[-0.04em] text-[#0a0a0a] text-center max-w-[1000px] mx-auto">
+      Brand is<br />
+      <span key={i} className="grad-soft inline-block rise">{BRAND_IS[i]}</span>
+    </h2>
+  );
+}

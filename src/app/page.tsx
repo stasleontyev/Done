@@ -6,6 +6,7 @@ import { Gallery } from "@/components/landing/Gallery";
 import { FONTS } from "@/components/landing/samples";
 import { Pricing } from "@/components/landing/Product";
 import { Logos } from "@/components/landing/Logos";
+import { BrandIs } from "@/components/landing/Rotator";
 
 // Sales landing. Type and spacing measured from savee.com at 1512px:
 // H1 100/1.0, H2 68/1.03, body 20/1.45 #404040, page #f3f3f3, 54px pill buttons, 16px gallery gutters.
@@ -52,7 +53,6 @@ const STEPS = [
 
 const COMPARE = [
   { who: "Branding agency", price: "$15k to $50k", time: "2 to 4 months", get: "A strategy deck and a PDF guideline. Every new asset is another invoice." },
-  { who: "Logo maker", price: "$20 to $100", time: "10 minutes", get: "A logo and two fonts. No strategy, no voice, and it looks like everyone else's." },
   { who: "Done", price: "From $39 a month", time: "12 minutes", get: "Strategy, full identity and a guidebook that checks every new asset against your brand.", us: true },
 ];
 
@@ -98,7 +98,6 @@ export default function Home() {
 
       {/* Hero */}
       <section className="pt-16 sm:pt-[120px] text-center px-5">
-        <a href="#agents" className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white text-[14px] text-[#404040] mb-8 sm:mb-10 hover:text-[#0a0a0a]"><span className="size-1.5 rounded-full bg-[#0a0a0a]" />Brand as software: your guidebook, readable by AI agents over MCP</a>
         <h1 className="headline text-[48px] sm:text-[100px] leading-[1.0] sm:leading-[1.0] tracking-[-0.045em] [text-wrap:balance] max-w-[1200px] mx-auto">
           A brand you can explain, <span className="grad-soft">built in 12 minutes.</span>
         </h1>
@@ -121,7 +120,7 @@ export default function Home() {
 
       {/* Meaning: brand as a commitment */}
       <section className="pt-28 sm:pt-[180px] px-5">
-        <H2 soft="It's what you commit to.">A brand is not how you look.</H2>
+        <BrandIs />
         <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>Done starts from your values, the way a brand strategist would. Your logo, colours, type and voice all follow from six statements you approve.</p>
         <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto rounded-[32px] bg-white overflow-hidden">
           <div className="grid grid-cols-2 text-[15px] text-[#737373] border-b border-black/[.07]">
@@ -140,9 +139,9 @@ export default function Home() {
 
       {/* Problem */}
       <section className="pt-28 sm:pt-[180px] px-5">
-        <H2 soft="Done is the third.">Founders have had two options.</H2>
-        <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>An agency builds a real brand but costs months and a funding round. A logo maker is cheap and fast but gives you a picture, not a brand.</p>
-        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid md:grid-cols-3 rounded-[32px] bg-white overflow-hidden">
+        <H2 soft="Without the agency bill.">The work of a brand agency.</H2>
+        <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>An agency builds a real brand, but it takes months and a funding round. Done runs the same strategy process and gives you the whole identity in 12 minutes.</p>
+        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid md:grid-cols-2 rounded-[32px] bg-white overflow-hidden">
           {COMPARE.map((c) => (
             <div key={c.who} className={`p-8 sm:p-10 flex flex-col ${c.us ? "" : "border-b md:border-b-0 md:border-r border-black/[.07]"}`}>
               <div className="text-[20px] font-medium">{c.who}</div>
