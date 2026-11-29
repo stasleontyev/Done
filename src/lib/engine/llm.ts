@@ -9,6 +9,7 @@ const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
 const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.5";
 
 import { FONT_CATALOG } from "../fonts";
+import { gemini } from "./gemini";
 export { FONT_CATALOG };
 
 const METHOD = `You are the strategy engine of Done, a brand platform. You work by the method of a senior brand strategist:
@@ -101,7 +102,8 @@ const NarrativesSchema = z.object({ narratives: z.array(NarrativeSchema.omit({ i
 
 export async function narratives(b: Brief, axes: Strategy["axes"], model: string = NARRATIVE_MODEL): Promise<Narrative[]> {
   const { object } = await generateObject({
-    model,
+    model: model.startsWith("google/") ? gemini(model) : model,
+    maxRetries: 4,
     schema: NarrativesSchema,
     system: METHOD,
     messages: [{ role: "user", content: [...refImages(b), { type: "text", text: `${inputBlock(b)}

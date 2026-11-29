@@ -4,6 +4,7 @@ import { hasLLM } from "@/lib/engine/llm";
 import { blobCheck } from "@/lib/db";
 import { searchArena } from "@/lib/arena";
 import { searchRefero } from "@/lib/refs/refero";
+import { geminiHealth } from "@/lib/engine/gemini";
 
 /** Which integrations are live. Makes one tiny model call to prove the AI Gateway works. */
 export async function GET() {
@@ -20,6 +21,7 @@ export async function GET() {
     llm,
     auth: process.env.AI_GATEWAY_API_KEY ? "api key" : process.env.VERCEL === "1" ? "vercel oidc" : "none",
     blob: !!process.env.BLOB_READ_WRITE_TOKEN ? await blobCheck() : false,
+    gemini: await geminiHealth(),
     tavily: process.env.TAVILY_API_KEY ? await fetch("https://api.tavily.com/search", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${process.env.TAVILY_API_KEY}` }, body: JSON.stringify({ query: "brand identity agency pricing", max_results: 1 }), signal: AbortSignal.timeout(10000) })
       .then(async (r) => (r.ok ? "ok" : `error ${r.status}: ${(await r.text()).slice(0, 120)}`)).catch((e) => `error: ${e instanceof Error ? e.message : e}`) : "no TAVILY_API_KEY",
     gradium: process.env.GRADIUM_API_KEY ? "key set (TTS brand voice + STT voice input)" : "no GRADIUM_API_KEY (brand voice and voice input off)",

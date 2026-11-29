@@ -35,7 +35,8 @@ Without keys the engine runs on stub data, so the whole path is clickable.
 | `ARENA_TOKEN` | Are.na: style references in onboarding |
 | `SAVEE_TOKEN` | Savee API: style references (20 req / 5 min) |
 | `REFERO_TOKEN` | Refero MCP: product UI references |
-| `GRADIUM_API_KEY` | Gradium: brand voice (TTS) |
+| `GEMINI_API_KEY` | Optional. Gemini straight from AI Studio (art director review, Nano Banana images, Gemini directions); falls back to the gateway |
+| `GRADIUM_API_KEY` | Gradium: brand voice (TTS) and voice input in onboarding (STT) |
 | `ENGINE_MODEL` / `NARRATIVE_MODEL` | Optional overrides. Defaults: `anthropic/claude-sonnet-5.5` / `anthropic/claude-opus-5.5` |
 
 ## Use your brand from an agent (MCP)

@@ -1,4 +1,5 @@
 import { generateObject } from "ai";
+import { GEMINI_RETRIES, gemini, geminiDirect } from "@/lib/engine/gemini";
 import { z } from "zod";
 import { BriefSchema } from "@/lib/brief";
 import { hasLLM } from "@/lib/engine/llm";
@@ -53,13 +54,13 @@ Mark idea: ${n.markIdea ?? "-"}
 Palette: ${n.palette.map((x) => `${x.name} ${x.hex} ${x.role}`).join(", ")}. Fonts: ${n.fonts.display} / ${n.fonts.text}
 Already measured by code (don't repeat): ${code.checks.map((c) => `${c.level}: ${c.msg}`).join(" | ")}`;
   const photo = n.photo?.startsWith("https://") ? n.photo : undefined;
+  const messages = [{ role: "user" as const, content: [...(photo ? [{ type: "image" as const, image: new URL(photo) }] : []), { type: "text" as const, text }] }];
   try {
-    const { object } = await generateObject({
-      model: JUDGE,
-      schema: Out,
-      messages: [{ role: "user", content: [...(photo ? [{ type: "image" as const, image: new URL(photo) }] : []), { type: "text" as const, text }] }],
-    });
-    return Response.json({ checks: object.checks, model: JUDGE });
+    // Gemini directly (AI Studio key) when set, else the gateway; if the direct call fails, one more try via the gateway.
+    const run = (model: Parameters<typeof generateObject>[0]["model"]) => generateObject({ model, schema: Out, messages, maxRetries: GEMINI_RETRIES });
+    const via = geminiDirect() ? "ai studio" : "gateway";
+    const { object } = await run(gemini(JUDGE)).catch((e) => { if (!geminiDirect()) throw e; return run(JUDGE); });
+    return Response.json({ checks: object.checks, model: `${JUDGE} (${via})` });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message.slice(0, 300) : String(e), model: JUDGE }, { status: 500 });
   }

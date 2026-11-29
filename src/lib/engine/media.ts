@@ -1,5 +1,6 @@
 import { generateImage, generateSpeech, generateText, gateway } from "ai";
 import { put } from "@vercel/blob";
+import { GEMINI_IMAGE_MODELS, GEMINI_RETRIES, gemini, geminiDirect } from "./gemini";
 
 // Images: Nano Banana (Gemini image models) first, Flux as fallback. Sound: ElevenLabs Music and Sound Effects.
 const IMAGE_MODELS = (process.env.IMAGE_MODELS || "google/gemini-3.1-flash-image,google/gemini-nano-banana-2.1").split(",").map((s) => s.trim()).filter(Boolean);
@@ -23,7 +24,8 @@ export async function storeFile(path: string, bytes: Uint8Array, type: string): 
 
 async function nanoBanana(model: string, prompt: string) {
   const r = await generateText({
-    model: gateway(model),
+    model: model.startsWith("google/") ? gateway(model) : gemini(model),
+    maxRetries: GEMINI_RETRIES,
     prompt: `${prompt}\nReturn one square (1:1) image.`,
     providerOptions: { google: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: "1:1" } } },
   });
@@ -35,7 +37,8 @@ async function nanoBanana(model: string, prompt: string) {
 /** One square image. Tries each Nano Banana model, then Flux. Throws with every error if all fail. */
 export async function makeImage(prompt: string, path: string): Promise<Media> {
   const errors: string[] = [];
-  for (const model of IMAGE_MODELS) {
+  // Direct AI Studio models first when GEMINI_API_KEY is set, then the gateway ones.
+  for (const model of [...(geminiDirect() ? GEMINI_IMAGE_MODELS : []), ...IMAGE_MODELS]) {
     try {
       const { bytes, type } = await nanoBanana(model, prompt);
       return { url: await storeFile(path, bytes, type), model };
