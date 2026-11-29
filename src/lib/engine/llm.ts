@@ -11,6 +11,7 @@ const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.
 import { FONT_CATALOG } from "../fonts";
 import { gemini } from "./gemini";
 import { canonText } from "./canon";
+import { libraryEntry } from "../kindred";
 import { ARCHETYPES, COLOR_CRAFT, LOGO_CRAFT } from "./craft";
 export { FONT_CATALOG };
 
@@ -100,6 +101,12 @@ export async function strategy(b: Brief): Promise<Strategy> {
   return object;
 }
 
+/** Documented rules of the kindred brands the user picked (from their public guidelines), as few-shot design knowledge. */
+function kinRules(b: Brief) {
+  const hits = (b.draft?.chosenReferences ?? []).map((r) => libraryEntry(r.name)).filter((e): e is NonNullable<typeof e> => !!e).slice(0, 4);
+  return hits.length ? `\nKindred brands' published guidelines (learn the reasoning, never copy):\n${hits.map((e) => `- ${e.name}: ${e.why_it_works} Rules: ${e.rules.join(" ")}`).join("\n")}` : "";
+}
+
 const NarrativeDraft = NarrativeSchema.pick({ title: true, tagline: true, bigIdea: true, story: true, emotion: true, values: true, howWeSpeak: true, howWeLook: true, howWeAct: true, axes: true, palette: true, fonts: true, why: true, keywords: true }).extend({
   philosophy: z.string().describe("The design school this direction follows, named with its master, e.g. 'Swiss rationalism (Müller-Brockmann)', 'Rams-style functionalism', 'Warm editorial (Aesop)'"),
   principles: z.array(z.object({ id: z.string().describe("A principle id from the design canon"), how: z.string().describe("One sentence: how this direction applies it") })).min(3).max(5),
@@ -136,7 +143,8 @@ ${LOGO_CRAFT}
 
 ${COLOR_CRAFT}
 
-${canonText(["general", "logo", "type", "colour", "layout", "identity", "imagery"], true)}` }] }],
+${canonText(["general", "logo", "type", "colour", "layout", "identity", "imagery"], true)}
+${kinRules(b)}` }] }],
   });
   return object.narratives.map((n, i) => ({ ...n, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id }));
 }

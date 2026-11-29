@@ -1,0 +1,1712 @@
+{
+  "version": "1.0",
+  "updated": "2026-11-29",
+  "description": "Curated brands with publicly available identity guidelines, for the kindred-brands onboarding step and as few-shot examples for the Design Canon.",
+  "verification_legend": {
+    "fetched_live": "Guideline page fetched and read on the check date",
+    "fetched_partial": "Page fetched, but content partly behind JS/login",
+    "indexed_official": "Official URL found on the brand's domain via search; not opened (fetch quota) or fetch failed"
+  },
+  "tiers": {
+    "A": "Full public brandbook (logo plus at least two of colour/type/voice/imagery/motion)",
+    "B": "Partial: logo usage, partner rules or a design system only"
+  },
+  "selection_rule": {
+    "summary": "Kindred brands are drawn only from this library. Rank: 1) same category, 2) adjacent category, 3) spirit match on mood tags. Every card links to its guideline.",
+    "steps": [
+      "Map the user's business to a library category (e.g. car tuning workshop → automotive).",
+      "Take all entries in that category, tier A first.",
+      "Fill with entries whose adjacent_categories include the user's category, or whose category is adjacent (automotive ↔ mobility, industrial_aerospace).",
+      "Rank within each group by overlap between the user's mood words and spirit_tags.",
+      "Show 6–10 cards; each card shows guidelines_url and what's documented.",
+      "Brands without public guidelines only via 'Add your own', flagged 'no public guidelines'."
+    ]
+  },
+  "brands": [
+    {
+      "id": "porsche",
+      "name": "Porsche",
+      "category": "automotive",
+      "tier": "A",
+      "guidelines_url": "https://designsystem.porsche.com/v4/designing/introduction/",
+      "extra_urls": [
+        "https://newsroom.porsche.com/en/2025/company/porsche-design-identity-strategy-911-turbo-s-40505.html"
+      ],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": true
+      },
+      "why_it_works": "A sports-car maker that runs its digital identity like engineering: one tight system (crest, Porsche Next type, a near-monochrome palette) applied with zero improvisation, so restraint reads as performance.",
+      "rules": [
+        "Default to a monochrome UI and let the product photography carry the colour.",
+        "Use one proprietary typeface family for everything; hierarchy comes from size and weight, not new fonts.",
+        "Treat the crest and wordmark as separate tools: the wordmark leads in communication, the crest is the seal of authenticity.",
+        "Motion is short and precise, never playful."
+      ],
+      "spirit_tags": [
+        "premium",
+        "engineering",
+        "heritage",
+        "minimal",
+        "performance"
+      ],
+      "adjacent_categories": [
+        "luxury",
+        "watchmaking",
+        "motorsport"
+      ]
+    },
+    {
+      "id": "mercedes_benz",
+      "name": "Mercedes-Benz",
+      "category": "automotive",
+      "tier": "A",
+      "guidelines_url": "https://designnavigator.daimlertruck.com/Mercedes-Benz?lang=en",
+      "extra_urls": [
+        "https://designnavigator.daimler.com/Daimler_Corporate_Logotype?lang=en"
+      ],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "The three-pointed star does all the work. The guideline keeps everything else quiet (silver/black/white, Corporate A/S/E typefaces, generous space) so the star always reads as the premium signal.",
+      "rules": [
+        "The star is never decorated, cropped or recoloured beyond silver, black or white.",
+        "Give the mark a large protected zone; luxury is expressed through space.",
+        "Pair a serif display face (Corporate A) with a sans (Corporate S) for heritage plus modernity.",
+        "Photography is clean, low-clutter, and product-centred."
+      ],
+      "spirit_tags": [
+        "premium",
+        "heritage",
+        "corporate",
+        "luxury"
+      ],
+      "adjacent_categories": [
+        "luxury",
+        "corporate"
+      ],
+      "note": "Public design navigator is run by Daimler Truck and covers the Mercedes-Benz brand design for trucks/vans; car-side CI is not fully public."
+    },
+    {
+      "id": "audi",
+      "name": "Audi",
+      "category": "automotive",
+      "tier": "A",
+      "guidelines_url": "https://www.audi.com/ci/en/guides/brand-in-space/introduction.html",
+      "extra_urls": [
+        "https://audi.com/content/dam/ci/Downloads_EN/Audi_Sport_data_sheet.PDF"
+      ],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "One of the most complete public CI sites in the car industry. Flat black-and-white rings, Audi Type, strict grid and red used only as a signal: 'Vorsprung durch Technik' expressed as systematic precision.",
+      "rules": [
+        "The four rings are flat 2D, black or white; no chrome effects in communication.",
+        "Red is a signal colour only, never a background fill.",
+        "Audi Type everywhere, with a consistent typographic grid across print, digital and space.",
+        "Architecture and retail spaces follow the same rules as screens."
+      ],
+      "spirit_tags": [
+        "premium",
+        "engineering",
+        "systematic",
+        "minimal",
+        "technology"
+      ],
+      "adjacent_categories": [
+        "technology",
+        "architecture"
+      ]
+    },
+    {
+      "id": "polestar",
+      "name": "Polestar",
+      "category": "automotive",
+      "tier": "A",
+      "guidelines_url": "https://www.polestar.com/dato-assets/11286/1712578923-231011_polestar_branding-guidelines-external.pdf",
+      "extra_urls": [],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Scandinavian minimalism pushed to the edge: a star-shaped symbol, almost no colour, lots of grey and white space, and product shots treated like design objects. Performance through calm, not aggression.",
+      "rules": [
+        "Use the symbol and wordmark in monochrome only.",
+        "Keep layouts sparse; one product, one message per frame.",
+        "Use colour (Polestar's 'Swedish gold' accent) as a single detail, never as a theme.",
+        "Photography: architectural, cool-toned, no lifestyle clutter."
+      ],
+      "spirit_tags": [
+        "minimal",
+        "scandinavian",
+        "electric",
+        "premium",
+        "design-object"
+      ],
+      "adjacent_categories": [
+        "consumer_tech",
+        "architecture"
+      ]
+    },
+    {
+      "id": "volvo_cars",
+      "name": "Volvo Cars",
+      "category": "automotive",
+      "tier": "A",
+      "guidelines_url": "https://design.volvocars.com",
+      "extra_urls": [
+        "https://design.volvocars.com/colour/brand-colours",
+        "https://design.volvocars.com/logos/volvo-iron-mark"
+      ],
+      "verification": {
+        "status": "fetched_partial",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Refined, understated Scandinavian identity: iron mark, Volvo Novum type, blues and greys with sparse accents. Safety and calm are expressed through restraint.",
+      "rules": [
+        "Lead with blues and greys; keep accent colours (orange, red, green) to a minimum.",
+        "Within one composition pair the darkest and lightest tone of a single colour group; never mix sets.",
+        "Black text on light, white text on dark; no low-contrast pairs like blue on dark blue.",
+        "Use one dedicated typeface family and a fixed grid for every touchpoint."
+      ],
+      "spirit_tags": [
+        "scandinavian",
+        "calm",
+        "safety",
+        "premium",
+        "understated"
+      ],
+      "adjacent_categories": [
+        "home",
+        "health"
+      ]
+    },
+    {
+      "id": "ineos",
+      "name": "INEOS (incl. INEOS Automotive / Grenadier)",
+      "category": "automotive",
+      "tier": "B",
+      "guidelines_url": "https://ineos.com/brand-guidelines",
+      "extra_urls": [
+        "https://ineosgrenadier.com/en/ca/grenadier-origins"
+      ],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Industrial group identity that gives the Grenadier its utilitarian honesty: plain mark, functional labelling, engineering shown as proof.",
+      "rules": [
+        "Show the engineering detail as the hero; no lifestyle staging.",
+        "Label things plainly and functionally.",
+        "Keep the mark simple and solid; no effects."
+      ],
+      "spirit_tags": [
+        "utilitarian",
+        "industrial",
+        "rugged",
+        "honest"
+      ],
+      "adjacent_categories": [
+        "industrial",
+        "outdoor"
+      ],
+      "note": "Group-level brand guidelines page; Grenadier-specific CI is not public."
+    },
+    {
+      "id": "volkswagen_group",
+      "name": "Volkswagen Group",
+      "category": "automotive",
+      "tier": "B",
+      "guidelines_url": "https://www.volkswagen-group.com/en/press-releases/more-progressive-more-digital-more-international-new-volkswagen-group-corporate-design-17600?set_locale=true",
+      "extra_urls": [],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Digital-first corporate design: flattened logo, reduced palette, a system built to animate and to work on screens before print.",
+      "rules": [
+        "Flat 2D logo for all digital use.",
+        "Design for screens and motion first, then adapt to print.",
+        "Reduce the palette to a few core colours."
+      ],
+      "spirit_tags": [
+        "corporate",
+        "digital-first",
+        "systematic"
+      ],
+      "adjacent_categories": [],
+      "note": "Only a press release describing the corporate design is public; no full brandbook."
+    },
+    {
+      "id": "tfl",
+      "name": "Transport for London",
+      "category": "mobility",
+      "tier": "A",
+      "guidelines_url": "https://content.tfl.gov.uk/tfl-basic-elements-standards-issue-08.pdf",
+      "extra_urls": [
+        "https://tfl.gov.uk/info-for/suppliers-and-contractors/design-standards"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "A century-old system (roundel, Johnston typeface, line colours) that is still strict: it proves that a few rigid elements, used everywhere the same way, become a city's visual language.",
+      "rules": [
+        "The roundel must never be redrawn, distorted or modified; exclusion zone = 0.25 × bar width.",
+        "A roundel with a mode name in the bar is never shown below 12 mm wide.",
+        "Headings in Johnston 100 Medium; body Johnston Light ≤12pt, Regular above.",
+        "Text is ranged left, never justified or ranged right; no italics, no tracking changes, no reduced leading."
+      ],
+      "spirit_tags": [
+        "civic",
+        "systematic",
+        "heritage",
+        "wayfinding"
+      ],
+      "adjacent_categories": [
+        "public_sector",
+        "culture"
+      ]
+    },
+    {
+      "id": "deutsche_bahn",
+      "name": "Deutsche Bahn",
+      "category": "mobility",
+      "tier": "A",
+      "guidelines_url": "https://marketingportal.extranet.deutschebahn.com/marketingportal-en",
+      "extra_urls": [
+        "https://marketingportal.extranet.deutschebahn.com/marketingportal-en/Brand-Codes/Typography"
+      ],
+      "verification": {
+        "status": "fetched_partial",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "A full brand-codes site incl. sound, animation and diagrams. DB red, DB Type and the 'Pulse' device make a huge operator feel consistent, from tickets to TV.",
+      "rules": [
+        "The logo is so well known it can be used freely and prominently.",
+        "Use modular surface layouts that adapt to the channel instead of one fixed format.",
+        "Prefer the DB Type cuts with the most character.",
+        "Sound (sonic logo) is part of the identity, not an add-on."
+      ],
+      "spirit_tags": [
+        "civic",
+        "systematic",
+        "infrastructure",
+        "multisensory"
+      ],
+      "adjacent_categories": [],
+      "note": "Pages are readable; the portal also offers registration for downloads."
+    },
+    {
+      "id": "uber",
+      "name": "Uber",
+      "category": "mobility",
+      "tier": "B",
+      "guidelines_url": "https://www.uber.com/careers/design/work/2018-redesign",
+      "extra_urls": [
+        "https://developer.uber.com/docs/design-guidelines"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "Wordmark over symbol, black-and-white over colour, a custom typeface (Uber Move) built for any language: utility as personality.",
+      "rules": [
+        "Invest in a wordmark, not a symbol: recognition comes from the name.",
+        "Anchor on black and white; use one accent (safety blue) sparingly for support moments.",
+        "Icons share shapes with the typeface so the system is coherent.",
+        "Photography: half lifestyle, half hero/textural/product-in-use, showing a real mix of people."
+      ],
+      "spirit_tags": [
+        "utility",
+        "global",
+        "minimal",
+        "confident"
+      ],
+      "adjacent_categories": [],
+      "note": "brand.uber.com is no longer reachable; this is Uber's own published redesign rationale."
+    },
+    {
+      "id": "bolt",
+      "name": "Bolt",
+      "category": "mobility",
+      "tier": "B",
+      "guidelines_url": "https://bolt.eu/en/press/guidelines/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "A single unified green across every product, Inter as type: cheap to maintain, instantly recognisable.",
+      "rules": [
+        "One unified green palette across all products, with a dark green for contrast.",
+        "Never combine Bolt branding with other visual elements or trademarks.",
+        "When you mention Bolt, your own branding must be more prominent."
+      ],
+      "spirit_tags": [
+        "utility",
+        "friendly",
+        "fast"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "nasa",
+      "name": "NASA",
+      "category": "industrial_aerospace",
+      "tier": "A",
+      "guidelines_url": "https://www.nasa.gov/nasa-brand-center/brand-guidelines",
+      "extra_urls": [
+        "https://www.nasa.gov/wp-content/uploads/2015/01/nasa_graphics_manual_nhb_1430-2_jan_1976.pdf"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Two marks with clear jobs: the 'meatball' insignia as the seal, the 'worm' logotype as the modern voice. The 1975 Graphics Standards Manual is still a reference for systematic thinking.",
+      "rules": [
+        "The full-colour insignia never appears with a white rule.",
+        "Centre the insignia on its blue sphere, not the whole object.",
+        "Don't set the worm logotype in NASA Blue, or in NASA Red on dark backgrounds without authorisation.",
+        "Each mark has defined protected space and background colours."
+      ],
+      "spirit_tags": [
+        "heritage",
+        "science",
+        "systematic",
+        "bold"
+      ],
+      "adjacent_categories": [
+        "automotive",
+        "engineering"
+      ]
+    },
+    {
+      "id": "esa",
+      "name": "European Space Agency",
+      "category": "industrial_aerospace",
+      "tier": "B",
+      "guidelines_url": "https://brand.esa.int",
+      "extra_urls": [
+        "https://brand.esa.int/mp-files/brand-manual-brand-architecture-open-version.pdf/"
+      ],
+      "verification": {
+        "status": "fetched_partial",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Public brand hub with brand book and architecture PDF: shows how to hold a federation of missions under one sober mark.",
+      "rules": [
+        "Use only the official materials to communicate missions consistently.",
+        "Ask permission before putting ESA elements on merchandise.",
+        "Sub-brands (missions) sit under a clear brand architecture."
+      ],
+      "spirit_tags": [
+        "science",
+        "institutional",
+        "systematic"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "airbus",
+      "name": "Airbus",
+      "category": "industrial_aerospace",
+      "tier": "A",
+      "guidelines_url": "https://brand.airbus.com/en/guidelines",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "One brand across planes, helicopters and defence. The brand centre has tone of voice, imagery, motion, signage and vehicle branding: a model for B2B heavy industry.",
+      "rules": [
+        "All divisions (Commercial Aircraft, Helicopters, Defence and Space) are branded Airbus.",
+        "Execute the brand coherently across every market and touchpoint.",
+        "Tone of voice, imagery and motion each have their own guideline.",
+        "Physical spaces (sites, vehicles, stands) follow the same system."
+      ],
+      "spirit_tags": [
+        "industrial",
+        "engineering",
+        "b2b",
+        "global"
+      ],
+      "adjacent_categories": [
+        "automotive",
+        "defence"
+      ]
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "saas_dev",
+      "tier": "A",
+      "guidelines_url": "https://brand.github.com/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "A developer brand with a full public brand site: own typeface (Mona Sans), mascot, textures, motion identity and voice. Technical credibility with playful details.",
+      "rules": [
+        "Use the logo lockups exactly as specified.",
+        "Set type in GitHub's own typeface with the published type scales.",
+        "Marketing uses Primer Marketing UI; product uses Primer Product UI.",
+        "Mascots and illustration add warmth around a technical core."
+      ],
+      "spirit_tags": [
+        "developer",
+        "technical",
+        "playful-detail",
+        "community"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "atlassian",
+      "name": "Atlassian",
+      "category": "saas_dev",
+      "tier": "A",
+      "guidelines_url": "https://atlassian.design/foundations/logos",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "A design system and brand in one place, serving dozens of products from one logo family.",
+      "rules": [
+        "Keep clear space around the logo; minimum is the capital 'A' of the wordmark.",
+        "No unapproved colour combinations, drop shadows, outlines or complex backgrounds.",
+        "Alt-text always names the brand and the app."
+      ],
+      "spirit_tags": [
+        "b2b",
+        "teamwork",
+        "systematic",
+        "friendly"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "ibm",
+      "name": "IBM",
+      "category": "saas_dev",
+      "tier": "A",
+      "guidelines_url": "https://www.ibm.com/design/language/color",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "IBM Design Language: the 8-bar logo, IBM Plex, a 2x grid and strict colour logic. Engineering-grade rigour applied to a brand.",
+      "rules": [
+        "Never rely on colour alone to convey meaning.",
+        "Never blend colours more than two steps apart in a gradient.",
+        "Keep green away from red/magenta/purple and teal away from red/magenta.",
+        "One proprietary type family across product and marketing."
+      ],
+      "spirit_tags": [
+        "enterprise",
+        "engineering",
+        "systematic",
+        "heritage"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox",
+      "category": "saas_dev",
+      "tier": "A",
+      "guidelines_url": "https://brand.dropbox.com/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "Full public brand site: framework, voice and tone, logo, type, iconography, colour, imagery, motion. Expressive colour pairs over a strict structure.",
+      "rules": [
+        "Start from the framework (purpose and personality) before visuals.",
+        "Voice and tone is its own chapter, equal to logo.",
+        "Colour, type and imagery are documented as one combinable toolkit."
+      ],
+      "spirit_tags": [
+        "creative",
+        "expressive",
+        "b2b",
+        "bold-colour"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "category": "saas_dev",
+      "tier": "A",
+      "guidelines_url": "https://www.cloudflare.com/brand/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Infrastructure brand with a complete public site: strategy, logo, colour, design elements, typography, illustration, photography.",
+      "rules": [
+        "Define brand strategy first; visual and verbal elements tell one story.",
+        "Design elements and illustration are documented as reusable systems.",
+        "Assets come from one central library."
+      ],
+      "spirit_tags": [
+        "infrastructure",
+        "technical",
+        "b2b"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "mailchimp",
+      "name": "Mailchimp",
+      "category": "saas_dev",
+      "tier": "A",
+      "guidelines_url": "https://mailchimp.com/design/",
+      "extra_urls": [
+        "https://styleguide.mailchimp.com/"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": true,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "The classic voice benchmark: the Content Style Guide (plainspoken, genuine, dry humour) plus Cavendish Yellow and Freddie.",
+      "rules": [
+        "'Mailchimp' is one word, big M, small c.",
+        "Use the reverse logo on dark backgrounds.",
+        "Never modify the logo or combine it with other artwork.",
+        "Voice: plainspoken and genuine; humour is dry and never at anyone's expense."
+      ],
+      "spirit_tags": [
+        "friendly",
+        "quirky",
+        "small-business",
+        "voice-led"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "category": "saas_dev",
+      "tier": "B",
+      "guidelines_url": "https://slack.com/intl/en-ie/brand-guidelines",
+      "extra_urls": [
+        "https://api.slack.com/media-kit"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": false,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Logo and trademark rules; the fuller brand centre (colour, type, illustration, writing) is linked.",
+      "rules": [
+        "Submit a mock-up for any use the guidelines don't cover.",
+        "Use only the official logo files."
+      ],
+      "spirit_tags": [
+        "b2b",
+        "friendly",
+        "teamwork"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "ubuntu",
+      "name": "Ubuntu (Canonical)",
+      "category": "saas_dev",
+      "tier": "B",
+      "guidelines_url": "https://design.ubuntu.com/brand",
+      "extra_urls": [
+        "https://design.ubuntu.com/brand/colour-palette"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Open-source brand with its own typeface and a signature orange, tied to four stated values.",
+      "rules": [
+        "Make the four values (freedom, reliable, precise, collaborative) visible wherever Ubuntu appears.",
+        "Use the published colour palette for meaning.",
+        "Apply the guidelines consistently; consistency is what grows the brand."
+      ],
+      "spirit_tags": [
+        "open-source",
+        "community",
+        "technical"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "monzo",
+      "name": "Monzo",
+      "category": "fintech",
+      "tier": "A",
+      "guidelines_url": "https://monzo.com/tone-of-voice/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": false,
+        "color": false,
+        "type": false,
+        "voice": true,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "The best public tone-of-voice guide in banking: proves a bank can sound like a person.",
+      "rules": [
+        "Lead with what the reader cares about; explain impact before reasoning.",
+        "Plain conversational words; read it aloud, rewrite if you wouldn't say it.",
+        "Apologise once, sincerely, only when at fault, then fix.",
+        "Active voice to show who is responsible.",
+        "Match personality to channel: no wit in service messages, more play in marketing."
+      ],
+      "spirit_tags": [
+        "voice-led",
+        "friendly",
+        "challenger",
+        "plain-language"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "mastercard",
+      "name": "Mastercard",
+      "category": "fintech",
+      "tier": "A",
+      "guidelines_url": "https://www.mastercard.com/brandcenter/en/brand-requirements/mastercard",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Two circles, no words needed. The brand center shows how a mark becomes symbol-only through discipline.",
+      "rules": [
+        "Clear space around the Symbol ≥ 1/4 the width of one circle.",
+        "Never below the minimum size.",
+        "Full colour only; greyscale/solid only when full colour printing is impossible."
+      ],
+      "spirit_tags": [
+        "iconic",
+        "global",
+        "symbol-led"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "visa",
+      "name": "Visa",
+      "category": "fintech",
+      "tier": "A",
+      "guidelines_url": "https://corporate.visa.com/en/about-visa/brand.html",
+      "extra_urls": [
+        "https://corporate.visa.com/content/dam/VCOM/corporate/about-visa/documents/visa-brand-standards-sept2025.pdf"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": true
+      },
+      "why_it_works": "A brand centre with proprietary type (Visa Dialect) and a multisensory sonic/animation moment.",
+      "rules": [
+        "Brand mark only in Visa Blue, white or black; never on busy backgrounds.",
+        "Write 'Visa' with a capital V, never possessive.",
+        "Sound and animation are official brand assets."
+      ],
+      "spirit_tags": [
+        "global",
+        "trust",
+        "multisensory"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "klarna",
+      "name": "Klarna",
+      "category": "fintech",
+      "tier": "B",
+      "guidelines_url": "https://docs.klarna.com/resources/marketing-tools/global-marketing-assets/brand-guidelines.md",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": false,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Partner-facing logo rules for the pink badge, a fintech that chose fashion-brand attitude.",
+      "rules": [
+        "Keep logos in original colours.",
+        "Never stretch, squeeze or rotate.",
+        "Clear space around the badge = wordmark height."
+      ],
+      "spirit_tags": [
+        "fashion-attitude",
+        "bold-colour",
+        "consumer"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "apple_hig",
+      "name": "Apple (Human Interface Guidelines)",
+      "category": "consumer_tech",
+      "tier": "A",
+      "guidelines_url": "https://developer.apple.com/design/human-interface-guidelines/design-principles.md",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": false,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "Not a brandbook but the most influential public design canon: principles (purpose, agency, simplicity, craft, delight) plus foundations for colour, type, motion.",
+      "rules": [
+        "Simplicity isn't minimalism: include just what's necessary.",
+        "Be concise: the simplest wording is the most universal.",
+        "Don't mistake delight for decoration.",
+        "Keep visuals and interactions consistent once established."
+      ],
+      "spirit_tags": [
+        "premium",
+        "craft",
+        "minimal",
+        "product-led"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "google_material",
+      "name": "Google Material Design 3",
+      "category": "consumer_tech",
+      "tier": "A",
+      "guidelines_url": "https://m3.material.io/foundations",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_partial",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": false,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "A public, token-based system for colour (dynamic tonal palettes), type scale, shape and motion.",
+      "rules": [
+        "Derive the whole palette from one source colour via tonal roles.",
+        "Use a fixed type scale (display, headline, title, body, label).",
+        "Shape and motion are tokens, not one-off choices."
+      ],
+      "spirit_tags": [
+        "systematic",
+        "playful",
+        "accessible"
+      ],
+      "adjacent_categories": [],
+      "note": "Page requires JavaScript; content not machine-read."
+    },
+    {
+      "id": "microsoft_fluent",
+      "name": "Microsoft Fluent 2",
+      "category": "consumer_tech",
+      "tier": "A",
+      "guidelines_url": "https://fluent2.microsoft.design/typography",
+      "extra_urls": [],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": false,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "Public system: type ramp, colour, elevation, iconography, motion across Microsoft products.",
+      "rules": [
+        "Use the published type ramp, not custom sizes.",
+        "Elevation and shadow communicate hierarchy.",
+        "Icons follow one drawn system."
+      ],
+      "spirit_tags": [
+        "systematic",
+        "productivity",
+        "enterprise"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "category": "consumer_tech",
+      "tier": "B",
+      "guidelines_url": "https://www.meta.com/brand/resources/meta/company-brand/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Logo rules for the infinity mark, with approval workflow.",
+      "rules": [
+        "Prefer primary colour versions; mono only for low-reproduction contexts.",
+        "Never below 12 px / 5 mm symbol height.",
+        "All usage requires a brand review."
+      ],
+      "spirit_tags": [
+        "global",
+        "social"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "consumer_tech",
+      "tier": "B",
+      "guidelines_url": "https://discord.com/branding",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Blurple (#5865F2) as a cultural asset; simple, permissive logo rules.",
+      "rules": [
+        "Logo in colour, black or white.",
+        "Never edit, distort, recolour or reconfigure the logo.",
+        "No brand assets on merchandise."
+      ],
+      "spirit_tags": [
+        "gaming",
+        "community",
+        "playful"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "mozilla_firefox",
+      "name": "Mozilla / Firefox",
+      "category": "consumer_tech",
+      "tier": "B",
+      "guidelines_url": "https://mozilla.design/firefox/",
+      "extra_urls": [
+        "https://www.mozilla.org/en-US/styleguide/identity/firefox/branding/"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": false,
+        "color": false,
+        "type": false,
+        "voice": true,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Public brand platform (purpose, promise 'Firefox fights for you', audience).",
+      "rules": [
+        "Lead with the promise: 'Firefox fights for you'.",
+        "Pair a better online life for people with a better internet.",
+        "Write for the 'Conscious Chooser'."
+      ],
+      "spirit_tags": [
+        "values-led",
+        "open",
+        "activist"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "category": "media",
+      "tier": "B",
+      "guidelines_url": "https://developer.spotify.com/documentation/design",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Partner design rules: attribution, Spotify Green, untouched cover art. Shows how a brand stays recognisable inside other products.",
+      "rules": [
+        "Always attribute Spotify content with the full logo.",
+        "Green logo only on black or white; otherwise monochrome.",
+        "Exclusion zone = half the icon height; min 70 px full logo, 21 px icon.",
+        "Never crop, blur or overlay cover art; round corners 4 px (small) / 8 px (large)."
+      ],
+      "spirit_tags": [
+        "culture",
+        "music",
+        "bold-colour"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "the_guardian",
+      "name": "The Guardian",
+      "category": "media",
+      "tier": "B",
+      "guidelines_url": "https://guardian.github.io/theguardian.design",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": false,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Public design system combining brand, editorial and UX: own type family, colour system by news pillar.",
+      "rules": [
+        "Colour encodes content pillar (news, opinion, sport, culture, lifestyle).",
+        "One bespoke type family for headlines and body."
+      ],
+      "spirit_tags": [
+        "editorial",
+        "serious",
+        "journalism"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "zalando",
+      "name": "Zalando",
+      "category": "retail_ecommerce",
+      "tier": "A",
+      "guidelines_url": "https://brand.zalando.com/identity/identity-system",
+      "extra_urls": [
+        "https://brand.zalando.com/identity/colour/colour-primary/"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "Full public brand site with logo system, colour, type, writing, visual assets and motion.",
+      "rules": [
+        "Brand mark is always Zalando orange; if impossible, use the wordmark in black or white.",
+        "Text is only black or white, never orange.",
+        "Left-align text; start from the functional layout.",
+        "Bespoke layouts need the brand team."
+      ],
+      "spirit_tags": [
+        "fashion",
+        "bold-colour",
+        "systematic"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "walmart",
+      "name": "Walmart",
+      "category": "retail_ecommerce",
+      "tier": "A",
+      "guidelines_url": "https://brandcenter.walmart.com/brand/brand-foundation",
+      "extra_urls": [
+        "https://brandcenter.walmart.com/brand/brand-identity/spark"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Public brand center: Spark, wordmark, colour, typography, layout, voice.",
+      "rules": [
+        "Voice is dynamic and energising; always engage the reader.",
+        "Brand principles guide look, feel, sound and behaviour across channels.",
+        "Keep improving and testing (agility as a principle)."
+      ],
+      "spirit_tags": [
+        "mass-market",
+        "friendly",
+        "value"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "category": "retail_ecommerce",
+      "tier": "B",
+      "guidelines_url": "https://shopify.com/press/brand",
+      "extra_urls": [
+        "https://polaris.shopify.com/foundations"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": false,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Logo rules for the shopping bag; Polaris is the public product design system.",
+      "rules": [
+        "Clear space = x-height of the wordmark.",
+        "Minimum 80 px wide digital, 28 mm print.",
+        "Link brand mentions to the homepage on the web."
+      ],
+      "spirit_tags": [
+        "merchant",
+        "commerce",
+        "friendly"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "starbucks",
+      "name": "Starbucks",
+      "category": "food_beverage",
+      "tier": "A",
+      "guidelines_url": "https://creative.starbucks.com/",
+      "extra_urls": [
+        "https://creative.starbucks.com/voice",
+        "https://creative.starbucks.com/color"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": true
+      },
+      "why_it_works": "The benchmark public brand site in F&B: Siren, greens, constrained type family, voice, illustration, photography and case studies.",
+      "rules": [
+        "Use the Siren consistently; it's the core brand element.",
+        "Expanded palette of greens rooted in the green apron.",
+        "A constrained family of harmonious typefaces.",
+        "Voice, illustration and photography each have their own page."
+      ],
+      "spirit_tags": [
+        "warm",
+        "craft",
+        "heritage",
+        "community"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "mcdonalds",
+      "name": "McDonald's",
+      "category": "food_beverage",
+      "tier": "B",
+      "guidelines_url": "https://www.mcdonalds.sk/static/files/logo/mcdonalds_logomanual.pdf",
+      "extra_urls": [],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Official (local market) logo manual for the Golden Arches.",
+      "rules": [
+        "Golden Arches never distorted or recoloured beyond approved versions.",
+        "Fixed clear space and minimum sizes."
+      ],
+      "spirit_tags": [
+        "iconic",
+        "mass-market"
+      ],
+      "adjacent_categories": [],
+      "note": "Local Slovak market PDF; global CI is not public."
+    },
+    {
+      "id": "pepsico_afh",
+      "name": "PepsiCo (Away From Home)",
+      "category": "food_beverage",
+      "tier": "B",
+      "guidelines_url": "https://www.pepsico.com/docs/pepsico-5v9wci20/media/Files/away-from-home/pepsico-away-from-home-brand-guidelines-2026-v2.pdf",
+      "extra_urls": [],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Official B2B brand guideline PDF for food-service partners.",
+      "rules": [
+        "Use partner logos only in approved versions.",
+        "Follow fixed colour and placement rules."
+      ],
+      "spirit_tags": [
+        "corporate",
+        "mass-market"
+      ],
+      "adjacent_categories": [],
+      "note": "Category is thin: most F&B brands don't publish guidelines."
+    },
+    {
+      "id": "nhs",
+      "name": "NHS",
+      "category": "health",
+      "tier": "A",
+      "guidelines_url": "https://www.england.nhs.uk/nhsidentity/category/guideline/",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Famous for strictness: one lozenge, NHS Blue, Frutiger, clear rules on who can use the identity. Trust through consistency.",
+      "rules": [
+        "The NHS lozenge is never altered and sits top right.",
+        "Rules say who can and cannot use the identity.",
+        "Revised colour palette with balance guidance.",
+        "Suppliers of branded items must meet explicit criteria."
+      ],
+      "spirit_tags": [
+        "trust",
+        "civic",
+        "plain",
+        "serious"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "cleveland_clinic",
+      "name": "Cleveland Clinic",
+      "category": "health",
+      "tier": "A",
+      "guidelines_url": "https://my.clevelandclinic.org/onbrand/guidelines",
+      "extra_urls": [
+        "https://my.clevelandclinic.org/onbrand/guidelines/design"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": true,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Public 'OnBrand' site: logo, colours, fonts, photos, infographics, medical illustration, writing.",
+      "rules": [
+        "Writing guidelines capture one consistent voice.",
+        "Medical illustration and infographics have their own rules.",
+        "Printing has its own guideline."
+      ],
+      "spirit_tags": [
+        "trust",
+        "clinical",
+        "premium-health"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "siemens_healthineers",
+      "name": "Siemens Healthineers",
+      "category": "health",
+      "tier": "B",
+      "guidelines_url": "https://ux.siemens-healthineers.com",
+      "extra_urls": [],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Public brand design hub for marketing/communications.",
+      "rules": [
+        "Use logo per the usage page.",
+        "Use the published marcom components."
+      ],
+      "spirit_tags": [
+        "medtech",
+        "engineering"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "gov_uk",
+      "name": "GOV.UK",
+      "category": "public_sector",
+      "tier": "A",
+      "guidelines_url": "https://www.gov.uk/government/publications/govuk-brand-guidelines",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "2025 refresh: colour palette, typography and the GOV.UK 'dot'. Plain, accessible, authoritative.",
+      "rules": [
+        "Accessibility first in every choice.",
+        "Use the published palette and type.",
+        "The brand adapts to audiences and channels (app, wallet)."
+      ],
+      "spirit_tags": [
+        "civic",
+        "plain",
+        "accessible"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "smithsonian",
+      "name": "Smithsonian",
+      "category": "culture",
+      "tier": "A",
+      "guidelines_url": "https://logo.si.edu/visual-styles/our-identity",
+      "extra_urls": [
+        "https://logo.si.edu/wp-content/uploads/2023/05/si_brandguide_WEB.pdf"
+      ],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "Brand guide covering logo anatomy, clear space, sizes and variants for a network of museums.",
+      "rules": [
+        "Clear space = ascender height of the 'S' on all sides.",
+        "Primary logo min 1.5 in print / 108 px digital.",
+        "Never alter the space between the sun mark and the 'S'."
+      ],
+      "spirit_tags": [
+        "culture",
+        "institutional",
+        "heritage"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "olympics",
+      "name": "Olympic Games (IOC)",
+      "category": "culture",
+      "tier": "A",
+      "guidelines_url": "https://olympics.com/ioc/olympic-brand",
+      "extra_urls": [
+        "https://stillmed.olympics.com/media/Documents/International-Olympic-Committee/Olympic-brand/Olympic-Brand-Guidelines.pdf"
+      ],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": true,
+        "motion": false
+      },
+      "why_it_works": "The rings plus a 2022 unified identity system (incl. Olympic Sans) shared by every Games.",
+      "rules": [
+        "The rings are never altered; colour order fixed.",
+        "Each Games builds its look on top of a shared IOC system."
+      ],
+      "spirit_tags": [
+        "sport",
+        "global",
+        "heritage"
+      ],
+      "adjacent_categories": [],
+      "note": "PDF did not load in automated check; the IOC brand page is indexed."
+    },
+    {
+      "id": "wikimedia",
+      "name": "Wikimedia / Wikipedia",
+      "category": "culture",
+      "tier": "B",
+      "guidelines_url": "https://meta.wikimedia.org/wiki/Brand",
+      "extra_urls": [],
+      "verification": {
+        "status": "fetched_live",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": false,
+        "type": false,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "Open, mostly free-to-use marks with a clear trademark policy.",
+      "rules": [
+        "Most logos are free to use; some are protected.",
+        "Trademark policy defines who may use the marks and how."
+      ],
+      "spirit_tags": [
+        "open",
+        "community",
+        "knowledge"
+      ],
+      "adjacent_categories": []
+    },
+    {
+      "id": "un_sdg",
+      "name": "UN Sustainable Development Goals",
+      "category": "culture",
+      "tier": "A",
+      "guidelines_url": "https://www.un.org/sustainabledevelopment/news/communications-material/",
+      "extra_urls": [
+        "https://www.un.org/sustainabledevelopment/wp-content/uploads/2023/09/E_SDG_Guidelines_Sep20238.pdf"
+      ],
+      "verification": {
+        "status": "indexed_official",
+        "checked_at": "2026-11-29"
+      },
+      "documented": {
+        "logo": true,
+        "color": true,
+        "type": true,
+        "voice": false,
+        "imagery": false,
+        "motion": false
+      },
+      "why_it_works": "17 colour-coded icons: a textbook modular identity, published with usage guidelines.",
+      "rules": [
+        "Each goal has one fixed colour and icon.",
+        "Icons are not altered.",
+        "Logo use by non-UN entities follows separate rules from icon use."
+      ],
+      "spirit_tags": [
+        "values-led",
+        "systematic",
+        "modular"
+      ],
+      "adjacent_categories": [],
+      "note": "Page returned an error in the automated check; the guideline PDF is indexed."
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Duolingo",
+      "reason": "design.duolingo.com now redirects to the blog; the public guidelines site is gone."
+    },
+    {
+      "name": "BBC GEL",
+      "reason": "No live public GEL site found, only a GitHub repo for technical guides."
+    },
+    {
+      "name": "Twitch",
+      "reason": "brand.twitch.com only offers a zip download, no readable guidelines."
+    },
+    {
+      "name": "Wise",
+      "reason": "wise.design not reachable in search; only third-party write-ups."
+    },
+    {
+      "name": "BMW",
+      "reason": "Only a press release about the brand design; no public CI."
+    },
+    {
+      "name": "Oatly, Coca-Cola, Netflix, Airbnb, Reddit, Headspace",
+      "reason": "Only third-party copies or trademark pages; no official public brandbook."
+    },
+    {
+      "name": "Singer, Leica, Patek Philippe, Aesop, Bang & Olufsen, Rimowa, Byredo, Akrapovič, Öhlins",
+      "reason": "Strong identities but no public guidelines; can stay as 'spirit only' picks, not library entries."
+    }
+  ]
+}

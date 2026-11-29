@@ -70,6 +70,9 @@ export const ReferenceSchema = z.object({
   hue: z.string().describe("Their signature color as hex"),
   website: z.string().optional().describe("Their official website domain, e.g. aesop.com"),
   instagram: z.string().optional().describe("Instagram handle without @, only if you are sure"),
+  guidelines: z.string().optional(), // public brand guidelines URL (identity library)
+  documented: z.array(z.string()).optional(), // what the guidelines cover: logo, color, type, voice, imagery, motion
+  noGuidelines: z.boolean().optional(), // added by the user, not in the library
 });
 
 /** Choices the user confirmed step by step during onboarding. */

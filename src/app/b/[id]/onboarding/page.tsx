@@ -508,7 +508,7 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
   const toggle = (r: Reference) => setDraft((cur) => ({ chosenReferences: cur.chosenReferences.some((x) => x.name === r.name) ? cur.chosenReferences.filter((x) => x.name !== r.name) : [...cur.chosenReferences, r] }));
   return (
     <>
-      <Title sub="Brands close in spirit to you and your customers, mostly outside your category. Pick the ones you'd like to stand next to. The note says what we'd take." lead="Kindred brands.">Who do you feel close to?</Title>
+      <Title sub="Brands from your category and next to it that publish their brand guidelines, so the engine can learn from real systems. Pick the ones you'd like to stand next to. The note is a rule we'd take." lead="Kindred brands.">Who do you feel close to?</Title>
       {loading && !d.references.length ? <Thinking label="Benchmarking brands your customers already trust…" /> : (
         <>
         <ChoiceBar label={`${d.chosenReferences.length} picked`} onRegen={more} onAdd={() => addRef.current?.focus()} loading={loading} regenLabel="Show more" />
@@ -521,9 +521,12 @@ function ReferencesStep({ b, d, setDraft, setInput, loading, more }: { b: Brief;
                 <div className="min-w-0"><div className="font-semibold truncate">{r.name}</div><div className="text-[13px] text-muted truncate">{r.category}</div></div>
               </div>
               <div className="mt-4 text-[15px] leading-snug">{r.take}</div>
-              {(r.website || r.instagram) && (
+              {!!r.documented?.length && <div className="mt-3 text-[12px] text-muted">Guidelines cover {r.documented.join(", ")}</div>}
+              {r.noGuidelines && <div className="mt-3 text-[12px] text-muted">No public guidelines</div>}
+              {(r.guidelines || r.website || r.instagram) && (
                 <div className="mt-4 flex gap-3 text-[13px]" onClick={(e) => e.stopPropagation()}>
-                  {r.website && <a href={`https://${domainOf(r.website)}`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink underline underline-offset-4 decoration-line">{domainOf(r.website)} ↗</a>}
+                  {r.guidelines && <a href={r.guidelines} target="_blank" rel="noopener noreferrer" className="text-ink hover:opacity-70 underline underline-offset-4 decoration-line">Brand guidelines ↗</a>}
+                  {!r.guidelines && r.website && <a href={`https://${domainOf(r.website)}`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink underline underline-offset-4 decoration-line">{domainOf(r.website)} ↗</a>}
                   {r.instagram && <a href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink underline underline-offset-4 decoration-line">Instagram ↗</a>}
                 </div>
               )}
