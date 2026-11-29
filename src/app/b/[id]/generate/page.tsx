@@ -65,7 +65,7 @@ export default function Generate() {
           if (ev.type === "ping") continue;
           if (ev.type === "checkpoint") { saveBrief({ ...ev.brief, status: "generating" }); continue; }
           if (ev.type === "step") setState((s) => ({ ...s, [ev.step]: ev.status }));
-          else if (ev.type === "brief") { gotFinal = true; saveBrief(ev.brief); router.replace(next); }
+          else if (ev.type === "brief") { gotFinal = true; try { saveBrief(ev.brief); } finally { router.replace(next); } }
           else if (ev.type === "error") setError(ev.message);
         }
       }

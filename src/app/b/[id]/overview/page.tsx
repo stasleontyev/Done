@@ -7,6 +7,7 @@ import { AxesBars } from "@/components/brand/NarrativeVisual";
 import { PersonaCard } from "@/components/brand/PersonaCard";
 import { SiteLogo, domainOf } from "@/components/brand/Logo";
 import { useBrief } from "@/lib/useBrief";
+import { loadBrief, saveBrief } from "@/lib/store";
 import type { Matrix } from "@/lib/brief";
 
 const ROUTE = { scratch: "From scratch", website: "From website", materials: "From materials" } as const;
@@ -24,7 +25,13 @@ export default function Overview() {
 
   const editStep = (step: string) => { update((x) => ({ ...x, draft: { ...x.draft!, step } })); router.push(`/b/${id}/onboarding`); };
   const setCell = (k: keyof Matrix, v: string) => update((x) => ({ ...x, matrix: { ...x.matrix!, [k]: k === "values" ? v.split(/[,·]/).map((s) => s.trim()).filter(Boolean) : v } }));
-  const approve = () => { update((x) => ({ ...x, approved: true, status: "generating", narratives: [] })); router.push(`/b/${id}/generate`); };
+  // Save synchronously before navigating: the generate page reads the stored brand on mount.
+  const approve = () => {
+    const cur = loadBrief(id) ?? brief;
+    if (cur) saveBrief({ ...cur, approved: true, status: "generating", narratives: [] });
+    update((x) => ({ ...x, approved: true, status: "generating", narratives: [] }));
+    router.push(`/b/${id}/generate`);
+  };
 
   return (
     <main className="flex-1 bg-canvas min-h-screen app-ui">
