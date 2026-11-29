@@ -1,4 +1,4 @@
-import { makeImage } from "@/lib/engine/media";
+import { fetchRefs, imageFrom, makeImage, storeFile } from "@/lib/engine/media";
 import { PHOTO_CRAFT } from "@/lib/engine/craft";
 import type { Brief } from "@/lib/brief";
 import { hasLLM } from "@/lib/engine/llm";
@@ -19,6 +19,12 @@ export async function POST(req: Request) {
     `No text, no logos, no letters, no watermark.`,
   ].join("\n");
   try {
+    // Photo-style likes from onboarding steer light, grade and subject; without them the prompt alone decides.
+    const liked = await fetchRefs((brief.input.styleRefs ?? []).filter((r) => r.kind === "photo").map((r) => r.url), 3);
+    if (liked.length) {
+      const img = await imageFrom(`${prompt}\nThe attached photographs are the founder's chosen photo style: match their light, colour grade, framing and realism; never copy their subjects.`, liked, "4:3");
+      return Response.json({ url: await storeFile(`visuals/${brief.id}-${n.id}-${Date.now()}`, img.bytes, img.type), model: img.model });
+    }
     const m = await makeImage(prompt, `visuals/${brief.id}-${n.id}-${Date.now()}`);
     return Response.json(m);
   } catch (e) {

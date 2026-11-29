@@ -62,7 +62,8 @@ export async function composeAsset(b: Brief, n: Narrative, id: string, name: str
   const composed = spec.layout === "poster" || spec.layout === "store" || spec.layout === "slide";
   const copy = composed ? await frameCopy(b, n, name, spec.frames.map((f) => f.label), note) : [];
   // The brand's own imagery steers the visuals: its photo and mockups, never generic stock. Scenes also get the real logo.
-  const imagery = spec.visual === "none" ? [] : await fetchRefs([n.photo, ...(n.mockups ?? []).map((m) => m.url)].filter((u): u is string => !!u && u.startsWith("https://")), 3);
+  const likedPhotos = (b.input.styleRefs ?? []).filter((r) => r.kind === "photo").map((r) => r.url);
+  const imagery = spec.visual === "none" ? [] : await fetchRefs([n.photo, ...(spec.visual === "photo" ? likedPhotos.slice(0, 2) : []), ...(n.mockups ?? []).map((m) => m.url)].filter((u): u is string => !!u && u.startsWith("https://")), 3);
   const logoPng = spec.layout === "scene" ? await sharp(Buffer.from(lockup.replace("<svg ", '<svg width="1600" '))).flatten({ background: "#ffffff" }).png().toBuffer().catch(() => null) : null;
   const refs = logoPng ? [{ data: new Uint8Array(logoPng), mediaType: "image/png" }, ...imagery] : imagery;
   const DRAW: Record<string, (c?: { headline: string; sub?: string }) => { draw: string; composition: string }> = {
