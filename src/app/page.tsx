@@ -122,7 +122,7 @@ export default function Home() {
       <section className="pt-28 sm:pt-[180px] px-5">
         <BrandIs />
         <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>Done starts from your values, the way a brand strategist would. Your logo, colours, type and voice all follow from six statements you approve.</p>
-        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto rounded-[32px] bg-white overflow-hidden">
+        <div className="mt-14 sm:mt-20 max-w-[820px] mx-auto rounded-[32px] bg-white overflow-hidden">
           <div className="grid grid-cols-2 text-[15px] text-[#737373] border-b border-black/[.07]">
             <div className="px-6 sm:px-10 py-5">Your customers</div>
             <div className="px-6 sm:px-10 py-5 border-l border-black/[.07]">Your company</div>
@@ -141,7 +141,7 @@ export default function Home() {
       <section className="pt-28 sm:pt-[180px] px-5">
         <H2 soft="Without the agency bill.">The work of a brand agency.</H2>
         <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>An agency builds a real brand, but it takes months and a funding round. Done runs the same strategy process and gives you the whole identity in 12 minutes.</p>
-        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid md:grid-cols-2 rounded-[32px] bg-white overflow-hidden">
+        <div className="mt-14 sm:mt-20 max-w-[820px] mx-auto grid md:grid-cols-2 rounded-[32px] bg-white overflow-hidden">
           {COMPARE.map((c) => (
             <div key={c.who} className={`p-8 sm:p-10 flex flex-col ${c.us ? "" : "border-b md:border-b-0 md:border-r border-black/[.07]"}`}>
               <div className="text-[20px] font-medium">{c.who}</div>
