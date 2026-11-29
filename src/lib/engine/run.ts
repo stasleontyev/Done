@@ -75,7 +75,7 @@ export async function* runEngine(brief: Brief, phase: Phase = "all"): AsyncGener
   yield { type: "checkpoint", brief: { ...b, status: "narratives" } };
 
   yield start("visuals");
-  if (live) b.narratives = await llm.marks(b, b.narratives).catch((e) => (console.error("marks", e), b.narratives));
+  // Logos and mockups are drawn per direction on the directions page (/api/mark, /api/mockups), each with its own time budget.
   if (!live) await sleep(600);
   yield done("visuals");
 

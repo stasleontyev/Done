@@ -37,40 +37,55 @@ export default function Generate() {
     queueMicrotask(() => setPhase(ph));
     const next = ph === "strategy" ? `/b/${id}/overview` : `/b/${id}/narratives`;
     let gotFinal = false;
+    let lastByte = Date.now();
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    // Hard navigation fallback: if the client router doesn't move within 2.5 s, load the page directly.
+    const go = () => { router.replace(next); setTimeout(() => { if (location.pathname.endsWith("/generate")) location.assign(next); }, 2500); };
+    // Watchdog: a stream that goes silent (pings stop: function timeout, proxy, sleeping tab) never hangs the page.
+    const watch = setInterval(() => {
+      if (gotFinal) return clearInterval(watch);
+      if (Date.now() - lastByte > 40000) { clearInterval(watch); reader?.cancel().catch(() => {}); salvage("no data for 40 s"); }
+    }, 5000);
 
     const salvage = (e: unknown) => {
       if (gotFinal) return;
+      gotFinal = true;
+      clearInterval(watch);
+      console.error("generate:", e);
       const cur = loadBrief(id);
-      if (ph === "directions" && cur?.narratives.length) { saveBrief({ ...cur, status: "narratives" }); router.replace(next); return; }
-      if (ph === "strategy" && cur?.matrix && cur.axes) { saveBrief({ ...cur, status: "review" }); router.replace(next); return; }
-      setError(`The connection dropped (${String(e).replace(/^TypeError: /, "")}). Your progress is saved.`);
+      if (ph === "directions" && cur?.narratives.length) { saveBrief({ ...cur, status: "narratives" }); go(); return; }
+      if (ph === "strategy" && cur?.matrix && cur.axes) { saveBrief({ ...cur, status: "review" }); go(); return; }
+      setError(`Generation stopped: ${String(e).replace(/^(TypeError|Error): /, "").slice(0, 300)}. Your progress is saved.`);
     };
 
     (async () => {
       setError(null);
       const res = await fetch(`/api/engine?phase=${ph}`, { method: "POST", body: JSON.stringify(ph === "directions" ? { ...brief, narratives: [] } : brief) });
-      if (!res.body) return setError("No stream");
-      const reader = res.body.getReader();
+      if (!res.ok || !res.body) throw new Error(`server answered ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        lastByte = Date.now();
         buf += dec.decode(value, { stream: true });
         const lines = buf.split("\n");
         buf = lines.pop()!;
         for (const line of lines) {
           if (!line.trim()) continue;
-          const ev = JSON.parse(line) as EngineEvent;
+          let ev: EngineEvent;
+          try { ev = JSON.parse(line) as EngineEvent; } catch { console.error("generate: bad line", line.slice(0, 200)); continue; }
           if (ev.type === "ping") continue;
-          if (ev.type === "checkpoint") { saveBrief({ ...ev.brief, status: "generating" }); continue; }
+          if (ev.type === "checkpoint") { try { saveBrief({ ...ev.brief, status: "generating" }); } catch (e) { console.error("generate: checkpoint save", e); } continue; }
           if (ev.type === "step") setState((s) => ({ ...s, [ev.step]: ev.status }));
-          else if (ev.type === "brief") { gotFinal = true; try { saveBrief(ev.brief); } finally { router.replace(next); } }
-          else if (ev.type === "error") setError(ev.message);
+          else if (ev.type === "brief") { gotFinal = true; clearInterval(watch); try { saveBrief(ev.brief); } catch (e) { console.error("generate: final save", e); } finally { go(); } return; }
+          else if (ev.type === "error") throw new Error(ev.message);
         }
       }
       if (!gotFinal) salvage("stream ended early");
     })().catch(salvage);
+    return () => clearInterval(watch);
   }, [id, router, attempt]);
 
   const steps = PHASE_STEPS[phase];
