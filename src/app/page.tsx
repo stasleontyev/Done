@@ -5,6 +5,7 @@ import { Wordmark, GoogleFonts } from "@/components/ui";
 import { Gallery } from "@/components/landing/Gallery";
 import { FONTS } from "@/components/landing/samples";
 import { Pricing } from "@/components/landing/Product";
+import { Logos } from "@/components/landing/Logos";
 
 // Sales landing. Type and spacing measured from savee.com at 1512px:
 // H1 100/1.0, H2 68/1.03, body 20/1.45 #404040, page #f3f3f3, 54px pill buttons, 16px gallery gutters.
@@ -31,13 +32,19 @@ function Screen({ src, alt }: { src: string; alt: string }) {
 function H2({ children, soft, center = true }: { children: ReactNode; soft?: ReactNode; center?: boolean }) {
   return (
     <h2 className={`headline text-[40px] sm:text-[68px] leading-[1.03] tracking-[-0.04em] ${INK} [text-wrap:balance] ${center ? "text-center max-w-[1000px] mx-auto" : ""}`}>
-      {children}{soft && <> <span className="text-[#a3a3a3]">{soft}</span></>}
+      {children}{soft && <> <span className="grad-soft">{soft}</span></>}
     </h2>
   );
 }
 
+const MATRIX = [
+  ["Identity", "Who your customers are", "Purpose", "Why the company exists"],
+  ["Aims", "What they want to achieve", "Onlyness", "What only you do"],
+  ["Mores", "How they belong", "Values", "How you behave"],
+];
+
 const STEPS = [
-  { n: "1", t: "Answer ten questions", d: "About your customers, what you believe and what only you do. Around 15 minutes. Every question has suggestions if you get stuck.", v: <Screen src="onboarding.jpg" alt="Onboarding: company name and what you do" /> },
+  { n: "1", t: "Answer ten questions", d: "About your customers, what you believe and what only you do. Every question has suggestions if you get stuck.", v: <Screen src="onboarding.jpg" alt="Onboarding: company name and what you do" /> },
   { n: "2", t: "Approve the strategy", d: "Done turns your answers into a Brand Commitment Matrix: six statements that every later decision is checked against. Nothing is drawn until you approve it.", v: <Screen src="strategy.jpg" alt="Strategy review before anything is drawn" /> },
   { n: "3", t: "Pick one of three directions", d: "Same strategy, three different ideas, each with its own logo, palette, type and tone of voice. Choose one, or mix parts of them.", v: <Screen src="directions.jpg" alt="Three directions, First Light shown" /> },
   { n: "4", t: "Get the guidebook", d: "Every asset in one place, with the reason it exists and the prompt that made it. Change a word, regenerate, and keep every version.", v: <Screen src="guidebook.jpg" alt="Guidebook: brand platform assets" /> },
@@ -46,7 +53,7 @@ const STEPS = [
 const COMPARE = [
   { who: "Branding agency", price: "$15k to $50k", time: "2 to 4 months", get: "A strategy deck and a PDF guideline. Every new asset is another invoice." },
   { who: "Logo maker", price: "$20 to $100", time: "10 minutes", get: "A logo and two fonts. No strategy, no voice, and it looks like everyone else's." },
-  { who: "Done", price: "From $39 a month", time: "One evening", get: "Strategy, full identity and a guidebook that checks every new asset against your brand.", us: true },
+  { who: "Done", price: "From $39 a month", time: "12 minutes", get: "Strategy, full identity and a guidebook that checks every new asset against your brand.", us: true },
 ];
 
 const CHECKS = [
@@ -85,7 +92,6 @@ export default function Home() {
           </nav>
         </div>
         <div className="flex items-center gap-6">
-          <Link href="/quick" className="hidden sm:inline text-[#404040] hover:text-[#0a0a0a]">Quick start</Link>
           <Link href="/create" className="h-10 px-5 rounded-full bg-[#0a0a0a] text-white inline-flex items-center text-[15px] font-medium">Start free</Link>
         </div>
       </header>
@@ -94,14 +100,13 @@ export default function Home() {
       <section className="pt-16 sm:pt-[120px] text-center px-5">
         <a href="#agents" className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white text-[14px] text-[#404040] mb-8 sm:mb-10 hover:text-[#0a0a0a]"><span className="size-1.5 rounded-full bg-[#0a0a0a]" />Brand as software: your guidebook, readable by AI agents over MCP</a>
         <h1 className="headline text-[48px] sm:text-[100px] leading-[1.0] sm:leading-[1.0] tracking-[-0.045em] [text-wrap:balance] max-w-[1200px] mx-auto">
-          A brand you can explain, <span className="text-[#a3a3a3]">built in one evening.</span>
+          A brand you can explain, <span className="grad-soft">built in 12 minutes.</span>
         </h1>
         <p className={`mt-7 sm:mt-10 max-w-[640px] mx-auto ${SUB}`}>
           Answer ten questions about your company. Done writes the strategy, designs three directions and builds a guidebook your team and AI tools follow.
         </p>
         <div className="mt-8 sm:mt-9 flex flex-col sm:flex-row justify-center gap-3 max-w-[360px] sm:max-w-none mx-auto">
           <Btn href="/create">Start free</Btn>
-          <Btn href="#how" soft>See how it works</Btn>
         </div>
         <p className="mt-5 text-[14px] text-[#737373]">Strategy and three directions are free. No card needed.</p>
       </section>
@@ -114,17 +119,36 @@ export default function Home() {
         <p className="mt-1 text-center text-[14px] text-[#737373]">Sample directions generated by Done for made-up companies.</p>
       </section>
 
+      {/* Meaning: brand as a commitment */}
+      <section className="pt-28 sm:pt-[180px] px-5">
+        <H2 soft="It's what you commit to.">A brand is not how you look.</H2>
+        <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>Done starts from your values, the way a brand strategist would. Your logo, colours, type and voice all follow from six statements you approve.</p>
+        <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto rounded-[32px] bg-white overflow-hidden">
+          <div className="grid grid-cols-2 text-[15px] text-[#737373] border-b border-black/[.07]">
+            <div className="px-6 sm:px-10 py-5">Your customers</div>
+            <div className="px-6 sm:px-10 py-5 border-l border-black/[.07]">Your company</div>
+          </div>
+          {MATRIX.map(([a, ad, b, bd]) => (
+            <div key={a} className="grid grid-cols-2 border-b last:border-0 border-black/[.07]">
+              <div className="px-6 sm:px-10 py-7 sm:py-9"><div className="headline text-[24px] sm:text-[32px] leading-[1.1]">{a}</div><div className="mt-1 text-[16px] sm:text-[17px] text-[#404040]">{ad}</div></div>
+              <div className="px-6 sm:px-10 py-7 sm:py-9 border-l border-black/[.07]"><div className="headline text-[24px] sm:text-[32px] leading-[1.1]">{b}</div><div className="mt-1 text-[16px] sm:text-[17px] text-[#404040]">{bd}</div></div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-5 text-center text-[14px] text-[#737373]">Marty Neumeier&apos;s Brand Commitment Matrix. Nothing is drawn until you approve it.</p>
+      </section>
+
       {/* Problem */}
       <section className="pt-28 sm:pt-[180px] px-5">
         <H2 soft="Done is the third.">Founders have had two options.</H2>
         <p className={`mt-6 text-center max-w-[620px] mx-auto ${SUB}`}>An agency builds a real brand but costs months and a funding round. A logo maker is cheap and fast but gives you a picture, not a brand.</p>
         <div className="mt-14 sm:mt-20 max-w-[1200px] mx-auto grid md:grid-cols-3 rounded-[32px] bg-white overflow-hidden">
           {COMPARE.map((c) => (
-            <div key={c.who} className={`p-8 sm:p-10 flex flex-col ${c.us ? "bg-[#0a0a0a] text-white" : "border-b md:border-b-0 md:border-r border-black/[.07]"}`}>
+            <div key={c.who} className={`p-8 sm:p-10 flex flex-col ${c.us ? "" : "border-b md:border-b-0 md:border-r border-black/[.07]"}`}>
               <div className="text-[20px] font-medium">{c.who}</div>
               <div className="mt-10 headline text-[32px] sm:text-[38px] leading-[1.1]">{c.price}</div>
-              <div className={`mt-1 text-[17px] ${c.us ? "text-white/60" : "text-[#737373]"}`}>{c.time}</div>
-              <p className={`mt-8 text-[17px] leading-[1.45] ${c.us ? "text-white/80" : "text-[#404040]"}`}>{c.get}</p>
+              <div className={`mt-1 text-[17px] text-[#737373]`}>{c.time}</div>
+              <p className={`mt-8 text-[17px] leading-[1.45] text-[#404040]`}>{c.get}</p>
             </div>
           ))}
         </div>
@@ -132,7 +156,7 @@ export default function Home() {
 
       {/* How it works */}
       <section id="how" className="pt-28 sm:pt-[180px] px-5 scroll-mt-6">
-        <H2 soft="About 40 minutes.">How it works.</H2>
+        <H2 soft="About 12 minutes.">How it works.</H2>
         <div className="mt-14 sm:mt-24 max-w-[1200px] mx-auto space-y-20 sm:space-y-32">
           {STEPS.map((s) => (
             <div key={s.n} className="grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-14 items-center">
@@ -145,6 +169,7 @@ export default function Home() {
             </div>
           ))}
         </div>
+        <div className="mt-24 sm:mt-32"><Logos /></div>
       </section>
 
       {/* Agents */}
@@ -222,7 +247,7 @@ export default function Home() {
 
       {/* Close */}
       <section className="pt-28 sm:pt-[200px] pb-28 sm:pb-[200px] px-5 text-center">
-        <H2 soft="Three directions in 40 minutes.">Start with one sentence.</H2>
+        <H2 soft="Three directions in 12 minutes.">Start with one sentence.</H2>
         <p className={`mt-6 max-w-[560px] mx-auto ${SUB}`}>Tell Done what you make and who it&apos;s for. The strategy and three directions are free.</p>
         <div className="mt-9"><Btn href="/create">Start free</Btn></div>
       </section>

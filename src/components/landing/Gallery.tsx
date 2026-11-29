@@ -70,7 +70,7 @@ const tiles: ((s: Sample) => ReactNode)[] = [
   (s) => { const c = paletteOf(s.n); return (
     <Box className="aspect-[5/4] p-5 flex flex-col" style={{ background: c.bg, color: c.text }}>
       <div className="text-[11px] opacity-50">Sound logo · 4 s</div>
-      <div className="mt-auto flex items-end gap-[3px] h-16">{Array.from({ length: 34 }, (_, i) => <span key={i} className="flex-1 rounded-full" style={{ background: c.accent, height: `${18 + Math.abs(Math.sin(i * 0.9 + s.name.length)) * 82}%` }} />)}</div>
+      <div className="mt-auto flex items-end gap-[3px] h-16">{Array.from({ length: 34 }, (_, i) => <span key={i} className="flex-1 rounded-full" style={{ background: c.accent, height: `${Math.round(18 + Math.abs(Math.sin(i * 0.9 + s.name.length)) * 82)}%` }} />)}</div>
     </Box>); },
 ];
 

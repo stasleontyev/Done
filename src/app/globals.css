@@ -64,3 +64,14 @@ body {
 .rise { animation: rise 0.5s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes pulse-dot { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
 .pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+/* Landing v5: soft, slowly drifting gradient for the second half of two-tone headlines. */
+.grad-soft {
+  background-image: linear-gradient(100deg, #b7a4e6, #e9a99a, #e8c38f, #9ccbb8, #a3bde8, #b7a4e6);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: grad-drift 18s ease-in-out infinite alternate;
+}
+@keyframes grad-drift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .grad-soft { animation: none; } }
