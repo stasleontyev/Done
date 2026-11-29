@@ -24,3 +24,6 @@ export async function searchTavilyImages(query: string, domains = DESIGN_SITES):
     return refs.length ? { refs } : { refs, error: "tavily images empty" };
   } catch (e) { return { refs: [], error: `tavily ${e instanceof Error ? e.message : e}` }; }
 }
+
+/** Art-directed mockup collections, used only as style references for generated scenes (their files are never used). */
+export const MOCKUP_SITES = ["mockups.directory", "orbyt.studio", "artdirected.design", "mockup.maison", "showcasebh.com", "akoyamockups.com", "unblast.com", "graphicforfree.com", "wannathis.one", "minimalmockups.com"];

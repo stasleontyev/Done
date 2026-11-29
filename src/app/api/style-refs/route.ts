@@ -133,9 +133,9 @@ export async function POST(req: Request) {
     identity: { arena: [], savee: [`${p0} branding`, `${p1} branding`], refero: [], web: [`${p2} brand identity`] },
     website: { arena: [], savee: [`${p2} website design`], refero: [`${p0} website`, `${p1} website`, ...kinNames.map((k) => `${k} website`)], web: [] },
     offline: { arena: [], savee: [`${p0} branding poster`, `${p1} merch design`, `${p2} signage branding`], refero: [], web: [k0 ? `${k0} brand campaign billboard` : `${p0} billboard branding`] },
-    photo: { arena: [`${p0} photography`, `${p1} photography`], savee: [`${p2} photography`, ...(k0 ? [`${k0} campaign photography`] : [])], refero: [], web: [] },
+    photo: { arena: [`${p0} photography`, `${p1} photography`], savee: [`${p2} photography`, ...(k0 ? [`${k0} campaign photography`] : [])], refero: [], web: [`${p0} editorial photography`] },
   };
-  const q = query ? { arena: kind === "photo" ? [`${query} photography`] : [], savee: [query], refero: kind === "website" ? [query] : [], web: kind === "website" || kind === "photo" ? [] : [`${query} ${kind === "logo" ? "logo" : "branding"}`] } : plan[kind];
+  const q = query ? { arena: kind === "photo" ? [`${query} photography`] : [], savee: [query], refero: kind === "website" ? [query] : [], web: kind === "website" ? [] : kind === "photo" ? [`${query} photography`] : [`${query} ${kind === "logo" ? "logo" : "branding"}`] } : plan[kind];
 
   // Stage "filter": the browser already shows the raw tiles and sends them back for the art-director pass.
   if (stage === "filter") {
@@ -153,7 +153,7 @@ export async function POST(req: Request) {
     ...q.arena.map((x) => capped(searchArena(x, 20), "arena")),
   ]);
   // Thin results (a source down, rate-limited or empty): widen with Are.na on the same mood terms.
-  if (groups.reduce((t, g) => t + g.refs.length, 0) < 10 && kind !== "photo") groups.push(await capped(searchArena(`${p0} ${kind === "logo" ? "logo" : kind === "website" ? "web design" : "branding"}`, 20), "arena"));
+  if (groups.reduce((t, g) => t + g.refs.length, 0) < 10) groups.push(await capped(searchArena(kind === "photo" ? `${ms[0]} film photography` : `${p0} ${kind === "logo" ? "logo" : kind === "website" ? "web design" : "branding"}`, 20), "arena"));
   // Interleave sources, then drop repeats (same file, same title, more than one screen per site).
   const mixed: StyleRef[] = [];
   for (let i = 0; i < 30; i++) for (const g of groups) if (g.refs[i]) mixed.push({ ...g.refs[i], kind } as StyleRef);

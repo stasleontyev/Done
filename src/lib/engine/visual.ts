@@ -9,7 +9,8 @@ import { sanitizeSvg } from "./llm";
 import { canonText } from "./canon";
 import { LOGO_CRAFT, PHOTO_CRAFT } from "./craft";
 import { brandContext } from "./context";
-import { websiteScreen } from "./compose";
+import { composeAsset, websiteScreen } from "./compose";
+import { MOCKUP_SITES, searchTavilyImages } from "../refs/tavily";
 import { loadFont, lockupSvg, markParts, wordmarkPath } from "./wordmark";
 
 // Visual engine: logo marks and mockups drawn by Nano Banana Pro from the approved direction and the founder's liked references.
@@ -139,7 +140,6 @@ export async function makeMarks(b: Brief, n: Narrative) {
 
 const MOCKUPS: { kind: string; label: string; aspect: "16:9" | "4:3" | "3:4" | "1:1"; ask: (b: Brief, n: Narrative) => string }[] = [
   { kind: "website", label: "Website", aspect: "16:9", ask: (b, n) => `A photorealistic shot of a modern laptop on a clean desk in soft daylight, its screen showing the "${b.name}" website homepage: the logo top left, the headline "${n.tagline}" large in the brand display type, one strong image, generous whitespace. Editorial product photography, shallow depth of field.` },
-  { kind: "app", label: "App", aspect: "3:4", ask: (b, n) => `A photorealistic close-up of a hand holding a modern smartphone outdoors, the screen showing the "${b.name}" app: logo, the line "${n.tagline}", clean interface cards in the brand palette. Natural light, real skin texture, blurred background.` },
   { kind: "poster", label: "In the world", aspect: "3:4", ask: (b, n) => `A photorealistic street scene: a large printed poster for "${b.name}" on a city wall or bus shelter, featuring the logo and the headline "${n.tagline}" in the brand colours. Real environment, people passing slightly blurred, late afternoon light.` },
   { kind: "stationery", label: "Identity", aspect: "4:3", ask: (b) => `A photorealistic flat lay of "${b.name}" brand identity: business cards (front with the logo, back with contact details), a letterhead, an envelope and a small branded object, on a textured paper surface. Studio lighting, crisp shadows, premium print finish.` },
 ];
@@ -154,6 +154,16 @@ export async function makeMockups(b: Brief, n: Narrative) {
   const intro = [mark.length && "The first attached image is the brand's logo: reproduce it exactly as given (shapes, letters, colours), never redraw or restyle it.", style.length && "Other attached images are references the founder likes for the overall feel; do not copy them."].filter(Boolean).join(" ");
   const stamp = Date.now();
   const out = await Promise.allSettled(MOCKUPS.map(async (m) => {
+    // Two steps for printed pieces: 1) the flat artwork, composed in the brand fonts; 2) that exact artwork placed into a scene.
+    if (m.kind === "poster" || m.kind === "stationery") {
+      const art = await composeAsset(b, n, m.kind === "poster" ? "poster" : "card", m.kind === "poster" ? "Poster" : "Business card");
+      const flat = await fetchRefs(art.urls.map((u) => u.url), 2);
+      const scene = (await searchTavilyImages(m.kind === "poster" ? "poster mockup street" : "business card stationery mockup", MOCKUP_SITES).catch(() => ({ refs: [] }))).refs;
+      const styleRefs = await fetchRefs(scene.map((x) => x.url), 2);
+      const img = await imageFrom(`${m.ask(b, n)} ${look}
+The first ${flat.length} attached image(s) are the finished flat artwork: place exactly this artwork, unchanged (same layout, letters, colours), onto the ${m.kind === "poster" ? "poster" : "business cards (front and back)"} in the scene. The other attached images are premium mockup photographs: match their art direction (set, light, props, camera angle), never their content. No other text. No watermark.`, [...flat, ...styleRefs], m.aspect);
+      return { kind: m.kind, label: m.label, url: await storeFile(`mockups/${b.id}-${n.id}-${m.kind}-${stamp}`, img.bytes, img.type), model: `${img.model} (2 steps)` };
+    }
     if (m.kind === "website") {
       const w = await websiteScreen(b, n);
       return { kind: m.kind, label: m.label, url: await storeFile(`mockups/${b.id}-${n.id}-${m.kind}-${stamp}`, w.bytes, "image/png"), model: w.model };

@@ -377,6 +377,11 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A tab that came back empty (or failed while another tab was open) retries when it's opened, and says why.
+  useEffect(() => {
+    if (!busySet[kind] && !(refs[kind]?.length)) queueMicrotask(() => load(kind));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
   const list = refs[kind] ?? [];
   const shown = [...liked.filter((l) => kindOf(l) === kind && !list.some((x) => x.url === l.url)), ...list];
   const count = (k: Kind) => liked.filter((l) => kindOf(l) === k).length;

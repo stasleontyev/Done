@@ -22,63 +22,50 @@ export default function Narratives() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [shooting, setShooting] = useState<Record<string, boolean>>({});
   // Keyed by the current set of directions: the page instance can outlive one generation run.
-  const asked = useRef("");
   const drew = useRef("");
   const [visual, setVisual] = useState<Record<string, "mark" | "mockups" | "done" | string>>({});
 
-  // Visuals only for the direction being viewed (each costs ~10 image calls): logo marks judged by Gemini, then mockups with the logo.
+  const post = async (path: string, nn: Brief["narratives"][number]) => {
+    const r = await fetch(path, { method: "POST", body: JSON.stringify({ brief: wire({ ...brief!, narratives: brief!.narratives.map((x) => (x.id === nn.id ? nn : x)) }), narrativeId: nn.id }) });
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error ?? r.statusText);
+    return j;
+  };
+  const patch = (id: string, p: Partial<Brief["narratives"][number]>) => update((b) => ({ ...b, narratives: b.narratives.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
+
+  // The logo is drawn automatically for the direction being viewed; everything else waits for the founder's click.
   useEffect(() => {
     const cur = brief?.narratives[tab];
-    if (!brief || !cur) return;
+    if (!brief || !cur || cur.lockupSvg) return;
     const key = `${cur.id}:${cur.title}`;
     if (drew.current.split("|").includes(key)) return;
     drew.current = `${drew.current}|${key}`;
-    const todo = cur.mockups?.length ? [] : [cur];
-    for (const n0 of todo) {
-      (async () => {
-        let n = n0;
-        const post = async (path: string, nn: typeof n) => {
-          const r = await fetch(path, { method: "POST", body: JSON.stringify({ brief: wire({ ...brief, narratives: brief.narratives.map((x) => (x.id === nn.id ? nn : x)) }), narrativeId: nn.id }) });
-          const j = await r.json();
-          if (!r.ok || j.error) throw new Error(j.error ?? r.statusText);
-          return j;
-        };
-        const save = (patch: Partial<typeof n>) => { n = { ...n, ...patch }; update((b) => ({ ...b, narratives: b.narratives.map((x) => (x.id === n.id ? { ...x, ...patch } : x)) })); };
-        try {
-          if (!n.lockupSvg) {
-            setVisual((v) => ({ ...v, [n.id]: "mark" }));
-            const m = await post("/api/mark", n);
-            save({ ...(m.markUrl ? { markUrl: m.markUrl } : {}), ...(m.markSvg ? { markSvg: m.markSvg } : {}), ...(m.wordmarkSvg ? { wordmarkSvg: m.wordmarkSvg } : {}), ...(m.lockupSvg ? { lockupSvg: m.lockupSvg } : {}), markCandidates: m.candidates, madeFrom: m.madeFrom });
-          }
-          setVisual((v) => ({ ...v, [n.id]: "mockups" }));
-          const k = await post("/api/mockups", n);
-          save({ mockups: k.mockups, madeFrom: k.madeFrom });
-          setVisual((v) => ({ ...v, [n.id]: "done" }));
-        } catch (e) { setVisual((v) => ({ ...v, [n.id]: `error: ${e instanceof Error ? e.message : e}` })); }
-      })();
-    }
-  }, [brief, update, tab]);
+    (async () => {
+      try {
+        setVisual((v) => ({ ...v, [cur.id]: "mark" }));
+        const m = await post("/api/mark", cur);
+        patch(cur.id, { ...(m.markUrl ? { markUrl: m.markUrl } : {}), ...(m.markSvg ? { markSvg: m.markSvg } : {}), ...(m.wordmarkSvg ? { wordmarkSvg: m.wordmarkSvg } : {}), ...(m.lockupSvg ? { lockupSvg: m.lockupSvg } : {}), markCandidates: m.candidates, madeFrom: m.madeFrom });
+        setVisual((v) => ({ ...v, [cur.id]: "" }));
+      } catch (e) { setVisual((v) => ({ ...v, [cur.id]: `error: ${e instanceof Error ? e.message : e}` })); }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brief, tab]);
 
-  // One atmosphere photo per narrative, in parallel. Hosted URLs are saved on the brand; data URLs stay in memory.
-  useEffect(() => {
-    const runId = brief?.narratives.map((x) => `${x.id}:${x.title}`).join("|") ?? "";
-    if (!brief || asked.current === runId) return;
-    asked.current = runId;
-    const todo = brief.narratives.filter((n) => !photoOk(n.photo));
-    if (!todo.length) return;
-    queueMicrotask(() => setShooting(Object.fromEntries(todo.map((n) => [n.id, true]))));
-    for (const n of todo) {
-      fetch("/api/visual", { method: "POST", body: JSON.stringify({ brief: wire(brief), narrativeId: n.id }) })
-        .then((r) => r.json() as Promise<{ url: string | null }>)
-        .then(({ url }) => {
-          if (!url) return;
-          setPhotos((p) => ({ ...p, [n.id]: url }));
-          if (url.startsWith("https://")) update((b) => ({ ...b, narratives: b.narratives.map((x) => (x.id === n.id ? { ...x, photo: url } : x)) }));
-        })
-        .catch(() => {})
-        .finally(() => setShooting((s) => ({ ...s, [n.id]: false })));
-    }
-  }, [brief, update]);
+  /** Four visuals on request: website, poster, stationery (with the logo) and the atmosphere photo. */
+  async function drawVisuals(n: Brief["narratives"][number]) {
+    setVisual((v) => ({ ...v, [n.id]: "mockups" }));
+    setShooting((s) => ({ ...s, [n.id]: true }));
+    const photo = fetch("/api/visual", { method: "POST", body: JSON.stringify({ brief: wire(brief!), narrativeId: n.id }) })
+      .then((r) => r.json() as Promise<{ url: string | null }>)
+      .then(({ url }) => { if (url) { setPhotos((p) => ({ ...p, [n.id]: url })); if (url.startsWith("https://")) patch(n.id, { photo: url }); } })
+      .catch(() => {}).finally(() => setShooting((s) => ({ ...s, [n.id]: false })));
+    try {
+      const k = await post("/api/mockups", n);
+      patch(n.id, { mockups: k.mockups, madeFrom: k.madeFrom });
+      setVisual((v) => ({ ...v, [n.id]: "done" }));
+    } catch (e) { setVisual((v) => ({ ...v, [n.id]: `error: ${e instanceof Error ? e.message : e}` })); }
+    await photo;
+  }
 
   if (brief === undefined) return null;
   if (!brief) return <p className="p-10">Brand not found.</p>;
@@ -120,7 +107,6 @@ export default function Narratives() {
         <div key={n.id} className="rise">
           <h1 className="headline text-[38px] sm:text-[64px] mt-8 max-w-[960px]">{n.title}. <span className="soft">{n.tagline}</span></h1>
 
-          <div className="mt-8"><Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} status={visual[n.id]} /></div>
 
           <div className="mt-12 sm:mt-16">
             <Section label="The idea">
@@ -177,6 +163,16 @@ export default function Narratives() {
               )}
             </Section>
 
+            <Section label="Visuals">
+              {!n.mockups?.length && visual[n.id] !== "mockups" && (
+                <div className="mb-4 flex items-center gap-4 flex-wrap">
+                  <button type="button" onClick={() => drawVisuals(n)} disabled={!n.lockupSvg} className="h-11 px-6 rounded-pill bg-ink text-white text-[15px] cursor-pointer disabled:opacity-40">Generate visuals</button>
+                  <span className="text-[14px] text-muted">{n.lockupSvg ? "Website, poster, stationery and an atmosphere photo, made with this logo. About a minute." : "Waiting for the logo first."}</span>
+                </div>
+              )}
+              <Snapshots n={n} name={brief.name} photo={photoOk(n.photo) ? n.photo : photos[n.id]} photoLoading={shooting[n.id]} status={visual[n.id]} />
+            </Section>
+
             <Section label="Colour">
               <div className="flex rounded-[20px] overflow-hidden h-[140px] sm:h-[180px] ring-1 ring-black/5">
                 {n.palette.map((p, i) => (
@@ -188,15 +184,9 @@ export default function Narratives() {
             </Section>
 
             <Section label="Type">
-              <div className="grid sm:grid-cols-2 gap-8 items-end">
-                <div>
-                  <div className="text-[72px] sm:text-[96px] leading-[0.9] tracking-[-0.03em]" style={{ fontFamily: `'${n.fonts.display}'`, fontWeight: 700 }}>Aa</div>
-                  <div className="mt-3 text-[15px] text-muted">{n.retail?.display ? <><a href={n.retail.display.url} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4 decoration-line">{n.retail.display.name}</a> by {n.retail.display.foundry} for headlines<span className="block text-[13px]">Previewed in {n.fonts.display}, a close free match. Buy the licence from the foundry.</span></> : <>{n.fonts.display} for headlines</>}</div>
-                </div>
-                <div>
-                  <p className="text-[19px] leading-[1.5]" style={{ fontFamily: `'${n.fonts.text}'` }}>{n.tagline} {n.bigIdea}</p>
-                  <div className="mt-3 text-[15px] text-muted">{n.retail?.text ? <><a href={n.retail.text.url} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4 decoration-line">{n.retail.text.name}</a> by {n.retail.text.foundry} for reading<span className="block text-[13px]">Previewed in {n.fonts.text}.</span></> : <>{n.fonts.text} for reading</>}</div>
-                </div>
+              <div className="grid sm:grid-cols-2 gap-8 items-start">
+                <FontPick role="Headlines" retail={n.retail?.display} family={n.fonts.display} sample={brief.name} big />
+                <FontPick role="Reading" retail={n.retail?.text} family={n.fonts.text} sample={n.tagline} />
               </div>
             </Section>
 
@@ -262,6 +252,32 @@ function Chips({ items, strong }: { items: string[]; strong?: boolean }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((v) => <span key={v} className={cx("px-3 h-8 leading-8 rounded-pill text-[14px]", strong ? "bg-ink text-white" : "bg-white shadow-soft")}>{v}</span>)}
+    </div>
+  );
+}
+
+/** A recommended foundry face: the foundry's own specimen image, linked to its page to buy. Without a specimen, the name and link. */
+function FontPick({ role, retail, family, sample, big }: { role: string; retail?: { name: string; foundry: string; url: string }; family: string; sample: string; big?: boolean }) {
+  const [img, setImg] = useState<string | null | undefined>(retail ? undefined : null);
+  useEffect(() => {
+    if (!retail) return;
+    fetch(`/api/font-preview?url=${encodeURIComponent(retail.url)}`).then((r) => r.json()).then((j: { image: string | null }) => setImg(j.image)).catch(() => setImg(null));
+  }, [retail]);
+  return (
+    <div>
+      {retail && img ? (
+        <a href={retail.url} target="_blank" rel="noopener noreferrer" className="block rounded-[16px] overflow-hidden ring-1 ring-black/5 bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={img} alt={`${retail.name} specimen by ${retail.foundry}`} className="w-full aspect-[16/9] object-cover" />
+        </a>
+      ) : retail && img === undefined ? (
+        <div className="rounded-[16px] bg-[#e7e7e5] animate-pulse aspect-[16/9]" />
+      ) : (
+        <div className={big ? "text-[56px] leading-[1] tracking-[-0.02em]" : "text-[19px] leading-[1.5]"} style={{ fontFamily: `'${family}'` }}>{sample}</div>
+      )}
+      <div className="mt-3 text-[15px] text-muted">
+        {retail ? <><a href={retail.url} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4 decoration-line">{retail.name}</a> by {retail.foundry} · {role.toLowerCase()}<span className="block text-[13px]">Specimen from the foundry. Buy the licence there; layouts here use {family} until you do.</span></> : <>{family} · {role.toLowerCase()}</>}
+      </div>
     </div>
   );
 }

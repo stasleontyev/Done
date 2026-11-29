@@ -14,11 +14,11 @@ export function Snapshots({ n, photo, status }: { n: Narrative; name: string; ph
   return (
     <div className="relative">
       {note && <div className="absolute z-10 left-3 top-3 right-3 sm:right-auto rounded-pill bg-white/90 backdrop-blur shadow-soft px-4 h-9 flex items-center gap-2 text-[13px]">{!status?.startsWith("error") && <span className="size-2 rounded-full bg-ink pulse-dot" />}{note}</div>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
-        <div className={cx(tile, "col-span-2 sm:col-span-3 aspect-[4/3] sm:aspect-[16/9]")} />
-        <div className={cx(tile, "aspect-[3/4]")} />
-        <div className={cx(tile, "aspect-[3/4]")} />
-        <div className={cx(tile, "aspect-[3/4] col-span-2 sm:col-span-1")} />
+      <div className="grid grid-cols-2 sm:grid-cols-[1.6fr_1fr_1fr_1fr] gap-2 sm:gap-2.5">
+        <div className={cx(tile, "col-span-2 sm:col-span-1 aspect-[16/10] sm:aspect-auto sm:h-[260px]")} />
+        <div className={cx(tile, "aspect-[3/4] sm:aspect-auto sm:h-[260px]")} />
+        <div className={cx(tile, "aspect-[3/4] sm:aspect-auto sm:h-[260px]")} />
+        <div className={cx(tile, "aspect-[3/4] sm:aspect-auto sm:h-[260px] col-span-2 sm:col-span-1")} />
       </div>
     </div>
   );
@@ -40,12 +40,11 @@ function Mockups({ n, photo }: { n: Narrative; photo?: string }) {
   const by = (k: string) => n.mockups!.find((m) => m.kind === k);
   const atmosphere = photo ? { url: photo, label: "Atmosphere" } : undefined;
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
-      <Img m={by("website")} className="col-span-2 aspect-[16/9]" />
-      <Img m={by("app")} className="col-span-1 aspect-[3/4] sm:aspect-auto" />
-      <Img m={by("poster")} className="aspect-[3/4]" />
-      <Img m={by("stationery")} className="aspect-[3/4]" />
-      <Img m={atmosphere} className="col-span-2 sm:col-span-1 aspect-[2/1] sm:aspect-[3/4]" />
+    <div className="grid grid-cols-2 sm:grid-cols-[1.6fr_1fr_1fr_1fr] gap-2 sm:gap-2.5">
+      <Img m={by("website")} className="col-span-2 sm:col-span-1 aspect-[16/10] sm:aspect-auto sm:h-[260px]" />
+      <Img m={by("poster")} className="aspect-[3/4] sm:aspect-auto sm:h-[260px]" />
+      <Img m={by("stationery")} className="aspect-[3/4] sm:aspect-auto sm:h-[260px]" />
+      <Img m={atmosphere} className="col-span-2 sm:col-span-1 aspect-[3/4] sm:aspect-auto sm:h-[260px]" />
     </div>
   );
 }
