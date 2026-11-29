@@ -11,8 +11,8 @@ export async function searchTavilyImages(query: string, domains = DESIGN_SITES):
     const r = await fetch("https://api.tavily.com/search", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
-      body: JSON.stringify({ query, search_depth: "advanced", include_images: true, include_image_descriptions: true, include_domains: domains, max_results: 12 }),
-      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ query, search_depth: "basic", include_images: true, include_image_descriptions: true, include_domains: domains, max_results: 12 }),
+      signal: AbortSignal.timeout(6000),
     });
     if (!r.ok) return { refs: [], error: `tavily ${r.status}` };
     const j = (await r.json()) as { images?: (string | { url: string; description?: string })[]; results?: { url: string; title?: string }[] };

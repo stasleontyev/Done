@@ -11,7 +11,8 @@ import { searchTavilyImages } from "@/lib/refs/tavily";
 import sharp from "sharp";
 
 export const maxDuration = 90;
-const FILTER = process.env.FILTER_MODEL || "google/gemini-3.1-pro-preview";
+const FILTER = process.env.FILTER_MODEL || "google/gemini-2.5-flash";
+const FILTER_FALLBACK = "google/gemini-3.1-pro-preview";
 
 /**
  * Moodboard candidates for the last onboarding step. It runs after values, onlyness and purpose,
@@ -34,7 +35,14 @@ const WHAT: Record<Kind, string> = {
 async function relevant(refs: StyleRef[], kind: Kind, strategy: string): Promise<StyleRef[]> {
   if (!refs.length || (!process.env.GEMINI_API_KEY && !hasLLM())) return refs;
   try {
-    const all = (await Promise.all(refs.slice(0, 30).map(async (r) => ({ r, img: (await fetchRefs([r.url], 1))[0] })))).filter((p) => p.img);
+    // Downloaded and shrunk to 320 px JPEG: a fraction of the upload and of the model's time.
+    const small = async (u: string) => {
+      const x = (await fetchRefs([u], 1))[0];
+      if (!x) return undefined;
+      try { return { data: new Uint8Array(await sharp(Buffer.from(x.data)).flatten({ background: "#ffffff" }).resize(320, 320, { fit: "inside" }).jpeg({ quality: 70 }).toBuffer()), mediaType: "image/jpeg" }; }
+      catch { return x; }
+    };
+    const all = (await Promise.all(refs.slice(0, 30).map(async (r) => ({ r, img: await small(r.url) })))).filter((p): p is { r: StyleRef; img: NonNullable<Awaited<ReturnType<typeof small>>> } => !!p.img);
     // Perceptual dedupe: the same screen or logo at another size, crop or URL counts once.
     const hashes: number[][] = [];
     const pairs: typeof all = [];
@@ -53,7 +61,7 @@ The brand: ${strategy}
 This board is for: ${WHAT[kind]}.
 Score each image 0-10: 0-3 if it is not ${kind === "logo" ? "a logo" : "the right kind of artefact"}, is off-topic, a meme, people photo, text screenshot or low craft; 4-5 if it is the right kind but its mood clashes with the brand; 6-7 if it fits the brand's mood and could inspire it; 8-10 if a top studio would pin it for this exact brand. Be strict.` }] }],
     });
-    const { object } = await run(gemini(FILTER)).catch((e) => { if (!process.env.GEMINI_API_KEY) throw e; return run(FILTER); });
+    const { object } = await run(gemini(FILTER)).catch(() => run(gemini(FILTER_FALLBACK)));
     return object.scores.filter((x) => x.index >= 0 && x.index < pairs.length && x.score >= 6).sort((x, y) => y.score - x.score).map((x) => pairs[x.index].r);
   } catch (e) { console.error("style-refs filter", e); return refs; }
 }
@@ -88,7 +96,7 @@ function dedupe(refs: StyleRef[], exclude: string[], perSite: number): StyleRef[
 }
 
 export async function POST(req: Request) {
-  const { brief, query, exclude = [], kind = "identity" } = (await req.json()) as { brief: Brief; query?: string; exclude?: string[]; kind?: Kind };
+  const { brief, query, exclude = [], kind = "identity", stage = "all", refs: given } = (await req.json()) as { brief: Brief; query?: string; exclude?: string[]; kind?: Kind; stage?: "raw" | "filter" | "all"; refs?: StyleRef[] };
   const d = brief.draft;
   const moods = brief.input.moods.length ? brief.input.moods : ["minimal", "calm"];
   const values = d?.values ?? [];
@@ -115,19 +123,30 @@ export async function POST(req: Request) {
   };
   const q = query ? { arena: kind === "logo" || kind === "website" ? [] : [query], savee: [query], refero: kind === "website" ? [query] : [], web: [`${query} ${kind === "logo" ? "logo" : kind}`] } : plan[kind];
 
+  // Stage "filter": the browser already shows the raw tiles and sends them back for the art-director pass.
+  if (stage === "filter") {
+    const out = (await relevant((given ?? []).slice(0, 30), kind, strategy)).slice(0, 12);
+    return Response.json({ refs: out, kind });
+  }
+
+  // Every source gets 6 s; a slow one is skipped, never waited for.
+  const capped = (p: Promise<{ refs: StyleRef[]; error?: string }>, name: string) =>
+    Promise.race([p, new Promise<{ refs: StyleRef[]; error?: string }>((res) => setTimeout(() => res({ refs: [], error: `${name}: slower than 6 s, skipped` }), 6000))]);
   const groups = await Promise.all([
-    ...q.refero.map((x) => searchRefero(x)),
-    ...q.arena.map((x) => searchArena(x, 20)),
-    ...q.savee.map((x) => searchSavee(x, 20)),
-    ...q.web.map((x) => searchTavilyImages(x)),
+    ...q.refero.map((x) => capped(searchRefero(x), "refero")),
+    ...q.arena.map((x) => capped(searchArena(x, 20), "arena")),
+    ...q.savee.map((x) => capped(searchSavee(x, 20), "savee")),
+    ...q.web.map((x) => capped(searchTavilyImages(x), "web")),
   ]);
   // Savee down or empty for logos: fall back to Are.na with tight typographic terms; the strict filter still has to pass them.
-  if (kind === "logo" && groups.every((g) => !g.refs.length)) groups.push(...(await Promise.all(["wordmark logotype", `${mood} logotype`].map((x) => searchArena(x, 20)))));
+  if (kind === "logo" && groups.every((g) => !g.refs.length)) groups.push(...(await Promise.all(["wordmark logotype", `${mood} logotype`].map((x) => capped(searchArena(x, 20), "arena")))));
   // Interleave sources, then drop repeats (same file, same title, more than one screen per site).
   const mixed: StyleRef[] = [];
   for (let i = 0; i < 30; i++) for (const g of groups) if (g.refs[i]) mixed.push({ ...g.refs[i], kind } as StyleRef);
   const pool = dedupe(mixed, exclude, kind === "website" ? 1 : 2).slice(0, 30);
-  const out = (await relevant(pool, kind, strategy)).slice(0, 12);
   const errors = groups.map((g) => g.error).filter(Boolean);
-  return Response.json({ refs: out, kind, queries: q, error: out.length ? undefined : errors.length ? errors.join("; ") : "Nothing good enough for this brand yet. Try a search of your own.", sources: errors });
+  if (stage === "raw") return Response.json({ refs: pool, kind, queries: q, error: pool.length ? undefined : errors.join("; ") || "Nothing found.", sources: errors });
+  const out = (await relevant(pool, kind, strategy)).slice(0, 12);
+  const errors2 = errors;
+  return Response.json({ refs: out, kind, queries: q, error: out.length ? undefined : errors2.length ? errors2.join("; ") : "Nothing good enough for this brand yet. Try a search of your own.", sources: errors });
 }

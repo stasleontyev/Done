@@ -339,27 +339,49 @@ type Kind = (typeof KINDS)[number]["k"];
 function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
   const [kind, setKind] = useState<Kind>("logo");
   const [refs, setRefs] = useState<Partial<Record<Kind, StyleRef[]>>>({});
-  const [busy, setBusy] = useState<Kind | null>(null);
+  const [busySet, setBusySet] = useState<Partial<Record<Kind, boolean>>>({});
+  const [refining, setRefining] = useState<Partial<Record<Kind, boolean>>>({});
+  const busy = busySet[kind] ? kind : null;
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
   const liked = b.input.styleRefs ?? [];
   const kindOf = (x: StyleRef) => x.kind ?? "identity";
   const isLiked = (x: StyleRef) => liked.some((l) => l.url === x.url);
   const toggle = (x: StyleRef) => setInput({ styleRefs: isLiked(x) ? liked.filter((l) => l.url !== x.url) : [...liked, { ...x, kind }] });
+  const cacheKey = (k: Kind) => `done:refs:${b.id}:${k}`;
 
+  // Two stages: raw tiles from the libraries (seconds), then the art-director filter refines them in the background.
   const load = async (k: Kind, query?: string, more = false) => {
-    setBusy(k); setErr("");
+    setBusySet((s) => ({ ...s, [k]: true })); setErr("");
+    const post = (body: object) => fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: b, kind: k, query, ...body }) }).then((r) => r.json() as Promise<{ refs: StyleRef[]; error?: string }>);
     try {
-      const r = await fetch("/api/style-refs", { method: "POST", body: JSON.stringify({ brief: b, kind: k, query, exclude: more ? (refs[k] ?? []).map((x) => x.url) : [] }) });
-      const j = (await r.json()) as { refs: StyleRef[]; error?: string };
-      if (!j.refs.length) setErr(j.error ? "We couldn't reach the reference libraries right now. Try again or skip." : "Nothing found. Try other words.");
-      setRefs((cur) => ({ ...cur, [k]: more ? [...(cur[k] ?? []), ...j.refs] : j.refs }));
-    } catch { setErr("We couldn't reach the reference libraries right now."); }
-    setBusy(null);
+      const raw = await post({ stage: "raw", exclude: more ? (refs[k] ?? []).map((x) => x.url) : [] });
+      if (!raw.refs.length) { if (k === kind) setErr(raw.error ? "We couldn't reach the reference libraries right now. Try again or skip." : "Nothing found. Try other words."); return; }
+      setRefs((cur) => ({ ...cur, [k]: more ? [...(cur[k] ?? []), ...raw.refs] : raw.refs }));
+      setBusySet((s) => ({ ...s, [k]: false }));
+      setRefining((s) => ({ ...s, [k]: true }));
+      const good = await post({ stage: "filter", refs: raw.refs }).catch(() => null);
+      if (good?.refs.length) {
+        setRefs((cur) => {
+          const kept = more ? [...(cur[k] ?? []).filter((x) => !raw.refs.some((r) => r.url === x.url)), ...good.refs] : good.refs;
+          if (!query && !more) try { sessionStorage.setItem(cacheKey(k), JSON.stringify(kept)); } catch { /* full */ }
+          return { ...cur, [k]: kept };
+        });
+      }
+    } catch { if (k === kind) setErr("We couldn't reach the reference libraries right now."); }
+    finally { setBusySet((s) => ({ ...s, [k]: false })); setRefining((s) => ({ ...s, [k]: false })); }
   };
 
-  useEffect(() => { if (!refs[kind] && busy !== kind) queueMicrotask(() => load(kind)); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
+  // All four tabs start at once (cached per brand), so switching tabs is instant.
+  useEffect(() => {
+    for (const x of KINDS) {
+      let cached: StyleRef[] | null = null;
+      try { cached = JSON.parse(sessionStorage.getItem(cacheKey(x.k)) ?? "null"); } catch { /* none */ }
+      if (cached?.length) queueMicrotask(() => setRefs((cur) => ({ ...cur, [x.k]: cached! })));
+      else queueMicrotask(() => load(x.k));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const list = refs[kind] ?? [];
   const shown = [...liked.filter((l) => kindOf(l) === kind && !list.some((x) => x.url === l.url)), ...list];
@@ -382,8 +404,9 @@ function StyleStep({ b, setInput }: { b: Brief; setInput: SetInput }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${meta.label.toLowerCase()} references, e.g. ${kind === "logo" ? "monogram, swiss" : kind === "website" ? "fintech dashboard" : kind === "offline" ? "billboard, tote bag" : "warm ceramics"}`} className="flex-1 h-12 px-5 rounded-pill bg-white shadow-soft outline-none placeholder:text-soft" />
         <button className="h-12 px-5 rounded-pill bg-white shadow-soft text-[15px] cursor-pointer">Search</button>
       </form>
-      {busy === kind && !list.length ? <Thinking label={`Collecting ${meta.label.toLowerCase()} references and filtering out the noise…`} /> : (
-        <div className={cx("gap-3", kind === "logo" ? "grid grid-cols-2 sm:grid-cols-4" : "columns-2 sm:columns-3 [&>*]:mb-3")}>
+      {refining[kind] && <p className="mb-3 text-[13px] text-muted inline-flex items-center gap-2"><RefreshCw size={13} className="animate-spin" /> Our art director is checking these against your strategy…</p>}
+      {busy === kind && !list.length ? <Thinking label={`Collecting ${meta.label.toLowerCase()} references…`} /> : (
+        <div className={cx("gap-3", refining[kind] && "opacity-90 transition-opacity", kind === "logo" ? "grid grid-cols-2 sm:grid-cols-4" : "columns-2 sm:columns-3 [&>*]:mb-3")}>
           {shown.map((x) => {
             const on = isLiked(x);
             return (
