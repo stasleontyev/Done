@@ -16,7 +16,7 @@ export function gemini(id: string) {
 export const GEMINI_RETRIES = 4;
 
 /** Image models to try directly on AI Studio, best first. Overridable with GEMINI_IMAGE_MODELS. */
-export const GEMINI_IMAGE_MODELS = (process.env.GEMINI_IMAGE_MODELS || "gemini-3-pro-image-preview,gemini-3.1-flash-image-preview,gemini-2.5-flash-image").split(",").map((s) => s.trim()).filter(Boolean);
+export const GEMINI_IMAGE_MODELS = (process.env.GEMINI_IMAGE_MODELS || "gemini-3-pro-image,gemini-3-pro-image-preview,gemini-3.1-flash-image-preview").split(",").map((s) => s.trim()).filter(Boolean);
 
 /** Health: which Gemini models this key can call. */
 export async function geminiHealth(): Promise<string> {
@@ -27,6 +27,7 @@ export async function geminiHealth(): Promise<string> {
     const ids = ((await r.json()) as { models?: { name: string }[] }).models?.map((m) => m.name.replace("models/", "")) ?? [];
     const img = ids.filter((x) => x.includes("image"));
     const pro = ids.filter((x) => /gemini-3.*pro/.test(x) && !x.includes("image"));
-    return `ok direct (${ids.length} models; pro: ${pro.slice(0, 3).join(", ") || "none"}; image: ${img.slice(0, 4).join(", ") || "none"})`;
+    const veo = ids.filter((x) => x.startsWith("veo"));
+    return `ok direct (${ids.length} models; pro: ${pro.slice(0, 3).join(", ") || "none"}; image: ${img.slice(0, 4).join(", ") || "none"}; veo: ${veo.slice(0, 4).join(", ") || "none"})`;
   } catch (e) { return `error: ${e instanceof Error ? e.message : e}`; }
 }
