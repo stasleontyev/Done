@@ -19,6 +19,7 @@ import { gemini } from "./gemini";
 import { fetchRefs } from "./media";
 import { canonText } from "./canon";
 import { libraryEntry } from "../kindred";
+import { brandContext } from "./context";
 import { ARCHETYPES, COLOR_CRAFT, LOGO_CRAFT } from "./craft";
 export { FONT_CATALOG };
 
@@ -261,11 +262,24 @@ export async function writeAsset(b: Brief, n: Narrative, name: string, ask: stri
       inputBlock(b),
       m && `Commitment matrix: Identity: ${m.identity}. Aims: ${m.aims}. Mores: ${m.mores}. Purpose: ${m.purpose}. Onlyness: ${m.onlyness}. Values: ${m.values.join(", ")}.`,
       b.personas.length && `Personas: ${b.personas.map((p) => `${p.name} (${p.who})`).join("; ")}`,
-      `Chosen direction "${n.title}": ${n.bigIdea}. Tagline: ${n.tagline}. Emotion: ${n.emotion}. How we speak: ${n.howWeSpeak}.`,
-      `Asset: ${name}.\nTask: ${ask}`,
+      brandContext(b, n),
+      `Asset: ${name}.\nTask: ${ask}\nWrite it for this brand only: every example, name and line must come from the context above, in the direction's voice.`,
       note && `Notes from the founder: ${note}`,
     ].filter(Boolean).join("\n\n"),
   });
   try { return { md: (await call(model)).text.trim(), model }; }
   catch (e) { if (model === MODEL) throw e; return { md: (await call(MODEL)).text.trim(), model: MODEL }; }
+}
+
+/** Short on-image copy for a spec'd asset: one headline (and an optional sub line) per frame, in the brand's voice. */
+export async function frameCopy(b: Brief, n: Narrative, asset: string, frames: string[], note?: string): Promise<{ headline: string; sub?: string }[]> {
+  const Schema = z.object({ frames: z.array(z.object({ headline: z.string().describe("Max 6 words"), sub: z.string().optional().describe("Max 10 words, optional") })).length(frames.length) });
+  const { object } = await chain([process.env.GEMINI_API_KEY ? "google/gemini-3.1-pro-preview" : MODEL, ...FALLBACKS], 60_000, 100_000, (model, abortSignal) => generateObject({
+    model, abortSignal, maxRetries: 1, schema: Schema,
+    prompt: `${brandContext(b, n)}
+
+Write the on-image copy for "${asset}", one entry per frame in this order: ${frames.join("; ")}.
+Headlines are short, concrete and in the brand voice; each frame says something different (a benefit, a feature, a proof). No hashtags, no emoji, no exclamation marks.${note ? `\nThe client asks: ${note}` : ""}`,
+  }));
+  return object.frames;
 }

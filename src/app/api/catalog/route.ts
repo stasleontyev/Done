@@ -3,6 +3,8 @@ import { BriefSchema } from "@/lib/brief";
 import { hasLLM, writeAsset } from "@/lib/engine/llm";
 import { makeImage, makeSound, makeVideo, storeFile } from "@/lib/engine/media";
 import { logoMotionSvg } from "@/lib/engine/motion";
+import { composeAsset } from "@/lib/engine/compose";
+import { SPECS } from "@/lib/engine/specs";
 import { catalogItem, statusOf } from "@/lib/tiers";
 
 export const maxDuration = 300; // Veo clips take one to three minutes
@@ -23,6 +25,10 @@ export async function POST(req: Request) {
     if (item.kind === "text") {
       const r = await writeAsset(b, n, item.name, item.ask!, note);
       return Response.json({ md: r.md, model: r.model, at });
+    }
+    if (item.kind === "image" && SPECS[item.id]) {
+      const r = await composeAsset(b, n, item.id, item.name, note);
+      return Response.json({ urls: r.urls, url: r.urls[0]?.url, model: r.model, at });
     }
     if (item.kind === "image") {
       const r = await makeImage(`${item.ask} ${look} ${note ?? ""} High quality, no gibberish text, no watermark.`, `catalog/${b.id}-${item.id}-${Date.now()}`);

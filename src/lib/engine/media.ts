@@ -142,7 +142,7 @@ export async function fetchRefs(urls: string[], max = 4): Promise<Ref[]> {
 }
 
 /** One image from a prompt plus reference images, Nano Banana Pro first. Returns raw bytes (caller stores them). */
-export async function imageFrom(prompt: string, refs: Ref[], aspect: "1:1" | "16:9" | "4:3" | "3:4" = "1:1"): Promise<{ bytes: Uint8Array; type: string; model: string }> {
+export async function imageFrom(prompt: string, refs: Ref[], aspect: "1:1" | "16:9" | "9:16" | "4:3" | "3:4" = "1:1"): Promise<{ bytes: Uint8Array; type: string; model: string }> {
   const errors: string[] = [];
   for (const model of [...(geminiDirect() ? GEMINI_IMAGE_MODELS : []), ...IMAGE_MODELS]) {
     try {

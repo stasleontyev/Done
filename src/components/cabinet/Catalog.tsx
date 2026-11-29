@@ -1,4 +1,5 @@
 "use client";
+import { SPECS } from "@/lib/engine/specs";
 import { wire } from "@/lib/store";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, Bell, Lock, RefreshCw } from "lucide-react";
@@ -108,7 +109,7 @@ function Card({ b, item, plan, onOpen, onUpgrade, onNotify }: Omit<Props, "group
 }
 
 /** One on-demand catalog asset: generate, read, regenerate with notes. */
-export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrative; item: CatalogItem; onSave: (v: { md?: string; url?: string; at: string; model?: string }) => void; onBack: () => void }) {
+export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrative; item: CatalogItem; onSave: (v: { md?: string; url?: string; urls?: { url: string; label: string }[]; at: string; model?: string }) => void; onBack: () => void }) {
   const cur = b.extras?.[item.id];
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -117,9 +118,9 @@ export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrat
     setBusy(true); setErr("");
     try {
       const r = await fetch("/api/catalog", { method: "POST", body: JSON.stringify({ brief: wire(b), narrativeId: n.id, itemId: item.id, note: note || undefined }) });
-      const j = (await r.json()) as { md?: string; url?: string; at?: string; model?: string; error?: string };
+      const j = (await r.json()) as { md?: string; url?: string; urls?: { url: string; label: string }[]; at?: string; model?: string; error?: string };
       if (!r.ok || j.error) throw new Error(j.error ?? "failed");
-      onSave({ md: j.md, url: j.url ?? undefined, at: j.at ?? new Date().toISOString(), model: j.model });
+      onSave({ md: j.md, url: j.url ?? undefined, urls: j.urls, at: j.at ?? new Date().toISOString(), model: j.model });
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   }
@@ -133,7 +134,18 @@ export function ExtraAsset({ b, n, item, onSave, onBack }: { b: Brief; n: Narrat
         <>
           <div className="rounded-[28px] bg-white shadow-soft p-7">
             {cur?.md && <Md text={cur.md} />}
-            {cur?.url && item.kind === "image" && <img src={cur.url} alt={item.name} className="rounded-[18px] w-full" />}
+            {SPECS[item.id] && <p className="mb-5 text-[13px] text-muted">Spec: {SPECS[item.id].note}</p>}
+            {busy && SPECS[item.id] && <div className={cx("grid gap-3 mb-5", SPECS[item.id].frames.length > 2 ? "grid-cols-3" : "grid-cols-2")}>{SPECS[item.id].frames.map((f) => <div key={f.label} className="rounded-[14px] bg-[#e7e7e5] animate-pulse" style={{ aspectRatio: `${f.w} / ${f.h}` }} />)}</div>}
+            {!busy && cur?.urls?.length ? (
+              <div className={cx("grid gap-3 items-start", cur.urls.length > 2 ? "grid-cols-3" : "grid-cols-2")}>
+                {cur.urls.map((u) => (
+                  <a key={u.url} href={u.url} target="_blank" rel="noopener noreferrer" className="block">
+                    <img src={u.url} alt={u.label} className="rounded-[14px] w-full ring-1 ring-black/5" />
+                    <span className="mt-1.5 block text-[12px] text-muted">{u.label} · open full size ↗</span>
+                  </a>
+                ))}
+              </div>
+            ) : cur?.url && item.kind === "image" && !busy && <img src={cur.url} alt={item.name} className="rounded-[18px] w-full" />}
             {cur?.url && item.kind === "sound" && <audio controls src={cur.url} className="w-full" />}
             {cur?.url && item.kind === "video" && /\.svg($|\?)|^data:image\/svg/.test(cur.url) && <img src={cur.url} alt={item.name} className="rounded-[18px] w-full" />}
             {cur?.url && item.kind === "video" && !/\.svg($|\?)|^data:image\/svg/.test(cur.url) && <video controls autoPlay muted loop playsInline src={cur.url} className="rounded-[18px] w-full" />}
