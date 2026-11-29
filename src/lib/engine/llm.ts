@@ -8,7 +8,7 @@ export const hasLLM = () => !!process.env.AI_GATEWAY_API_KEY || !!process.env.VE
 const MODEL = process.env.ENGINE_MODEL || "anthropic/claude-sonnet-5.5";
 const NARRATIVE_MODEL = process.env.NARRATIVE_MODEL || "anthropic/claude-opus-5.5";
 
-import { FONT_CATALOG, TYPE_CLASSES } from "../fonts";
+import { FONT_CATALOG, RETAIL, TYPE_CLASSES } from "../fonts";
 
 const PALETTE_STRATEGIES = [
   "light: a pale, slightly tinted background (not beige by default) with one deep, decisive accent",
@@ -185,10 +185,13 @@ ${kinRules(b)}` }] }],
   return object.narratives.map((n, i) => {
     const cls = TYPE_CLASSES[i % 3].display as readonly string[];
     let display = n.fonts.display;
-    if (!cls.includes(display) || used.has(display)) display = cls.find((f) => !used.has(f) && f !== "Space Grotesk" && f !== "Inter") ?? cls[0];
+    // Prefer faces with a retail counterpart (Dinamo, Pangram Pangram): better drawn, and the founder can buy the real one.
+    if (!cls.includes(display) || used.has(display) || !RETAIL[display]) display = cls.find((f) => !used.has(f) && RETAIL[f]) ?? cls.find((f) => !used.has(f)) ?? cls[0];
     used.add(display);
-    const text = n.fonts.text === display ? (i === 0 ? "Inter" : n.fonts.text) : n.fonts.text;
-    return { ...n, fonts: { display, text }, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id };
+    let text = n.fonts.text === display ? (i === 0 ? "Geist" : "Inter") : n.fonts.text;
+    if (!RETAIL[text]) text = i === 1 ? "Inter" : "Geist";
+    if (text === display) text = "Inter";
+    return { ...n, fonts: { display, text }, retail: { display: RETAIL[display], text: RETAIL[text] }, id: `n${i + 1}`, archetype: ARCHETYPES[i % 3].id };
   });
 }
 

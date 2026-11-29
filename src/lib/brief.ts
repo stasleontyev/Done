@@ -117,6 +117,7 @@ export const NarrativeSchema = z.object({
   axes: AxesSchema,
   palette: z.array(z.object({ name: z.string(), hex: z.string(), role: z.string() })),
   fonts: z.object({ display: z.string(), text: z.string() }),
+  retail: z.object({ display: z.object({ name: z.string(), foundry: z.string(), url: z.string() }).optional(), text: z.object({ name: z.string(), foundry: z.string(), url: z.string() }).optional() }).optional(), // foundry faces to buy; fonts.* are their free previews
   why: z.string(), // link back to the matrix
   markSvg: z.string().optional(), // generated brand mark, sanitized SVG
   markIdea: z.string().optional(),

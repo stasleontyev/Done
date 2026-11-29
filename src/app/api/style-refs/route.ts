@@ -121,18 +121,19 @@ export async function POST(req: Request) {
 
   // Queries by mood, not by industry: "serious expensive branding" finds better work than "car tuning branding".
   // Two moods per query, rotated, so each query stays broad.
+  // All chosen moods, in pairs that cover every one of them, plus the brands the founder wants to stand next to.
   const ms = (moods.length ? moods : ["minimal", "calm"]).map((m) => m.toLowerCase());
-  const m1 = ms[0], m2 = ms[1] ?? ms[0], m3 = ms[2] ?? m2;
-  const pair = m1 === m2 ? m1 : `${m1} ${m2}`;
-  const pair2 = m2 === m3 ? m2 : `${m2} ${m3}`;
-  // Sources by tab: Savee first everywhere; Refero first for websites; Behance and Pinterest (via Tavily) as breadth;
-  // Are.na only for photography, where its channels are strong. No Dribbble.
+  const P = [0, 2, 4].map((i) => [ms[i % ms.length], ms[(i + 1) % ms.length]]).map(([a, c]) => (a === c ? a : `${a} ${c}`));
+  const [p0, p1, p2] = [P[0], P[1] ?? P[0], P[2] ?? P[0]];
+  const kinNames = kin.map((r) => r.name).slice(0, 2);
+  const k0 = kinNames[0];
+  // Sources by tab: Savee first; Refero first for websites; Behance and Pinterest (via Tavily) for breadth; Are.na for photography.
   const plan: Record<Kind, { arena: string[]; savee: string[]; refero: string[]; web: string[] }> = {
-    logo: { arena: [], savee: [`${pair} logo`, `${m1} wordmark`], refero: [], web: [`${pair} logo design`] },
-    identity: { arena: [], savee: [`${pair} branding`, `${pair2} branding`], refero: [], web: [`${pair} brand identity`] },
-    website: { arena: [], savee: [`${m1} website design`], refero: [`${pair} website`, `${pair2} website`], web: [] },
-    offline: { arena: [], savee: [`${pair} branding poster`, `${m1} merch design`], refero: [], web: [`${pair} billboard signage branding`] },
-    photo: { arena: [`${pair} photography`, `${m1} photography`], savee: [`${pair} photography`], refero: [], web: [] },
+    logo: { arena: [], savee: [`${p0} logo`, `${p1} logo`, `${p2} wordmark`], refero: [], web: [`${p0} logo design`, ...(k0 ? [`${k0} logo identity`] : [])] },
+    identity: { arena: [], savee: [`${p0} branding`, `${p1} branding`], refero: [], web: [`${p2} brand identity`] },
+    website: { arena: [], savee: [`${p2} website design`], refero: [`${p0} website`, `${p1} website`, ...kinNames.map((k) => `${k} website`)], web: [] },
+    offline: { arena: [], savee: [`${p0} branding poster`, `${p1} merch design`, `${p2} signage branding`], refero: [], web: [k0 ? `${k0} brand campaign billboard` : `${p0} billboard branding`] },
+    photo: { arena: [`${p0} photography`, `${p1} photography`], savee: [`${p2} photography`, ...(k0 ? [`${k0} campaign photography`] : [])], refero: [], web: [] },
   };
   const q = query ? { arena: kind === "photo" ? [`${query} photography`] : [], savee: [query], refero: kind === "website" ? [query] : [], web: kind === "website" || kind === "photo" ? [] : [`${query} ${kind === "logo" ? "logo" : "branding"}`] } : plan[kind];
 
@@ -152,7 +153,7 @@ export async function POST(req: Request) {
     ...q.arena.map((x) => capped(searchArena(x, 20), "arena")),
   ]);
   // Thin results (a source down, rate-limited or empty): widen with Are.na on the same mood terms.
-  if (groups.reduce((t, g) => t + g.refs.length, 0) < 10 && kind !== "photo") groups.push(await capped(searchArena(`${pair} ${kind === "logo" ? "logo" : kind === "website" ? "web design" : "branding"}`, 20), "arena"));
+  if (groups.reduce((t, g) => t + g.refs.length, 0) < 10 && kind !== "photo") groups.push(await capped(searchArena(`${p0} ${kind === "logo" ? "logo" : kind === "website" ? "web design" : "branding"}`, 20), "arena"));
   // Interleave sources, then drop repeats (same file, same title, more than one screen per site).
   const mixed: StyleRef[] = [];
   for (let i = 0; i < 30; i++) for (const g of groups) if (g.refs[i]) mixed.push({ ...g.refs[i], kind } as StyleRef);

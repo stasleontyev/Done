@@ -191,11 +191,11 @@ export default function Narratives() {
               <div className="grid sm:grid-cols-2 gap-8 items-end">
                 <div>
                   <div className="text-[72px] sm:text-[96px] leading-[0.9] tracking-[-0.03em]" style={{ fontFamily: `'${n.fonts.display}'`, fontWeight: 700 }}>Aa</div>
-                  <div className="mt-3 text-[15px] text-muted">{n.fonts.display} for headlines</div>
+                  <div className="mt-3 text-[15px] text-muted">{n.retail?.display ? <><a href={n.retail.display.url} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4 decoration-line">{n.retail.display.name}</a> by {n.retail.display.foundry} for headlines<span className="block text-[13px]">Previewed in {n.fonts.display}, a close free match. Buy the licence from the foundry.</span></> : <>{n.fonts.display} for headlines</>}</div>
                 </div>
                 <div>
                   <p className="text-[19px] leading-[1.5]" style={{ fontFamily: `'${n.fonts.text}'` }}>{n.tagline} {n.bigIdea}</p>
-                  <div className="mt-3 text-[15px] text-muted">{n.fonts.text} for reading</div>
+                  <div className="mt-3 text-[15px] text-muted">{n.retail?.text ? <><a href={n.retail.text.url} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4 decoration-line">{n.retail.text.name}</a> by {n.retail.text.foundry} for reading<span className="block text-[13px]">Previewed in {n.fonts.text}.</span></> : <>{n.fonts.text} for reading</>}</div>
                 </div>
               </div>
             </Section>

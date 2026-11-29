@@ -123,3 +123,60 @@ export async function composeAsset(b: Brief, n: Narrative, id: string, name: str
   }));
   return { urls: out, model: model === "font render" ? "Rendered in your brand fonts" : `${model} + brand fonts` };
 }
+
+/**
+ * Website mockup without a photo of a laptop: a clean browser window (minimal-mockup style) holding the brand's homepage,
+ * laid out in code with the real logo, fonts and palette. Only the hero image comes from the model, steered by the
+ * founder's liked website and photo references.
+ */
+export async function websiteScreen(b: Brief, n: Narrative): Promise<{ bytes: Uint8Array; model: string }> {
+  const [display, text] = await Promise.all([loadFont(n.fonts.display), loadFont(n.fonts.text)]);
+  const df = display ?? (await loadFont("Inter"));
+  if (!df) throw new Error("Brand font could not be loaded.");
+  const tf = text ?? df;
+  const bg = role(n, "background", "#ffffff"), fg = role(n, "text", "#111111"), accent = role(n, "accent", "#111111"), surface = role(n, "surface", "#eeeeee");
+  const lockup = n.lockupSvg ?? lockupSvg({ word: wordmarkPath(df.font, b.name), wordColor: fg, mark: markParts(n.markSvg) });
+  const liked = (k: string) => (b.input.styleRefs ?? []).filter((r) => r.kind === k).map((r) => r.url);
+  const refs = await fetchRefs([...liked("website").slice(0, 2), ...liked("photo").slice(0, 1), n.photo].filter((u): u is string => !!u && u.startsWith("https://")), 3);
+
+  const W = 2400, H = 1560, win = { x: 200, y: 150, w: 2000, h: 1260 }, bar = 56;
+  const site = { x: win.x, y: win.y + bar, w: win.w, h: win.h - bar };
+  const hero = { x: site.x + site.w * 0.52, y: site.y + 150, w: site.w * 0.44, h: site.h - 230 };
+  let model = "layout";
+  const layers: OverlayOptions[] = [];
+  const img = await imageFrom(imagePrompt(b, n, {
+    asset: "website hero image", brief: "The hero image on the homepage, next to the headline.", frame: "4:3, cropped to the hero column",
+    draw: `The single most telling image of ${b.name}'s world (${(n.keywords ?? []).slice(0, 5).join(", ")}): ${n.bigIdea}`,
+    composition: `One subject, calm background, editorial crop. The attached website references set the art direction (photography vs. product, colour, density); follow their spirit, never copy.\n${PHOTO_CRAFT}`,
+    text: "none",
+  }), refs, "3:4").catch(() => null);
+  if (img) {
+    model = img.model;
+    const r = 18;
+    const pic = await sharp(Buffer.from(img.bytes)).resize(Math.round(hero.w), Math.round(hero.h), { fit: "cover" })
+      .composite([{ input: Buffer.from(`<svg width="${Math.round(hero.w)}" height="${Math.round(hero.h)}"><rect width="100%" height="100%" rx="${r}" ry="${r}"/></svg>`), blend: "dest-in" }]).png().toBuffer();
+    layers.push({ input: pic, left: Math.round(hero.x), top: Math.round(hero.y) });
+  }
+  const pad = 90;
+  const logo = placeLogo(lockup, site.x + pad, site.y + 38, 260);
+  const head = textBlock(df.font, n.tagline, 104, site.x + pad, site.y + 330, site.w * 0.42, fg, 1.02);
+  const sub = textBlock(tf.font, n.bigIdea, 30, site.x + pad, site.y + 330 + head.h + 40, site.w * 0.38, fg, 1.45);
+  const ctaY = site.y + 330 + head.h + 40 + sub.h + 50;
+  const cta = textBlock(tf.font, "Get started", 28, site.x + pad + 36, ctaY + 22, 400, "#ffffff");
+  const links = [0, 1, 2].map((i) => `<rect x="${site.x + site.w - 620 + i * 140}" y="${site.y + 62}" width="96" height="14" rx="7" fill="${fg}" opacity=".25"/>`).join("");
+  const frame = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="40" stdDeviation="50" flood-color="#000" flood-opacity=".18"/></filter>
+<linearGradient id="bgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeedea"/><stop offset="1" stop-color="#dedcd7"/></linearGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#bgr)"/>
+<rect x="${win.x}" y="${win.y}" width="${win.w}" height="${win.h}" rx="22" fill="${bg}" filter="url(#sh)"/>
+<path d="M${win.x} ${win.y + 22}a22 22 0 0 1 22-22h${win.w - 44}a22 22 0 0 1 22 22v${bar - 22}h-${win.w}z" fill="#f4f4f2"/>
+${[0, 1, 2].map((i) => `<circle cx="${win.x + 34 + i * 26}" cy="${win.y + bar / 2}" r="7" fill="#d4d3cf"/>`).join("")}
+<rect x="${win.x + win.w / 2 - 260}" y="${win.y + 14}" width="520" height="28" rx="14" fill="#e8e7e3"/>
+<rect x="${site.x}" y="${site.y + site.h - 90}" width="${site.w}" height="90" fill="${surface}"/>
+</svg>`;
+  const over = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${logo.svg}${links}
+<rect x="${site.x + site.w - 200}" y="${site.y + 44}" width="120" height="48" rx="24" fill="${accent}"/>
+${head.svg}${sub.svg}<rect x="${site.x + pad}" y="${ctaY}" width="${Math.max(220, 36 * 2 + 160)}" height="72" rx="36" fill="${accent}"/>${cta.svg}</svg>`;
+  const png = await sharp(Buffer.from(frame)).composite([...layers, { input: Buffer.from(over), left: 0, top: 0 }]).png().toBuffer();
+  return { bytes: new Uint8Array(png), model: `${model} + brand fonts` };
+}
